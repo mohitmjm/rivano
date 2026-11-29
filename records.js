@@ -5,7 +5,8 @@ export function createRecords(adapter) {
     async one(bucket, key) {
       return (await adapter.read(bucket, key))[0];
     },
-    all: bucket => adapter.read(bucket),
+    all: (bucket, scope) => adapter.read(bucket, undefined, scope),
+    count: (bucket, scope) => adapter.count(bucket, scope),
     async add(bucket, data, key = randomUUID()) {
       const row = { bucket, key, data, version: 0, created_at: new Date().toISOString() };
       return await adapter.insert(row) ? row : null;
@@ -26,17 +27,24 @@ export function hostedRecords(client) {
   }
 
   return createRecords({
-    async read(bucket, key) {
+    async read(bucket, key, scope) {
       if (key !== undefined) {
         return result(table().select().eq('bucket', bucket).eq('key', key).limit(1));
       }
       const rows = [];
       for (let offset = 0; ; offset += 500) {
-        const page = await result(table().select().eq('bucket', bucket)
-          .order('created_at', { ascending: false }).order('key').range(offset, offset + 499));
+        let pageQuery = table().select().eq('bucket', bucket);
+        if (scope) pageQuery = pageQuery.eq('data->>' + scope.field, scope.value);
+        const page = await result(pageQuery.order('created_at', { ascending: false }).order('key').range(offset, offset + 499));
         rows.push(...page);
         if (page.length < 500) return rows;
       }
+    },
+    async count(bucket, scope) {
+      const { count, error, status } = await table().select('key', { count: 'exact', head: true })
+        .eq('bucket', bucket).eq('data->>' + scope.field, scope.value);
+      if (error) throw new Error('Supabase storage count failed (HTTP ' + status + ')');
+      return count;
     },
     async insert(row) {
       const rows = await result(table().upsert(row, {

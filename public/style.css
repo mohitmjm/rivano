@@ -179,3 +179,17 @@ footer { background: var(--paper); border-top: 1px solid var(--line); padding: 1
 .listing-gallery img { aspect-ratio: 4 / 3; object-fit: cover; }
 .site-banner { margin: 0; padding: .65rem 1rem; text-align: center; background: var(--gold); color: var(--dark); }
 .review-avatar { width: 52px; height: 52px; object-fit: cover; border-radius: 50%; margin-bottom: .65rem; }
+
+.ops-tools { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.ops-tools > .entry { flex: 0 0 auto; padding: 0; background: transparent; border: 0; }
+.ops-nav { justify-content: flex-start; gap: .45rem; }
+.ops-nav a { display: inline-flex; align-items: center; min-height: 42px; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.ops-nav a[aria-current="page"] { background: var(--green); border-color: var(--green); color: white; }
+.ops-status { display: inline-block; margin-top: .65rem; padding: .2rem .55rem; border-radius: 6px; background: #eceee5; color: var(--green); font-size: .85rem; }
+.ops-details { margin-top: .8rem; }
+.ops-details > summary { cursor: pointer; padding-block: .3rem; color: var(--green); font-weight: 650; }
+@media (max-width: 650px) {
+  .ops-tools { flex-direction: column; }
+  .ops-tools > .entry { align-self: flex-end; }
+  .ops-nav { justify-content: flex-start; }
+}
