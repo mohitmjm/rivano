@@ -14,11 +14,14 @@ function brand(location) {
 
 export function layout(title, body, settings = {}) {
   return `<!doctype html>
-<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Browse properties, request a site visit or sell your property with Rivano Realty."><title>${escape(title)} | Rivano Realty</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/png" href="/images/rivano-icon.png"></head>
 <body><header class="header"><div class="wrap nav">${brand("header")}
-<nav aria-label="Main"><a href="/buy">Buy</a><a href="/sell">Sell</a><a href="/#categories">Categories</a><a href="/about">About</a><a href="/contact">Contact</a></nav><a class="button nav-action" href="/sell">List your property <span aria-hidden="true">↗</span></a></div></header>
-<main>${body}</main><footer><div class="wrap footer">${brand("footer")}<span>${escape(settings.footer || "Real estate in India")}</span><div class="footer-links"><a href="/contact">Contact</a><a href="/broker/login">Broker</a><a href="/vendor/login">Vendor</a>${settings.social ? `<a href="${escape(settings.social)}">Social profile</a>` : ""}</div></div></footer></body></html>`;
+<nav class="desktop-nav" aria-label="Main"><a href="/buy">Buy</a><a href="/sell">Sell</a><a href="/#categories">Categories</a><a href="/about">About</a><a href="/contact">Contact</a></nav><a class="button nav-action" href="/sell">List your property <span aria-hidden="true">↗</span></a></div></header>
+<main>${body}</main><footer><div class="wrap footer">${brand("footer")}<span>${escape(settings.footer || "Real estate in India")}</span><div class="footer-links"><a href="/about">About</a><a href="/contact">Contact</a><a href="/broker/login">Broker</a><a href="/vendor/login">Vendor</a>${settings.social ? `<a href="${escape(settings.social)}">Social profile</a>` : ""}</div></div></footer>
+<nav class="phone-nav" aria-label="Quick links">
+  <a href="/">Home</a><a href="/buy">Buy</a><a href="/sell">Sell</a><a href="/contact">Contact</a>
+</nav></body></html>`;
 }
 
 function categoryOptions(selected = '') {
@@ -27,11 +30,11 @@ function categoryOptions(selected = '') {
 
 function search(query = new URLSearchParams()) {
   return `<form class="search" action="/buy">
-<label>Location<input name="location" placeholder="City or neighbourhood" value="${escape(query.get('location') || '')}"></label>
-<label>Property type<select name="category"><option value="">All property types</option>${categoryOptions(query.get('category'))}</select></label>
+<label class="search-location">Location<input name="location" placeholder="City or neighbourhood" value="${escape(query.get('location') || '')}"></label>
+<label class="search-category">Property type<select name="category"><option value="">All property types</option>${categoryOptions(query.get('category'))}</select></label>
 <label>Min price (₹)<input name="min" type="number" min="0" placeholder="Any" value="${escape(query.get('min') || '')}"></label>
 <label>Max price (₹)<input name="max" type="number" min="0" placeholder="Any" value="${escape(query.get('max') || '')}"></label>
-<label>Sort<select name="sort"><option value="">Recommended</option><option value="price-low"${query.get('sort') === 'price-low' ? ' selected' : ''}>Lowest price</option><option value="price-high"${query.get('sort') === 'price-high' ? ' selected' : ''}>Highest price</option></select></label>
+<label class="search-sort">Sort<select name="sort"><option value="">Recommended</option><option value="price-low"${query.get('sort') === 'price-low' ? ' selected' : ''}>Lowest price</option><option value="price-high"${query.get('sort') === 'price-high' ? ' selected' : ''}>Highest price</option></select></label>
 <button class="button">Search properties <span aria-hidden="true">↗</span></button></form>`;
 }
 
@@ -71,10 +74,10 @@ ${settings.banner ? `<p class="site-banner">${escape(settings.banner)}</p>` : ""
   <div class="hero-media"><img src="${escape(settings.hero || '/images/hero.jpg')}" alt="" fetchpriority="high" width="1550" height="872"></div>
 </div>
 </section>
-<div class="wrap home-search">${search()}</div>
+<section class="wrap home-search" aria-label="Property search"><h2>Find a property</h2>${search()}</section>
 <section class="wrap section" id="categories"><h2>Explore by property type</h2><div class="categories">${categories.map(category => `<a href="/category/${categorySlug(category)}">${escape(category)} <span aria-hidden="true">↗</span></a>`).join('')}</div></section>
-${listingsUnavailable || featured.length ? `<section class="wrap section"><div class="section-heading"><h2>Featured properties</h2><a class="text-link" href="/buy">Browse all properties ↗</a></div>${listingsUnavailable ? '<p role="status">Listings are temporarily unavailable. Please check back soon.</p>' : cards(featured, settings)}</section>` : ''}
-${recent.length ? `<section class="wrap section"><h2>Recently added</h2>${cards(recent, settings)}</section>` : ''}
+${listingsUnavailable || featured.length ? `<section class="wrap section landing-listings"><div class="section-heading"><h2>Featured properties</h2><a class="text-link" href="/buy">Browse all properties ↗</a></div>${listingsUnavailable ? '<p role="status">Listings are temporarily unavailable. Please check back soon.</p>' : cards(featured, settings)}</section>` : ''}
+${recent.length ? `<section class="wrap section landing-listings"><h2>Recently added</h2>${cards(recent, settings)}</section>` : ''}
 <section class="wrap section"><h2>Happy Customers, Happy Homes</h2>${reviews.length ? `<div class="testimonials" tabindex="0" aria-label="Customer reviews">${reviews.map(review => `<article class="ops-card">${review.photo ? `<img class="review-avatar" src="${escape(review.photo)}" alt="" loading="lazy">` : ""}<h3>${escape(review.name)}</h3><p>${escape([review.service, review.date].filter(Boolean).join(" · "))}</p><p aria-label="${review.rating} out of 5">${'★'.repeat(review.rating)}</p><blockquote>${escape(review.message)}</blockquote></article>`).join('')}</div>` : ''}<p><a class="text-link" href="/review">Share your experience ↗</a></p></section>
 <section class="seller"><div class="wrap section-heading"><div><h2>Have a property to sell?</h2><p>Tell us about your property and how to reach you.</p></div><a class="button gold" href="/sell">List your property ↗</a></div></section>`, settings);
 }
@@ -115,7 +118,8 @@ ${form('/sell', 'Property submission', error, values, extra, 'Submit property')}
 }
 
 export function contact(error, values = {}, settings = {}) {
-  return layout('Contact', `<div class="wrap page split"><div><h1>Contact Rivano Realty</h1><p>Get in touch about buying or selling property in India.</p>${settings.contact ? `<a href="mailto:${escape(settings.contact)}">${escape(settings.contact)}</a>` : ""}</div>${form('/contact', 'Get in touch', error, values)}</div>`, settings);
+  const email = escape(settings.contact || 'contact@rivanorealty.in');
+  return layout('Contact', `<div class="wrap page split"><div><h1>Contact Rivano Realty</h1><p>Get in touch about buying or selling property in India.</p><a href="mailto:${email}">${email}</a></div>${form('/contact', 'Get in touch', error, values)}</div>`, settings);
 }
 
 export function detail(item, error, values = {}, settings = {}) {
