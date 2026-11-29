@@ -13,7 +13,7 @@ export const regions = {
   },
 };
 
-export const defaultLocations = ['Nagpur', 'Wardha', 'Amravati', 'Chandrapur'];
+export const defaultLocations = ['Wardha', 'Amravati', 'Chandrapur'];
 
 export const services = [
   { key: 'buy', title: 'Buy Property', text: 'Discover homes, plots, farms and investment properties that match your requirements.', button: 'Explore Properties', href: '/buy', on: true },
@@ -61,8 +61,8 @@ export const statDefinitions = [
 ];
 
 export const homeSections = [
-  ['stats', 'Business statistics'], ['search', 'Property search'], ['services', 'Real estate solutions'],
-  ['featured', 'Featured properties'], ['latest', 'Latest properties'], ['advantage', 'The Rivano Advantage'],
+  ['stats', 'Business statistics'], ['search', 'Property search (in the hero)'], ['categories', 'Browse by property type'],
+  ['featured', 'Featured properties'], ['services', 'Real estate solutions'], ['sellcta', 'Sell your property band'], ['latest', 'Latest properties'], ['advantage', 'The Rivano Advantage'],
   ['locations', 'Explore by location'], ['videos', 'Property videos'], ['reviews', 'Customer stories'],
   ['resources', 'Property resources'], ['consult', 'Consultation form'],
 ];

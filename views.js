@@ -251,15 +251,19 @@ export function home(items, rawSettings = {}, reviews = [], listingsUnavailable 
   const featured = items.filter(item => item.featured).slice(0, 6);
   const latest = real.toSorted((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 9);
   const regionLabels = (s.regionLabels ? s.regionLabels.split(',') : s.locations.map(l => l.name)).map(x => x.trim()).filter(Boolean).slice(0, 6);
-  const hero = `<section class="hero"><div class="wrap hero-grid">
-<div class="hero-copy"><p class="eyebrow">${escape(s.heroEyebrow || 'Rivano Realty' + (regionLabels.length ? ' · Vidarbha, Maharashtra' : ''))}</p>
-<h1>${escape(s.headline || 'Your Vision. Your Property. Your Future.').replace(/\.\s+/g, '.<br>')}</h1>
+  const searchOn = s.sections.find(section => section.key === 'search')?.on;
+  const hero = `<section class="hero">
+<img class="hero-bg" src="${escape(s.hero || '/images/hero.jpg')}" alt="${escape(s.heroAlt || '')}" fetchpriority="high" width="1550" height="872">
+<div class="wrap hero-inner">
+<div class="hero-copy"><p class="eyebrow eyebrow--light">${escape(s.heroEyebrow || 'Rivano Realty' + (regionLabels.length ? ' · Vidarbha, Maharashtra' : ''))}</p>
+<h1>${escape(s.headline || 'Your Vision. Your Property. Your Future.').replace(/\.\s+/g, '.<br>').replace(/<br>([^<]*)$/, '<br><em>$1</em>')}</h1>
 <p class="lede">${escape(s.intro || 'Discover exceptional homes, plots, farmhouses and investment opportunities with Rivano Realty.')}</p>
-<div class="hero-actions"><a class="button" href="/buy">Explore Properties</a><a class="button button--ghost" href="/sell">Sell Your Property</a></div>
-<a class="quiet-link" href="#consult">${icon('chat')}Speak to a Property Expert</a></div>
-<figure class="hero-media"><img src="${escape(s.hero || '/images/hero.jpg')}" alt="${escape(s.heroAlt || '')}" fetchpriority="high" width="1550" height="872">
-${regionLabels.length ? `<figcaption class="region-card"><span class="region-title">${icon('pin')}${escape(s.heroCaption || 'Serving')}</span><span class="region-list">${regionLabels.map(l => `<span>${escape(l)}</span>`).join('')}</span></figcaption>` : ''}</figure>
-</div></section>`;
+<div class="hero-actions"><a class="button button--gold" href="/buy">Explore Properties</a><a class="button button--ghost-light" href="/sell">Sell Your Property</a><a class="quiet-link quiet-link--light" href="#consult">${icon('chat')}Speak to a Property Expert</a></div></div>
+${regionLabels.length ? `<aside class="hero-regions" aria-label="Regions served"><span class="region-title">${icon('pin')}${escape(s.heroCaption || 'Serving')}</span>${regionLabels.map((l, i) => `<a href="/location/${slugify(l)}"><span>0${i + 1}</span>${escape(l)}</a>`).join('')}</aside>` : ''}
+</div>
+${searchOn ? `<div class="wrap hero-search" id="search">${searchForm(new URLSearchParams(), villagesOf(real), true)}</div>` : ''}
+</section>
+<div class="ticker" aria-hidden="true"><div class="ticker-track">${[0, 1].map(() => `<span>${[...categories, ...s.locations.map(l => l.name)].map(t => `<b>${escape(t)}</b>`).join('<i>✦</i>')}<i>✦</i></span>`).join('')}</div></div>`;
 
   const blocks = {
     stats: () => {
@@ -273,7 +277,18 @@ ${regionLabels.length ? `<figcaption class="region-card"><span class="region-tit
         return `<div class="stat"><strong${n ? ` data-count="${escape(n[1].replace(/,/g, ''))}" data-suffix="${escape(n[2])}"` : ''}>${escape(value)}</strong><span>${escape(label)}</span></div>`;
       }).join('')}</div></section>` : '';
     },
-    search: () => `<section class="wrap section home-search" aria-labelledby="search-title">${sectionHead('Find a property', '<span id="search-title">Search with precision</span>', 'Filter by category, district, taluka and village, then refine by budget and area.')}${searchForm(new URLSearchParams(), villagesOf(real), true)}</section>`,
+    search: () => '',
+    categories: () => {
+      const tiles = [['Villas', 'villa'], ['Flats & Apartments', 'apartment'], ['Farms & Agricultural Land', 'plot'], ['NA Plots'], ['Farmhouses'], ['Independent Houses'], ['Commercial Properties']];
+      const count = category => real.filter(item => item.category === category).length;
+      return `<section class="wrap section reveal">${sectionHead('Property types', 'Find your kind of place.', 'From city apartments to irrigated farmland — explore by what you are looking for.', '<a class="text-link" href="/buy">All properties ' + icon('arrow') + '</a>')}
+<div class="bento">${tiles.map(([category, image], i) => `<a class="tile${image ? ' tile--photo' : ''} tile--${i + 1}" href="/category/${categorySlug(category)}">${image ? `<img src="/images/${image}.jpg" alt="" loading="lazy">` : ''}
+<span class="tile-body"><small>${count(category) ? count(category) + (count(category) === 1 ? ' listing' : ' listings') : 'Explore'}</small><strong>${escape(category)}</strong><span class="tile-arrow">${icon('arrow')}</span></span></a>`).join('')}</div></section>`;
+    },
+    sellcta: () => `<section class="sell-band reveal"><div class="wrap sell-grid"><figure class="sell-media"><img src="/images/villa.jpg" alt="" loading="lazy"><figcaption>${icon('check')}Every submission reviewed before listing</figcaption></figure>
+<div><p class="eyebrow">For owners</p><h2>Your property deserves the right buyer.</h2><p class="lede">List your home, plot or farmland with Rivano Realty. We review it, present it beautifully and work with approved brokers to find serious buyers.</p>
+<ol class="mini-steps"><li><span>1</span>Share details &amp; photos</li><li><span>2</span>We review &amp; publish</li><li><span>3</span>Meet interested buyers</li></ol>
+<a class="button" href="/sell">List Your Property</a></div></div></section>`,
     services: () => {
       const list = s.services.filter(item => item.on);
       const icons = { buy: 'home', sell: 'key', consult: 'chat', docs: 'doc', loan: 'bank' };
@@ -281,7 +296,7 @@ ${regionLabels.length ? `<figcaption class="region-card"><span class="region-tit
 <div class="services">${list.map((item, i) => `<article class="service"><span class="service-no">${String(i + 1).padStart(2, '0')}</span>${icon(icons[item.key])}<h3>${escape(item.title)}</h3><p>${escape(item.text)}</p><a class="text-link" href="${item.href}">${escape(item.button)} ${icon('arrow')}</a></article>`).join('')}</div></div></section>` : '';
     },
     featured: () => listingsUnavailable ? `<section class="wrap section"><p role="status">Listings are temporarily unavailable. Please check back soon.</p></section>` :
-      featured.length ? `<section class="wrap section">${sectionHead('Curated selection', 'Featured Properties', '', '<a class="text-link" href="/buy">View all properties ' + icon('arrow') + '</a>')}${cards(featured, s)}</section>` : '',
+      featured.length ? `<section class="wrap section">${sectionHead('Curated selection', 'Featured Properties', '', '<a class="text-link" href="/buy">View all properties ' + icon('arrow') + '</a>')}${cards(featured, s).replace('class="cards"', 'class="cards cards--feature"')}</section>` : '',
     latest: () => listingsUnavailable ? '' : `<section class="wrap section" data-tabs>${sectionHead('Just listed', 'Latest Properties')}
 ${latest.length ? `<div class="tabs" role="tablist" aria-label="Filter by category">${categoryTabs.map(([label, cats], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-tab="${escape(cats.join('|'))}">${escape(label)}</button>`).join('')}</div>` : ''}
 ${latest.length ? cards(latest, s) : emptyState(s, 'New listings are on their way.', false)}<p class="tab-empty" hidden>No recent listings in this category. <a class="text-link" href="/buy">Browse all properties</a></p></section>`,
