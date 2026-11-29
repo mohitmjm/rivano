@@ -321,7 +321,306 @@ Listings are temporarily unavailable. Please check back soon.|लिस्टि
     return [english.toLowerCase(), { hi: hindi, 'hi-Latn': hinglish }];
   }));
 
-  const modes = { en: 'English', hi: 'हिन्दी', 'hi-Latn': 'Hinglish' };
+  const marathi = new Map(`
+Home|मुखपृष्ठ
+Properties|मालमत्ता
+Property|मालमत्ता
+Services|सेवा
+Important Links|महत्त्वाचे दुवे
+Locations|परिसर
+About Us|आमच्याबद्दल
+Contact Us|संपर्क साधा
+Partner Login|भागीदार लॉगिन
+Broker login|दलाल लॉगिन
+Vendor login|विक्रेता लॉगिन
+Assigned leads & site visits|सोपवलेल्या चौकशा आणि मालमत्ता भेटी
+Your listings & enquiries|तुमच्या जाहिराती आणि चौकशा
+List Your Property|तुमची मालमत्ता नोंदवा
+All properties|सर्व मालमत्ता
+View all properties|सर्व मालमत्ता पहा
+Browse all properties|सर्व मालमत्ता पहा
+All property resources|मालमत्तेसंबंधी सर्व साधने
+Language|भाषा
+Change language|भाषा बदला
+Choose language|भाषा निवडा
+Skip to content|मुख्य मजकुरावर जा
+Open menu|मेनू उघडा
+Main|मुख्य मेनू
+Quick links|जलद दुवे
+Buy|खरेदी
+Sell|विक्री
+Call|फोन करा
+Call now|आता फोन करा
+Contact|संपर्क
+Buying|खरेदी
+Selling|विक्री
+Partners|भागीदार
+Resources|उपयुक्त साधने
+All resources|सर्व साधने
+Share your experience|तुमचा अनुभव सांगा
+Privacy policy|गोपनीयता धोरण
+Terms & conditions|अटी व शर्ती
+Sitemap|साइट नकाशा
+Report a website issue|वेबसाइटची समस्या कळवा
+Rivano Realty helps families and investors discover, buy and sell homes, plots, farmhouses and land.|रिवानो रियल्टी कुटुंबांना आणि गुंतवणूकदारांना घरे, भूखंड, फार्महाऊस आणि जमीन शोधण्यात, खरेदी करण्यात आणि विकण्यात मदत करते.
+Your Vision.|तुमचे स्वप्न.
+Your Property.|तुमची मालमत्ता.
+Your Future.|तुमचे भविष्य.
+Homes, plots, farmhouses & land|घरे, भूखंड, फार्महाऊस आणि जमीन
+Discover exceptional homes, plots, farmhouses and investment opportunities with Rivano Realty.|रिवानो रियल्टीसोबत उत्तम घरे, भूखंड, फार्महाऊस आणि गुंतवणुकीच्या संधी शोधा.
+Explore Properties|मालमत्ता पहा
+Sell Your Property|तुमची मालमत्ता विका
+Speak to a Property Expert|मालमत्ता तज्ज्ञाशी बोला
+Serving|सेवा क्षेत्र
+Regions served|सेवा देत असलेले भाग
+Nagpur|नागपूर
+Maharashtra|महाराष्ट्र
+Nagpur Urban|नागपूर शहर
+Nagpur Rural|नागपूर ग्रामीण
+Hingna|हिंगणा
+Kamptee|कामठी
+Kalmeshwar|कळमेश्वर
+Katol|काटोल
+Narkhed|नरखेड
+Savner|सावनेर
+Parseoni|पारशिवनी
+Ramtek|रामटेक
+Mauda|मौदा
+Kuhi|कुही
+Umred|उमरेड
+Bhiwapur|भिवापूर
+Property types|मालमत्तेचे प्रकार
+Find your kind of place.|तुमच्या पसंतीची जागा शोधा.
+From city apartments to irrigated farmland — explore by what you are looking for.|शहरातील सदनिकांपासून सिंचन असलेल्या शेतजमिनीपर्यंत, तुमच्या गरजेनुसार मालमत्ता शोधा.
+Flats & Apartments|फ्लॅट आणि सदनिका
+Residential Plots|निवासी भूखंड
+NA Plots|बिगरशेती भूखंड (NA)
+Farmhouses|फार्महाऊस
+Farms & Agricultural Land|शेती आणि शेतजमीन
+Independent Houses|स्वतंत्र घरे
+Villas|व्हिला
+Commercial Properties|व्यावसायिक मालमत्ता
+Industrial Properties|औद्योगिक मालमत्ता
+Explore|पहा
+Property category|मालमत्तेचा प्रकार
+All categories|सर्व प्रकार
+Any category|कोणताही प्रकार
+Select a category|प्रकार निवडा
+State|राज्य
+District|जिल्हा
+Taluka|तालुका
+Any district|कोणताही जिल्हा
+Any taluka|कोणताही तालुका
+Village or locality|गाव किंवा परिसर
+Budget, area & more filters|बजेट, क्षेत्रफळ आणि इतर निकष
+Min budget|किमान बजेट
+Max budget|कमाल बजेट
+No minimum|किमान मर्यादा नाही
+No maximum|कमाल मर्यादा नाही
+Min area|किमान क्षेत्रफळ
+Max area|कमाल क्षेत्रफळ
+Area unit|क्षेत्रफळाचे एकक
+Sort by|क्रम लावा
+Recommended|शिफारस केलेले
+Newest|सर्वांत नवीन
+Price: low to high|किंमत: कमी ते जास्त
+Price: high to low|किंमत: जास्त ते कमी
+Any|कोणतेही
+Search properties|मालमत्ता शोधा
+Properties for sale|विक्रीसाठी मालमत्ता
+No properties match yet.|सध्या जुळणारी मालमत्ता नाही.
+Tell us what you are looking for and our team will get in touch when a suitable property becomes available.|तुमची गरज सांगा. योग्य मालमत्ता उपलब्ध झाल्यावर आमची टीम तुमच्याशी संपर्क साधेल.
+Share your requirement|तुमची गरज सांगा
+Clear filters|निकष काढा
+WhatsApp us|WhatsApp वर संपर्क करा
+For owners|मालकांसाठी
+Every submission reviewed before listing|प्रत्येक अर्जाची जाहिरात करण्यापूर्वी पडताळणी केली जाते
+Your property deserves the right buyer.|तुमच्या मालमत्तेला योग्य खरेदीदार मिळायला हवा.
+List your home, plot or farmland with Rivano Realty. We review it, present it beautifully and work with approved brokers to find serious buyers.|तुमचे घर, भूखंड किंवा शेतजमीन रिवानो रियल्टीकडे नोंदवा. आम्ही माहितीची पडताळणी करतो, मालमत्ता नीट सादर करतो आणि इच्छुक खरेदीदार शोधण्यासाठी मान्यताप्राप्त दलालांसोबत काम करतो.
+Share details & photos|माहिती आणि फोटो पाठवा
+We review & publish|तपासून जाहिरात प्रकाशित करतो
+Meet interested buyers|इच्छुक खरेदीदारांना भेटा
+Real Estate Solutions, Built Around You.|तुमच्या गरजेनुसार मालमत्ता सेवा.
+Buy Property|मालमत्ता खरेदी करा
+Sell Property|मालमत्ता विका
+Property Consultation|मालमत्तेबाबत सल्ला
+Request Consultation|सल्ल्यासाठी विनंती करा
+Featured Properties|निवडक मालमत्ता
+Curated selection|निवडक पर्याय
+Latest Properties|नवीन मालमत्ता
+Just listed|नुकत्याच नोंदवलेल्या
+New listings are on their way.|नवीन जाहिराती लवकरच येतील.
+Why Rivano|रिवानो का निवडावे
+The Rivano Advantage|रिवानोची खासियत
+How we work with every buyer, seller and partner.|खरेदीदार, विक्रेते आणि भागीदारांसोबत आम्ही कसे काम करतो.
+Personalised assistance|वैयक्तिक मदत
+Transparent communication|स्पष्ट संवाद
+Local market knowledge|स्थानिक बाजारपेठेची माहिती
+Dedicated broker support|दलालाची मदत
+Convenient site visits|सोयीच्या मालमत्ता भेटी
+Responsible listings|पडताळलेल्या जाहिराती
+Support throughout|प्रत्येक टप्प्यावर मदत
+Regions|भाग
+Regions we serve|आमची सेवा क्षेत्रे
+Explore Properties Near You|तुमच्या जवळच्या मालमत्ता पहा
+All locations|सर्व परिसर
+Enquire for properties|मालमत्तेबाबत चौकशी करा
+Browse published listings by district and town.|जिल्हा आणि शहरानुसार प्रकाशित जाहिराती पहा.
+Know before you buy|खरेदीपूर्वी जाणून घ्या
+Important Property Resources|मालमत्तेसंबंधी महत्त्वाचे दुवे
+Read the guide|मार्गदर्शिका वाचा
+Official portals|अधिकृत संकेतस्थळे
+Understanding property documents|मालमत्तेची कागदपत्रे समजून घ्या
+Client stories|ग्राहकांचे अनुभव
+Happy Customers. Lasting Relationships.|समाधानी ग्राहक, टिकणारी नाती.
+Reviews from our customers will appear here once they have been shared and approved.|ग्राहकांचे अभिप्राय मंजूर झाल्यानंतर येथे दिसतील.
+Consultation|सल्लामसलत
+Let’s Find the Right Property for You.|चला, तुमच्यासाठी योग्य मालमत्ता शोधूया.
+Request a call back|परत फोन करण्याची विनंती करा
+Full name|पूर्ण नाव
+Mobile number|मोबाइल क्रमांक
+Phone|फोन
+Email|ईमेल
+(optional)|(ऐच्छिक)
+I am interested in|मला यात रस आहे
+A consultation|सल्ला घेणे
+Preferred district|पसंतीचा जिल्हा
+Preferred location|पसंतीचा परिसर
+Budget|बजेट
+Select budget|बजेट निवडा
+Not decided|अजून ठरले नाही
+Additional requirements|इतर गरजा
+Speak to Rivano Realty|रिवानो रियल्टीशी बोला
+Questions about buying, selling or a listing — we are happy to help.|खरेदी, विक्री किंवा जाहिरातीबद्दल प्रश्न आहेत? आम्ही मदतीसाठी आहोत.
+General enquiries|सर्वसाधारण चौकशी
+Buying a property|मालमत्ता खरेदी
+Selling a property|मालमत्ता विक्री
+Broker & vendor partnerships|दलाल आणि विक्रेता भागीदारी
+Just saying hello|आमच्याशी बोला
+Website issues|वेबसाइटच्या समस्या
+Get in touch|संपर्क साधा
+Message|संदेश
+Send enquiry|चौकशी पाठवा
+About Rivano Realty|रिवानो रियल्टीबद्दल
+Frequently asked questions|नेहमी विचारले जाणारे प्रश्न
+For property owners|मालमत्ता मालकांसाठी
+Submit your property in a few minutes. Our team reviews every submission before it is listed.|काही मिनिटांत मालमत्तेची माहिती पाठवा. जाहिरात प्रकाशित करण्यापूर्वी आमची टीम प्रत्येक अर्ज तपासते.
+Submit property details|मालमत्तेची माहिती पाठवा
+Rivano Realty reviews the submission|रिवानो रियल्टी अर्ज तपासते
+Approved property gets listed|मंजूर मालमत्तेची जाहिरात प्रकाशित होते
+Authorised brokers assist interested buyers|अधिकृत दलाल इच्छुक खरेदीदारांना मदत करतात
+Rivano Realty coordinates the transaction|रिवानो रियल्टी व्यवहारात समन्वय साधते
+Your details|तुमची माहिती
+Property & location|मालमत्ता आणि ठिकाण
+Specifications & price|तपशील आणि किंमत
+Photos & documents|फोटो आणि कागदपत्रे
+Consent|संमती
+You are the|तुम्ही आहात
+Owner|मालक
+Co-owner|सहमालक
+Family member of owner|मालकाच्या कुटुंबातील सदस्य
+Authorised representative|अधिकृत प्रतिनिधी
+Property title|मालमत्तेचे शीर्षक
+Total area|एकूण क्षेत्रफळ
+Expected price (₹)|अपेक्षित किंमत (₹)
+About the property|मालमत्तेबद्दल
+Property photographs|मालमत्तेचे फोटो
+Supporting documents|पूरक कागदपत्रे
+Our team will request photographs and documents after reviewing your submission.|अर्ज तपासल्यानंतर आमची टीम फोटो आणि कागदपत्रे मागवेल.
+Back|मागे
+Continue|पुढे
+Submit property|मालमत्तेची माहिती पाठवा
+Select|निवडा
+Area|क्षेत्रफळ
+Rate|दर
+Price on request|किंमत विचारल्यावर कळेल
+Featured|निवडक
+Sample|नमुना
+Verified|पडताळलेले
+View details|तपशील पहा
+Request Information|माहिती मागवा
+Schedule Site Visit|मालमत्ता भेट ठरवा
+Similar properties|सारख्या मालमत्ता
+You may also like|हे पर्यायही आवडू शकतात
+Your name|तुमचे नाव
+City|शहर
+Email or phone|ईमेल किंवा फोन
+Your rating|तुमचे रेटिंग
+Service used|घेतलेली सेवा
+Your review|तुमचा अभिप्राय
+Submit review|अभिप्राय पाठवा
+Other|इतर
+Close|बंद करा
+Previous photo|मागील फोटो
+Next photo|पुढील फोटो
+Previous reviews|मागील अभिप्राय
+Next reviews|पुढील अभिप्राय
+Location|ठिकाण
+Category|प्रकार
+Overview|थोडक्यात
+Property ID|मालमत्ता क्रमांक
+Availability|उपलब्धता
+Available|उपलब्ध
+Sold|विकलेली
+Booked|आरक्षित
+Under negotiation|वाटाघाटी सुरू
+Village / locality|गाव किंवा परिसर
+Asking price|मागितलेली किंमत
+Price per unit|प्रति एकक किंमत
+Verification|पडताळणी
+Verified by Rivano Realty|रिवानो रियल्टीने पडताळलेले
+Agricultural land details|शेतजमिनीचा तपशील
+Farmhouse details|फार्महाऊसचा तपशील
+Apartment details|सदनिकेचा तपशील
+Plot details|भूखंडाचा तपशील
+Home details|घराचा तपशील
+Property details|मालमत्तेचा तपशील
+Specifications|वैशिष्ट्ये
+Property highlights|मालमत्तेची ठळक वैशिष्ट्ये
+Investment details|गुंतवणुकीचा तपशील
+Distances & connectivity|अंतर आणि दळणवळण
+Suitable uses|योग्य वापर
+Open in Google Maps|Google Maps मध्ये उघडा
+Video walkthrough|व्हिडिओद्वारे पाहणी
+Drone footage|ड्रोन व्हिडिओ
+Photographs available on request.|विनंती केल्यावर फोटो मिळतील.
+Property photos|मालमत्तेचे फोटो
+Enquire about this property|या मालमत्तेबद्दल चौकशी करा
+Irrigation|सिंचन
+Road access|रस्त्याची सोय
+Electricity|वीज
+Furnishing|फर्निचर
+Parking|पार्किंग
+Land-use status|जमीन वापराचा प्रकार
+Dimensions|माप
+Floor|मजला
+Bedrooms|शयनकक्ष
+Bathrooms|स्नानगृहे
+Garden|बाग
+Swimming pool|जलतरण तलाव
+sq ft|चौरस फूट
+acre|एकर
+guntha|गुंठा
+sq m|चौरस मीटर
+Yes|होय
+No|नाही
+Required|आवश्यक
+Thank you. Your property submission was received and will be reviewed by our team.|धन्यवाद. तुमची मालमत्ता माहिती मिळाली आहे. आमची टीम ती तपासेल.
+Your site visit request was received. Our team will confirm availability.|तुमची भेटीची विनंती मिळाली आहे. आमची टीम वेळ निश्चित करेल.
+Thank you. Your request was received and a property advisor will contact you.|धन्यवाद. विनंती मिळाली आहे. मालमत्ता सल्लागार तुमच्याशी संपर्क साधेल.
+Thank you. Your enquiry was received.|धन्यवाद. तुमची चौकशी मिळाली आहे.
+Thank you. Your review was submitted for moderation.|धन्यवाद. तुमचा अभिप्राय पडताळणीसाठी पाठवला आहे.
+Submissions are temporarily unavailable. We could not confirm receipt of your message.|फॉर्म तात्पुरता उपलब्ध नाही. तुमचा संदेश मिळाल्याची खात्री करता आली नाही.
+Listing not found.|मालमत्तेची जाहिरात सापडली नाही.
+Listings are temporarily unavailable. Please try again.|मालमत्तेच्या जाहिराती तात्पुरत्या उपलब्ध नाहीत. पुन्हा प्रयत्न करा.
+Listings are temporarily unavailable. Please check back soon.|मालमत्तेच्या जाहिराती तात्पुरत्या उपलब्ध नाहीत. थोड्या वेळाने पुन्हा पहा.
+Something went wrong. Please try again.|काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.
+`.trim().split('\n').map(line => {
+    const [english, translated] = line.split('|');
+    return [english.toLowerCase(), translated];
+  }));
+
+  const modes = { en: 'English', hi: 'हिन्दी', mr: 'मराठी', 'hi-Latn': 'Hinglish' };
   const key = 'rivano.language';
   const buttons = [...switcher.querySelectorAll('[data-language]')];
   const title = document.title;
@@ -335,15 +634,16 @@ Listings are temporarily unavailable. Please check back soon.|लिस्टि
     const trimmed = value.trim();
     const prefix = trimmed.match(/^(\d+\.\s+)(.+)$/);
     const count = trimmed.match(/^(\d+) (?:property|properties) found$/);
-    const direct = phrases.get((prefix?.[2] || trimmed).toLowerCase())?.[language];
+    const key = (prefix?.[2] || trimmed).toLowerCase();
+    const direct = language === 'mr' ? marathi.get(key) : phrases.get(key)?.[language];
     let output = direct && (prefix?.[1] || '') + direct;
-    if (count) output = language === 'hi' ? count[1] + ' प्रॉपर्टी मिलीं' : count[1] + ' properties mili';
+    if (count) output = count[1] + ({ hi: ' प्रॉपर्टी मिलीं', mr: ' मालमत्ता सापडल्या', 'hi-Latn': ' properties mili' }[language]);
     return output ? value.replace(trimmed, () => output) : value;
   }
 
   const text = [];
   const attributes = [];
-  const excluded = 'script, style, textarea, [contenteditable], [data-language], .language-label, .workspace, .testimonial blockquote, .card h3';
+  const excluded = 'script, style, textarea, [contenteditable], [data-chat], [data-language], .language-label, .workspace, .testimonial blockquote, .card h3';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       return node.nodeValue.trim() && !node.parentElement.closest(excluded)
@@ -372,6 +672,7 @@ Listings are temporarily unavailable. Please check back soon.|लिस्टि
     label.lang = language;
     summary.setAttribute('aria-label', translate('Change language', language));
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.language === language));
+    document.dispatchEvent(new CustomEvent('rivano:language', { detail: language }));
     if (persist) {
       try { localStorage.setItem(key, language); } catch { /* Preference applies on this page. */ }
     }

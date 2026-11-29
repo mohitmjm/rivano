@@ -17,7 +17,7 @@ const verifiedDocsLimit = 5;
 const dateTime = value => value && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value) && Number.isFinite(Date.parse(value + ':00+05:30'));
 const response = (res, status, title, body) => {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-  res.end(layout(title, '<section class="wrap page workspace"><h1>' + escape(title) + '</h1>' + body + '</section>'));
+  res.end(layout(title, '<section class="wrap page workspace"><h1>' + escape(title) + '</h1>' + body + '</section>', {}, { chat: false }));
 };
 const redirect = (res, location, headers = {}) => res.writeHead(303, { Location: location, 'Cache-Control': 'no-store', ...headers }).end();
 const input = (name, title, value = '', type = 'text', attributes = 'required') =>

@@ -74,7 +74,7 @@ ${origin && meta.path ? `<link rel="canonical" href="${escape(origin + meta.path
 <meta property="og:site_name" content="Rivano Realty"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${meta.type || 'website'}">${image.startsWith('http') ? `<meta property="og:image" content="${escape(image)}"><meta name="twitter:card" content="summary_large_image">` : ''}
 <meta name="theme-color" content="#183D32"><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
 ${meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-<script src="/site.js?v=${assetVersion}" defer></script><script src="/language.js?v=${assetVersion}" defer></script></head>
+<script src="/site.js?v=${assetVersion}" defer></script><script src="/language.js?v=${assetVersion}" defer></script>${meta.chat === false ? '' : `<script src="/chat.js?v=${assetVersion}" defer></script>`}</head>
 <body class="${meta.bodyClass || ''}"><a class="skip" href="#main">Skip to content</a>
 ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <header class="header"><div class="wrap nav">${brand('header', s)}
@@ -85,6 +85,7 @@ ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
   <div class="menu-panel language-options" role="group" aria-label="Choose language">
     <button type="button" lang="en" data-language="en" aria-pressed="true">English</button>
     <button type="button" lang="hi" data-language="hi" aria-pressed="false">हिन्दी</button>
+    <button type="button" lang="mr" data-language="mr" aria-pressed="false">मराठी</button>
     <button type="button" lang="hi-Latn" data-language="hi-Latn" aria-pressed="false">Hinglish</button>
   </div>
 </details>
@@ -97,7 +98,19 @@ ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(
 <main id="main">${body}</main>
 ${footer(s)}
 ${meta.bodyClass?.includes('has-actionbar') ? '' : `<nav class="phone-nav" aria-label="Quick links"><a href="/">Home</a><a href="/buy">Buy</a><a href="/sell">Sell</a><a href="${call}">${s.phone ? 'Call' : 'Contact'}</a></nav>`}
+${meta.chat === false ? '' : chatWidget()}
 </body></html>`;
+}
+
+function chatWidget() {
+  return `<aside class="property-chat" data-chat aria-label="Property assistant" hidden>
+<button type="button" class="chat-launch" aria-controls="property-chat-panel" aria-haspopup="dialog">${icon('chat')}<span data-chat-label></span></button>
+<dialog class="chat-panel" id="property-chat-panel" aria-labelledby="property-chat-title">
+  <header class="chat-header"><h2 id="property-chat-title"></h2><button type="button" data-chat-close>×</button></header>
+  <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+  <div class="chat-topics"></div>
+  <form class="chat-form"><input name="question" maxlength="300" autocomplete="off" required><button type="submit" class="button"></button></form>
+</dialog></aside>`;
 }
 
 function footer(s) {
