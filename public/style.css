@@ -656,7 +656,5 @@ html, body { overflow-x: clip; }
 .contact-list .contact-card:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: var(--shadow); }
 .contact-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--green); color: var(--gold); }
 .contact-list .contact-icon .icon { width: 22px; height: 22px; color: var(--gold); stroke-width: 1.7; }
-.contact-card--sales .contact-icon, .contact-card--listings .contact-icon { background: var(--gold); }
-.contact-card--sales .contact-icon .icon, .contact-card--listings .contact-icon .icon { color: var(--green-deep); }
-.contact-card--support .contact-icon { background: var(--sand); }
-.contact-card--support .contact-icon .icon { color: var(--green); }
+.contact-list .contact-card:hover .contact-icon { background: var(--green-deep); }
+.contact-icon { transition: background .25s; }
