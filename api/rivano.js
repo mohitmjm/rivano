@@ -26,4 +26,16 @@ async function saveHostedRequest(submission) {
   if (!response.ok) throw Object.assign(new Error('Hosted storage rejected the submission'), { code: 'STORAGE_HTTP_' + response.status });
 }
 
-export default createRequestHandler(saveHostedRequest);
+const handle = createRequestHandler(saveHostedRequest);
+
+export default function rivano(request, response) {
+  const url = new URL(request.url, 'http://localhost');
+  const route = url.searchParams.get('__rivano_path');
+  if (url.pathname === '/api/rivano' && route &&
+      /^\/(?:(?:buy|sell|contact|enquire|thanks)|property\/[a-z0-9-]+)?$/.test(route)) {
+    url.pathname = route;
+    url.searchParams.delete('__rivano_path');
+    request.url = url.pathname + url.search;
+  }
+  return handle(request, response);
+}
