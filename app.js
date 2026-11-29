@@ -1,6 +1,7 @@
 import { areaUnits, categories, listings, categorySlug } from './listings.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
 import { operations } from './operations.js';
+import { notifyStaff } from './notify.js';
 import { activeDistricts, detailFields, regions } from './site-data.js';
 import { home, browse, detail, sell, contact, confirmation, layout, escape, reviewPage, about, resourcesPage, legalPage,
   locationsPage, locationPage, siteSettings, slugify, consultPage } from './views.js';
@@ -170,6 +171,8 @@ async function handle(request, response, records, serveAsset, portal) {
       console.error('Review storage failed:', error.code || error.message);
       return send(response, reviewPage('Reviews are temporarily unavailable. We could not confirm receipt.', draft, settings, uploads), 503);
     }
+    await notifyStaff({ subject: 'New review awaiting approval (' + rating + '/5)', path: '/admin/reviews',
+      rows: [['Name', draft.name], ['City', draft.city], ['Rating', rating + ' / 5'], ['Service', draft.service], ['Private contact', contactValue], ['Review', draft.message]] }, settings.contact);
     return send(response, confirmation('Thank you. Your review was submitted for moderation.', '/', settings));
   }
 
@@ -197,6 +200,8 @@ async function handle(request, response, records, serveAsset, portal) {
       console.error('Consultation storage failed:', error.code || error.message);
       return send(response, confirmation('Submissions are temporarily unavailable. We could not confirm receipt of your message.', '/', settings), 503);
     }
+    await notifyStaff({ subject: 'New consultation request — ' + intent, path: '/admin/leads', replyTo: email,
+      rows: [['Name', name], ['Phone', phone], ['Email', email], ['Interested in', intent], ...extra.map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]), ['Requirements', get('message')]] }, settings.contact);
     return redirect(response, '/thanks?kind=consult');
   }
 
@@ -264,6 +269,12 @@ async function handle(request, response, records, serveAsset, portal) {
       const draft = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string'));
       return send(response, selling ? sell(text, draft, settings, uploads) : property ? detail(property, text, draft, settings) : contact(text, draft, settings), 503);
     }
+    const subjects = { sell: 'New property submission', contact: 'New contact enquiry', enquire: 'New property enquiry', visit: 'New site visit request' };
+    await notifyStaff({ subject: subjects[pathname.slice(1)] + (property ? ' — ' + property.name : selling ? ' — ' + submission.title : ''), path: '/admin/leads', replyTo: email,
+      rows: [['Name', name], ['Phone', phone], ['Email', email], ['Property', property && property.name + ' (' + property.id + ')'],
+        ['Requested visit', requestedVisit && requestedVisit.replace('T', ' ') + ' IST'], ['Visit type', visiting && get('visitType')],
+        ...(selling ? [['Category', submission.category], ['Location', submission.location], ['Area', submission.areaValue && submission.areaValue + ' ' + submission.areaUnit],
+          ['Expected price', '₹' + submission.price.toLocaleString('en-IN')], ['Files uploaded', submission.media?.length]] : []), ['Message', message]] }, settings.contact);
     return redirect(response, '/thanks?kind=' + pathname.slice(1));
   }
 

@@ -71,6 +71,17 @@ use. These fields drive search filters, the rate per acre or square foot, and th
 detail page. Public forms use a honeypot field and a per-instance rate limit.
 Add a platform firewall rule for a global limit.
 
+## Email notifications
+
+With `RESEND_API_KEY` set, staff receive an email for each new enquiry, site
+visit request, seller submission, consultation, review and partner application.
+Set `RIVANO_NOTIFY_EMAIL` to one or more comma-separated recipients. Without it,
+email goes to the public contact email from Admin → Content, then to
+`RIVANO_ADMIN_EMAIL`. Set `RIVANO_MAIL_FROM`, e.g. `Rivano Realty <leads@rivanorealty.in>`,
+after verifying the domain in Resend. Until then Resend only delivers from
+`onboarding@resend.dev` to the Resend account owner's address. Failed emails are
+logged and never block a submission.
+
 ## Deploy on Vercel
 
 Use the repository root, the Other preset and Node.js 24.x. Apply the SQL
