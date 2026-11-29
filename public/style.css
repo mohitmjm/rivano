@@ -650,3 +650,13 @@ html, body { overflow-x: clip; }
 .journey-help { margin: 1rem 0 0; color: var(--muted); font-size: .92rem; }
 .journey-help a { color: var(--green); font-weight: 600; }
 .confirm .muted a { color: var(--green); }
+
+/* Contact cards with purpose icons */
+.contact-list .contact-card { align-items: center; transition: border-color .25s, transform .25s var(--ease), box-shadow .25s; }
+.contact-list .contact-card:hover { border-color: var(--gold); transform: translateY(-2px); box-shadow: var(--shadow); }
+.contact-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--green); color: var(--gold); }
+.contact-list .contact-icon .icon { width: 22px; height: 22px; color: var(--gold); stroke-width: 1.7; }
+.contact-card--sales .contact-icon, .contact-card--listings .contact-icon { background: var(--gold); }
+.contact-card--sales .contact-icon .icon, .contact-card--listings .contact-icon .icon { color: var(--green-deep); }
+.contact-card--support .contact-icon { background: var(--sand); }
+.contact-card--support .contact-icon .icon { color: var(--green); }

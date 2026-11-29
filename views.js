@@ -115,7 +115,13 @@ const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">$
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', bank: '<path d="M3 9 12 4l9 5M5 10v8m4.7-8v8m4.6-8v8M19 10v8M3 20h18"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 3 6 6 6"/>', arrow: '<path d="M7 17 17 7M9 7h8v8"/>', check: '<path d="m5 12 4.5 4.5L19 7"/>',
-  play: '<path d="M8 5v14l11-7z"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  play: '<path d="M8 5v14l11-7z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  rupee: '<path d="M6 4h12M6 9h12M9 4c6 0 6 10 0 10H7l8 7"/>',
+  partners: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M14 14.6c.8-.4 1.6-.6 2.5-.6 2.8 0 5 2 5 5"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+  bug: '<rect x="7.5" y="8" width="9" height="12" rx="4.5"/><path d="M12 8v12M9 8.5 7.5 5M15 8.5 16.5 5M7.5 12H3.5M20.5 12h-4M7.5 16.5l-3.5 2M16.5 16.5l3.5 2"/>',
+  shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 8 7.5 9 4.3-1 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 }[name] || '')}</svg>`;
 
 function photos(item) {
@@ -552,8 +558,8 @@ export function contact(error, values = {}, settings = {}) {
   const s = siteSettings(settings);
   return layout('Contact', `<section class="page-head"><div class="wrap"><p class="eyebrow">Contact</p><h1>Speak to Rivano Realty</h1><p class="lede">Questions about buying, selling or a listing — we are happy to help.</p></div></section>
 <div class="wrap section section--tight split"><div class="contact-list">${s.phone ? `<a href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}<span><small>Call</small>${escape(s.phone)}</span></a>` : ''}
-${[['contact', 'General enquiries'], ['sales', 'Buying a property'], ['listings', 'Selling a property'], ['partners', 'Broker & vendor partnerships'], ['hello', 'Just saying hello'], ['support', 'Website issues']]
-  .map(([key, label]) => `<a href="mailto:${escape(s.emails[key])}">${icon('chat')}<span><small>${label}</small>${escape(s.emails[key])}</span></a>`).join('')}${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">${icon('wa')}<span><small>WhatsApp</small>Message us</span></a>` : ''}
+${[['contact', 'General enquiries', 'mail'], ['sales', 'Buying a property', 'rupee'], ['listings', 'Selling a property', 'key'], ['partners', 'Broker & vendor partnerships', 'partners'], ['hello', 'Just saying hello', 'smile'], ['support', 'Website issues', 'bug']]
+  .map(([key, label, glyph]) => `<a href="mailto:${escape(s.emails[key])}" class="contact-card contact-card--${key}"><span class="contact-icon">${icon(glyph)}</span><span><small>${label}</small>${escape(s.emails[key])}</span></a>`).join('')}${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">${icon('wa')}<span><small>WhatsApp</small>Message us</span></a>` : ''}
 ${s.address ? `<p class="preserve-lines">${icon('pin')}<span>${escape(s.address)}</span></p>` : ''}</div>
 <form class="entry" method="post" action="/contact"><h2>Get in touch</h2>${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}${honeypot()}
 <label>Full name<input name="name" required maxlength="120" autocomplete="name" value="${escape(values.name)}"></label>
