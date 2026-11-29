@@ -3,6 +3,7 @@ import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.
 import { areaUnits, categories, categoryKind, categorySlug } from './listings.js';
 import { detailFields, homeSections, regions, services, statDefinitions } from './site-data.js';
 import { escape, layout } from './views.js';
+import { notifyStaff } from './notify.js';
 
 const roles = ['admin', 'broker', 'vendor'];
 const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Negotiation', 'Converted', 'Lost', 'Closed'];
@@ -399,6 +400,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         return fail('Check your application details'), true;
       }
       await records.add('account', { ...details, consentAt: new Date().toISOString(), password: await hashPassword(password), roles: [role], status: 'Pending' }, email);
+      await notifyStaff({ subject: 'New ' + role + ' application — ' + details.name, path: '/admin/accounts', replyTo: email,
+        rows: [['Name', details.name], ['Email', email], ['Phone', details.phone], ['Business', details.company], ['Location', details.location]] });
       response(res, 202, 'Application received', info('Sign in to check approval status or upload verification documents.'));
       return true;
     }
