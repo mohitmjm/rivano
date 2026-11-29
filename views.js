@@ -1,6 +1,9 @@
 import { areaUnits, categories, categoryKind, categorySlug, categoryTabs, toSqft, unitPrice } from './listings.js';
 import { activeDistricts, advantages, defaultLocations, detailFields, glossary, homeSections, regions, resources, services, statDefinitions } from './site-data.js';
 
+// Changes on every deploy so browsers fetch fresh CSS and JS.
+const assetVersion = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || String(Date.now())).slice(0, 12);
+
 export const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
@@ -67,9 +70,9 @@ export function layout(title, body, settings = {}, meta = {}) {
 <title>${escape(title)} | Rivano Realty</title><meta name="description" content="${escape(description)}">
 ${origin && meta.path ? `<link rel="canonical" href="${escape(origin + meta.path)}">` : ''}
 <meta property="og:site_name" content="Rivano Realty"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${meta.type || 'website'}">${image.startsWith('http') ? `<meta property="og:image" content="${escape(image)}"><meta name="twitter:card" content="summary_large_image">` : ''}
-<meta name="theme-color" content="#183D32"><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
+<meta name="theme-color" content="#183D32"><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
 ${meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-<script src="/site.js" defer></script></head>
+<script src="/site.js?v=${assetVersion}" defer></script></head>
 <body class="${meta.bodyClass || ''}"><a class="skip" href="#main">Skip to content</a>
 ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <header class="header"><div class="wrap nav">${brand('header', s)}

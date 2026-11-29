@@ -549,7 +549,7 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
   .ticker:hover .ticker-track { animation-play-state: paused; }
 }
 @keyframes hero-drift { from { transform: scale(1.02); } to { transform: scale(1.1) translate(-1%, -1%); } }
-@keyframes hero-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes hero-in { from { transform: translateY(18px); } }
 @keyframes ticker { to { transform: translateX(-50%); } }
 .ticker { overflow: hidden; border-block: 1px solid var(--line); background: var(--paper); }
 .ticker-track { display: flex; width: max-content; padding-block: 1.1rem; }
