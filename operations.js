@@ -92,7 +92,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       input('price', 'Total asking price in INR', item.price, 'number', 'required min="1"') +
       text('description', 'About the property', item.description) + input('specs', 'Short summary (e.g. 3 beds · 2 baths)', item.specs, 'text', '') +
       input('rera', 'RERA registration number, where applicable', item.rera, 'text', '') + '</fieldset>' +
-      '<fieldset><legend>Location</legend>' + input('location', 'Display location (e.g. Hingna, Nagpur)', item.location) +
+      '<fieldset><legend>Location</legend>' + input('location', 'Display location (e.g. Arvi, Wardha)', item.location) +
       options('state', 'State', Object.keys(regions), item.state || 'Maharashtra') + options('district', 'District', ['', ...districts], item.district) +
       options('taluka', 'Taluka', ['', ...talukas], item.taluka) + input('village', 'Village or locality', item.village, 'text', 'maxlength="160"') +
       input('mapUrl', 'Google Maps link (HTTPS)', d.mapUrl, 'url', '') + '</fieldset>' +
@@ -289,7 +289,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
           statDefinitions.map(([key, label, auto]) => `<div class="admin-row">${options('stat-mode-' + key, escape(label), auto ? ['hidden', 'auto', 'manual'] : ['hidden', 'manual'], content.stats?.[key]?.mode || (auto ? 'auto' : 'hidden'))}${input('stat-value-' + key, 'Approved value (e.g. 120+)', content.stats?.[key]?.value, 'text', 'maxlength="20"')}</div>`).join('') + '</div>') +
         group('Services', '<p class="muted">Only enable services Rivano Realty actually provides.</p>' + services.map(item => `<div class="admin-row">${check('svc-on-' + item.key, 'Show ' + escape(item.title), content.services?.[item.key]?.on ?? item.on)}${text('svc-text-' + item.key, 'Description', content.services?.[item.key]?.text || item.text)}</div>`).join('') +
           check('freeConsult', 'Advertise free initial consultations (only if approved)', content.freeConsult)) +
-        group('Service locations', text('locations', 'One location per line: Name | image address (optional) | short description (optional)', content.locations || 'Nagpur\nWardha\nAmravati\nChandrapur')) +
+        group('Service locations', text('locations', 'One location per line: Name | image address (optional) | short description (optional)', content.locations || 'Wardha\nAmravati\nChandrapur')) +
         group('Contact details', input('contact', 'Public email', content.contact, 'email', '') + input('phone', 'Public phone number', content.phone, 'tel', '') +
           input('whatsapp', 'WhatsApp number with country code, digits only (e.g. 919800000000)', content.whatsapp, 'tel', '') + text('address', 'Office address', content.address)) +
         group('Social media &amp; videos', input('instagram', 'Instagram profile (HTTPS)', content.instagram, 'url', '') + input('youtube', 'YouTube channel (HTTPS)', content.youtube, 'url', '') +

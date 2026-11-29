@@ -58,6 +58,18 @@
     });
   });
 
+  // Reveal sections that start below the first screen.
+  if ('IntersectionObserver' in window && !reduced) {
+    const pending = $$('main > section:not(.hero), main > .ticker').filter(el => el.getBoundingClientRect().top > innerHeight);
+    const revealer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('reveal-in');
+      entry.target.classList.remove('reveal-pending');
+      revealer.unobserve(entry.target);
+    }), { rootMargin: '0px 0px -8% 0px' });
+    pending.forEach(el => { el.classList.add('reveal-pending'); revealer.observe(el); });
+  }
+
   // Animated statistics.
   const counters = $$('.stat [data-count]');
   if (counters.length && 'IntersectionObserver' in window && !reduced) {
