@@ -58,6 +58,18 @@ export const glossary = [
   ['Title verification', 'A review of ownership history, encumbrances and approvals, normally carried out by a qualified advocate.'],
 ];
 
+// Public email addresses by purpose: [key, admin label, default, where it appears].
+// All @rivanorealty.in addresses forward to one inbox; change any in Admin → Content.
+export const emailDefinitions = [
+  ['contact', 'Main contact', 'contact@rivanorealty.in', 'Contact page, footer, structured data'],
+  ['hello', 'General questions', 'hello@rivanorealty.in', 'About page, Contact page'],
+  ['sales', 'Buying & sales', 'sales@rivanorealty.in', 'Property pages, consultation section, Contact page'],
+  ['listings', 'Selling / listing a property', 'listings@rivanorealty.in', 'Sell page, Contact page, footer'],
+  ['partners', 'Broker & vendor partners', 'partners@rivanorealty.in', 'Footer, Contact page'],
+  ['support', 'Website issues & bugs', 'admin@rivanorealty.in', 'Footer “Report a website issue”, error pages'],
+  ['privacy', 'Privacy & data requests', 'privacy@rivanorealty.in', 'Privacy policy'],
+];
+
 export const statDefinitions = [
   ['customers', 'Happy Customers', false], ['sold', 'Properties Sold', true], ['acres', 'Acres of Land Sold', false],
   ['active', 'Active Property Listings', true], ['locations', 'Locations Served', true], ['years', 'Years of Experience', false],

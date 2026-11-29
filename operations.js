@@ -1,7 +1,7 @@
 import { authFor, checkPassword, hashPassword } from './auth.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
 import { areaUnits, categories, categoryKind, categorySlug } from './listings.js';
-import { detailFields, homeSections, regions, services, statDefinitions } from './site-data.js';
+import { detailFields, emailDefinitions, homeSections, regions, services, statDefinitions } from './site-data.js';
 import { escape, layout } from './views.js';
 import { notifyStaff } from './notify.js';
 
@@ -291,7 +291,10 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         group('Services', '<p class="muted">Only enable services Rivano Realty actually provides.</p>' + services.map(item => `<div class="admin-row">${check('svc-on-' + item.key, 'Show ' + escape(item.title), content.services?.[item.key]?.on ?? item.on)}${text('svc-text-' + item.key, 'Description', content.services?.[item.key]?.text || item.text)}</div>`).join('') +
           check('freeConsult', 'Advertise free initial consultations (only if approved)', content.freeConsult)) +
         group('Service locations', text('locations', 'One location per line: Name | image address (optional) | short description (optional)', content.locations || 'Nagpur')) +
-        group('Contact details', input('contact', 'Public email', content.contact, 'email', '') + input('phone', 'Public phone number', content.phone, 'tel', '') +
+        group('Email addresses', '<p class="muted">Each address is shown where it is most useful. All @rivanorealty.in addresses arrive in the same inbox.</p>' +
+          emailDefinitions.map(([key, label, fallback, where]) => input(key === 'contact' ? 'contact' : 'email-' + key, label + ' — ' + where,
+            key === 'contact' ? content.contact : content.emails?.[key], 'email', 'placeholder="' + fallback + '"')).join('')) +
+        group('Contact details',  input('phone', 'Public phone number', content.phone, 'tel', '') +
           input('whatsapp', 'WhatsApp number with country code, digits only (e.g. 919800000000)', content.whatsapp, 'tel', '') + text('address', 'Office address', content.address)) +
         group('Social media &amp; videos', input('instagram', 'Instagram profile (HTTPS)', content.instagram, 'url', '') + input('youtube', 'YouTube channel (HTTPS)', content.youtube, 'url', '') +
           input('facebook', 'Facebook page (HTTPS)', content.facebook, 'url', '') + input('social', 'Other social profile (HTTPS)', content.social, 'url', '') +
@@ -677,6 +680,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         'videos', 'extraLinks', 'advantages', 'disclosures', 'privacy', 'terms'].map(item => [item, get(item)]));
       value.assets = row?.data.assets || [];
       value.freeConsult = body.has('freeConsult');
+      value.emails = Object.fromEntries(emailDefinitions.filter(([key]) => key !== 'contact').map(([key]) => [key, get('email-' + key, 254)]));
+      if (Object.values(value.emails).some(email => email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return fail('Check the email addresses'), true;
       value.categories = Object.fromEntries(categories.map(category => {
         const key = categorySlug(category);
         return [key, get('category-' + key)];

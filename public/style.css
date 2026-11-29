@@ -642,3 +642,11 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
 /* Keep the zooming hero photo from widening the page */
 .hero { overflow-x: clip; }
 html, body { overflow-x: clip; }
+
+/* Purpose-specific emails */
+.footer-label { display: block; color: #f8f6f080; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; }
+.aside-mail { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; color: var(--green); font-size: .85rem; text-decoration: none; overflow-wrap: anywhere; }
+.aside-mail:hover { text-decoration: underline; }
+.journey-help { margin: 1rem 0 0; color: var(--muted); font-size: .92rem; }
+.journey-help a { color: var(--green); font-weight: 600; }
+.confirm .muted a { color: var(--green); }
