@@ -14,7 +14,7 @@ export default function rivano(request, response) {
   const url = new URL(request.url, 'http://localhost');
   const route = url.searchParams.get('__rivano_path');
   if (url.pathname === '/api/rivano' && route &&
-      (route === '/sitemap.xml' || /^\/(?:[a-z-]+(?:\/[a-z0-9-]+)?|media\/[a-z0-9-]+\/[A-Za-z0-9_-]+)?$/.test(route))) {
+      (route === '/sitemap.xml' || /^\/(?:[a-z-]+(?:\/[a-z0-9-]+)?|media\/[a-z0-9-]+\/[A-Za-z0-9_-]+|asset\/[A-Za-z0-9_-]+)?$/.test(route))) {
     url.pathname = route;
     url.searchParams.delete('__rivano_path');
     request.url = url.pathname + url.search;

@@ -7,6 +7,7 @@ import { createRecords } from './records.js';
 
 const assets = new Map([
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+  ['/site.js', ['site.js', 'text/javascript; charset=utf-8']],
   ['/images/rivano-logo.webp', ['images/rivano-logo.webp', 'image/webp']],
   ['/images/rivano-icon.png', ['images/rivano-icon.png', 'image/png']],
   ...['hero', 'villa', 'apartment', 'plot'].map(name => ['/images/' + name + '.jpg', ['images/' + name + '.jpg', 'image/jpeg']]),
