@@ -9,5 +9,9 @@
   "scripts": {
     "start": "node local-server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2"
   }
 }

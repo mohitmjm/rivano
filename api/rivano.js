@@ -1,7 +1,14 @@
 import { createRequestHandler } from '../app.js';
 import { hostedRecords } from '../records.js';
+import { createHostedStorageClient } from '../supabase-client.js';
 
-const handle = createRequestHandler(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY ? hostedRecords() : null, undefined, true);
+let client;
+try {
+  client = createHostedStorageClient();
+} catch (error) {
+  console.error('Supabase storage configuration rejected:', error.message);
+}
+const handle = createRequestHandler(client ? hostedRecords(client) : null, undefined, true);
 
 export default function rivano(request, response) {
   const url = new URL(request.url, 'http://localhost');

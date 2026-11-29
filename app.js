@@ -36,6 +36,16 @@ async function uploadFields(request) {
   }
 }
 
+async function publicRead(enabled, resource, read) {
+  if (!enabled) return { data: null, failed: false };
+  try {
+    return { data: await read(), failed: false };
+  } catch (error) {
+    console.error('Public storage read failed for ' + resource + ':', error.code || error.message);
+    return { data: null, failed: true };
+  }
+}
+
 async function handle(request, response, records, serveAsset, portal) {
   const { pathname, searchParams } = new URL(request.url, 'http://localhost');
   if (serveAsset && await serveAsset(pathname, request, response)) return;
@@ -52,15 +62,19 @@ async function handle(request, response, records, serveAsset, portal) {
   const configured = Boolean(records);
   const propertyPage = pathname.startsWith('/property/');
   const categoryPage = pathname.startsWith('/category/');
-  const itemRows = configured && (propertyPage || categoryPage || ['/', '/buy', '/enquire', '/visit', '/sitemap.xml'].includes(pathname))
-    ? await records.all('listing') : [];
-  const published = itemRows.filter(row => row.data.status === 'Published')
+  const [listingRead, settingsRead, reviewRead] = await Promise.all([
+    publicRead(configured && (propertyPage || categoryPage || ['/', '/buy', '/enquire', '/visit', '/sitemap.xml'].includes(pathname)),
+      'listings', () => records.all('listing')),
+    publicRead(configured && (propertyPage || categoryPage || ['/', '/contact', '/about', '/enquire', '/visit'].includes(pathname)),
+      'settings', () => records.one('settings', 'website')),
+    publicRead(configured && pathname === '/', 'reviews', () => records.all('review')),
+  ]);
+  const published = (listingRead.data || []).filter(row => row.data.status === 'Published')
     .map(row => ({ ...row.data, id: row.key, created: row.created_at }));
   const showSamples = process.env.RIVANO_SHOW_SAMPLE_LISTINGS !== 'false' && (!process.env.VERCEL || process.env.RIVANO_SHOW_SAMPLE_LISTINGS === 'true');
-  const inventory = published.length || !showSamples ? published.sort((a, b) => a.order - b.order) :
+  const inventory = published.length || !showSamples || listingRead.failed ? published.sort((a, b) => a.order - b.order) :
     listings.map(item => ({ ...item, sample: true, featured: true }));
-  const settings = configured && (propertyPage || categoryPage || ['/', '/contact', '/about', '/enquire', '/visit'].includes(pathname))
-    ? (await records.one('settings', 'website'))?.data || {} : {};
+  const settings = settingsRead.data?.data || {};
 
   if (request.method === 'POST' && request.headers['sec-fetch-site'] === 'cross-site') {
     return send(response, confirmation('Request blocked.', '/'), 403);
@@ -76,7 +90,13 @@ async function handle(request, response, records, serveAsset, portal) {
       return send(response, reviewPage('Enter a name, rating and review.'), 422);
     }
     if (!records) return send(response, reviewPage('Reviews are temporarily unavailable.'), 503);
-    await records.add('review', { name, message, rating, status: 'Pending' });
+    try {
+      const saved = await records.add('review', { name, message, rating, status: 'Pending' });
+      if (!saved) throw new Error('Review insert did not return a record');
+    } catch (error) {
+      console.error('Review storage failed:', error.code || error.message);
+      return send(response, reviewPage('Reviews are temporarily unavailable. We could not confirm receipt.'), 503);
+    }
     return send(response, confirmation('Your review was submitted for moderation.', '/'));
   }
   if (request.method === 'POST' && ['/sell', '/contact', '/enquire', '/visit'].includes(pathname)) {
@@ -89,6 +109,7 @@ async function handle(request, response, records, serveAsset, portal) {
     const visiting = pathname === '/visit';
     const needsListing = pathname === '/enquire' || visiting;
     const property = needsListing ? inventory.find(item => item.id === get('property')) : null;
+    if (needsListing && listingRead.failed) return send(response, confirmation('Listings are temporarily unavailable. Please try again.', '/buy'), 503);
     if (needsListing && (!property || (visiting && property.sample))) return send(response, confirmation('Listing not found.', '/buy'), 404);
     const selling = pathname === '/sell';
     const values = selling ? ['title', 'location', 'category', 'price'].map(get) : [];
@@ -112,7 +133,7 @@ async function handle(request, response, records, serveAsset, portal) {
         property_id: property?.id ?? null, message: storedMessage, requestedVisit, status: 'New' });
       if (!saved) throw new Error('Submission insert did not return a record');
     } catch (error) {
-      console.error('Submission storage failed:', error.code || error.name);
+      console.error('Submission storage failed:', error.code || error.message);
       const message = 'Submissions are temporarily unavailable. We could not confirm receipt of your message.';
       const draft = Object.fromEntries(form);
       return send(response, selling ? sell(message, draft) : property ? detail(property, message, draft, settings) : contact(message, draft), 503);
@@ -123,8 +144,11 @@ async function handle(request, response, records, serveAsset, portal) {
 
   if (request.method !== 'GET') return send(response, confirmation('Method not allowed.', '/'), 405);
   if (pathname === '/') {
-    const reviews = records ? (await records.all('review')).filter(row => row.data.status === 'Published').map(row => ({ ...row.data, date: row.created_at.slice(0, 10) })).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || (a.order ?? 100) - (b.order ?? 100)) : [];
-    return send(response, home(inventory, settings, reviews));
+    const reviews = (reviewRead.data || []).filter(row => row.data.status === 'Published').map(row => ({ ...row.data, date: row.created_at.slice(0, 10) })).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || (a.order ?? 100) - (b.order ?? 100));
+    return send(response, home(inventory, settings, reviews, listingRead.failed));
+  }
+  if (listingRead.failed && (propertyPage || categoryPage || ['/buy', '/sitemap.xml'].includes(pathname))) {
+    return send(response, confirmation('Listings are temporarily unavailable. Please try again.', '/'), 503);
   }
   if (pathname === '/buy') return send(response, browse(searchParams, inventory));
   if (categoryPage) {

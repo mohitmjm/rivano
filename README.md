@@ -5,7 +5,7 @@ requests and reviews, with separate admin, broker and vendor workspaces.
 
 ## Run locally
 
-Use Node.js 24. Copy `.env.example` to `.env`, set a private admin email, a
+Use Node.js 24 and install dependencies with `npm ci`. Copy `.env.example` to `.env`, set a private admin email, a
 password of at least 12 characters, and a random session secret of at least 32
 characters. Generate a secret with `openssl rand -hex 32`. Run:
 
@@ -45,6 +45,11 @@ labelled samples when there are no published listings.
 Use the repository root, the Other preset and Node.js 24.x. Apply both SQL
 migrations in order in a Supabase project. Enter the admin, session and Supabase
 variables from `.env.example` in Vercel's server-side environment settings.
+Set `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL` to the Supabase project URL.
+`SUPABASE_SERVICE_ROLE_KEY` accepts the project's server-only secret API key
+or legacy service-role key. The publishable key cannot access the private
+operations table. Rivano's HTTP-only portal sessions are handled by its Node
+server.
 Set `RIVANO_PUBLIC_URL` to the HTTPS origin without a trailing slash to enable
 `/sitemap.xml`. Deploy to a preview and check all four workflows before
 promoting. Where Vercel deploys directly from `main`, disable automatic production
