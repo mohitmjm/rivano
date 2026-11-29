@@ -1,5 +1,5 @@
 import { areaUnits, categories, categoryKind, categorySlug, categoryTabs, toSqft, unitPrice } from './listings.js';
-import { advantages, defaultLocations, detailFields, glossary, homeSections, regions, resources, services, statDefinitions } from './site-data.js';
+import { activeDistricts, advantages, defaultLocations, detailFields, glossary, homeSections, regions, resources, services, statDefinitions } from './site-data.js';
 
 export const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -167,9 +167,9 @@ const budgets = [[500000, '₹5 Lakh'], [1000000, '₹10 Lakh'], [2000000, '₹2
 
 function locationSelects(q, prefix = '', required = false) {
   const state = q.get(prefix + 'state') || 'Maharashtra';
-  const districts = Object.keys(regions[state] || {});
+  const districts = Object.keys(regions[state] || {}).filter(d => activeDistricts.includes(d));
   const district = q.get(prefix + 'district') || '';
-  const talukas = Object.entries(regions[state] || {}).flatMap(([d, list]) => list.map(t => [d, t]));
+  const talukas = Object.entries(regions[state] || {}).filter(([d]) => activeDistricts.includes(d)).flatMap(([d, list]) => list.map(t => [d, t]));
   return `<label>State<select name="${prefix}state" data-state>${options(Object.keys(regions), state)}</select></label>
 <label>District<select name="${prefix}district" data-district${required ? ' required' : ''}>${options(districts, district, 'Any district')}</select></label>
 <label>Taluka<select name="${prefix}taluka" data-taluka><option value="">Any taluka</option>${talukas.map(([d, t]) =>
@@ -372,7 +372,7 @@ function consultSection(s, values = {}, error = '') {
 <label>Email <span class="optional">(optional)</span><input name="email" type="email" maxlength="254" autocomplete="email" value="${escape(values.email)}"></label>
 <div class="grid-2"><label>I am interested in<select name="intent" required>${options([['Buy', 'Buying'], ['Sell', 'Selling'], ['Consultation', 'A consultation']], values.intent)}</select></label>
 <label>Property category<select name="category">${options(categories, values.category, 'Any category')}</select></label></div>
-<div class="grid-2"><label>Preferred district<select name="district">${options(Object.keys(regions.Maharashtra), values.district, 'Any district')}</select></label>
+<div class="grid-2"><label>Preferred district<select name="district">${options(activeDistricts, values.district, 'Any district')}</select></label>
 <label>Preferred location<input name="location" maxlength="160" value="${escape(values.location)}"></label></div>
 <label>Budget<select name="budget">${options(['Under ₹20 Lakh', '₹20 Lakh – ₹50 Lakh', '₹50 Lakh – ₹1 Cr', '₹1 Cr – ₹5 Cr', 'Above ₹5 Cr', 'Not decided'], values.budget, 'Select budget')}</select></label>
 <label>Additional requirements<textarea name="message" rows="3" maxlength="2000">${escape(values.message)}</textarea></label>

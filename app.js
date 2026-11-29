@@ -1,7 +1,7 @@
 import { areaUnits, categories, listings, categorySlug } from './listings.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
 import { operations } from './operations.js';
-import { detailFields, regions } from './site-data.js';
+import { activeDistricts, detailFields, regions } from './site-data.js';
 import { home, browse, detail, sell, contact, confirmation, layout, escape, reviewPage, about, resourcesPage, legalPage,
   locationsPage, locationPage, siteSettings, slugify, consultPage } from './views.js';
 
@@ -289,7 +289,7 @@ async function handle(request, response, records, serveAsset, portal) {
   if (pathname === '/locations') return send(response, locationsPage(inventory, settings));
   if (pathname.startsWith('/location/')) {
     const location = s.locations.find(item => '/location/' + item.slug === pathname) ||
-      Object.keys(regions.Maharashtra).map(name => ({ name, slug: slugify(name) })).find(item => '/location/' + item.slug === pathname);
+      activeDistricts.map(name => ({ name, slug: slugify(name) })).find(item => '/location/' + item.slug === pathname);
     if (!location) return send(response, confirmation('Location not found.', '/locations', settings), 404);
     return send(response, locationPage(location, inventory, searchParams, settings));
   }

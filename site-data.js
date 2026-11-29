@@ -13,7 +13,10 @@ export const regions = {
   },
 };
 
-export const defaultLocations = ['Wardha', 'Amravati', 'Chandrapur'];
+// Districts offered in public search and forms. Add more as Rivano expands.
+export const activeDistricts = ['Nagpur'];
+
+export const defaultLocations = ['Nagpur'];
 
 export const services = [
   { key: 'buy', title: 'Buy Property', text: 'Discover homes, plots, farms and investment properties that match your requirements.', button: 'Explore Properties', href: '/buy', on: true },
