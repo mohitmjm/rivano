@@ -2,7 +2,8 @@ import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { createRequestHandler } from './app.js';
-import { saveLocalRequest } from './local-storage.js';
+import { localRecords } from './local-storage.js';
+import { createRecords } from './records.js';
 
 const assets = new Map([
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
@@ -19,5 +20,5 @@ async function serveAsset(pathname, request, response) {
 }
 
 const port = Number(process.env.PORT || 3000);
-createServer(createRequestHandler(saveLocalRequest, serveAsset))
+createServer(createRequestHandler(localRecords(createRecords), serveAsset))
   .listen(port, process.env.HOST || '127.0.0.1', () => console.log('Rivano listening on port ' + port));

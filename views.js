@@ -1,6 +1,6 @@
-import { categories, listings } from './listings.js';
+import { categories, categorySlug } from './listings.js';
 
-const escape = (value = '') => String(value).replace(/[&<>"']/g, char => ({
+export const escape = (value = '') => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 
@@ -8,13 +8,13 @@ const price = amount => amount >= 10000000
   ? '₹' + (amount / 10000000).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' Cr'
   : '₹' + (amount / 100000).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' Lakh';
 
-export function layout(title, body) {
+export function layout(title, body, settings = {}) {
   return `<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escape(title)} | Rivano Realty</title><link rel="stylesheet" href="/style.css"></head>
+<meta name="description" content="Browse properties, request a site visit or sell your property with Rivano Realty."><title>${escape(title)} | Rivano Realty</title><link rel="stylesheet" href="/style.css"></head>
 <body><header class="header"><div class="wrap nav"><a class="brand" href="/" aria-label="Rivano Realty home"><span class="mark" aria-hidden="true">R</span><span>RIVANO<small>REALTY</small></span></a>
-<nav aria-label="Main"><a href="/buy">Buy</a><a href="/sell">Sell</a><a href="/#categories">Categories</a><a href="/contact">Contact</a></nav><a class="button nav-action" href="/sell">List your property <span aria-hidden="true">↗</span></a></div></header>
-<main>${body}</main><footer><div class="wrap footer"><a class="brand" href="/">RIVANO REALTY</a><span>Real estate in India</span><a href="/contact">Contact us ↗</a></div></footer></body></html>`;
+<nav aria-label="Main"><a href="/buy">Buy</a><a href="/sell">Sell</a><a href="/#categories">Categories</a><a href="/about">About</a><a href="/contact">Contact</a></nav><a class="button nav-action" href="/sell">List your property <span aria-hidden="true">↗</span></a></div></header>
+<main>${body}</main><footer><div class="wrap footer"><a class="brand" href="/">RIVANO REALTY</a><span>${escape(settings.footer || "Real estate in India")}</span><div class="footer-links"><a href="/contact">Contact</a><a href="/broker/login">Broker</a><a href="/vendor/login">Vendor</a>${settings.social ? `<a href="${escape(settings.social)}">Social profile</a>` : ""}</div></div></footer></body></html>`;
 }
 
 function categoryOptions(selected = '') {
@@ -27,37 +27,53 @@ function search(query = new URLSearchParams()) {
 <label>Property type<select name="category"><option value="">All property types</option>${categoryOptions(query.get('category'))}</select></label>
 <label>Min price (₹)<input name="min" type="number" min="0" placeholder="Any" value="${escape(query.get('min') || '')}"></label>
 <label>Max price (₹)<input name="max" type="number" min="0" placeholder="Any" value="${escape(query.get('max') || '')}"></label>
+<label>Sort<select name="sort"><option value="">Recommended</option><option value="price-low"${query.get('sort') === 'price-low' ? ' selected' : ''}>Lowest price</option><option value="price-high"${query.get('sort') === 'price-high' ? ' selected' : ''}>Highest price</option></select></label>
 <button class="button">Search properties <span aria-hidden="true">↗</span></button></form>`;
 }
 
-function cards(items) {
-  if (!items.length) return '<p class="empty">No sample listings match these filters. <a href="/buy">Clear filters</a></p>';
-  return `<div class="cards">${items.map(item => `<article class="card">
-<a href="/property/${item.id}" class="card-photo" aria-label="View ${item.name}"><img src="/images/${item.image}.jpg" alt="" loading="lazy"><span>${escape(item.category)}</span></a>
-<div class="card-content"><p class="location">${item.location}</p><h3><a href="/property/${item.id}">${item.name}</a></h3>
-<p>${item.specs} · ${item.area}</p><div class="card-bottom"><strong>${price(item.price)}</strong><a href="/property/${item.id}">View details ↗</a></div></div></article>`).join('')}</div>`;
+function photo(item) {
+  const first = item.media?.find(file => file.type.startsWith('image/'));
+  return escape(item.photo || (first ? '/media/' + item.id + '/' + encodeURIComponent(first.id) : '') || '/images/' + (item.image || 'villa') + '.jpg');
 }
 
-export function home() {
+function whatsapp(item, settings) {
+  return /^\d{8,15}$/.test(settings.whatsapp || '')
+    ? `<a class="text-link" href="https://wa.me/${settings.whatsapp}?text=${encodeURIComponent('Hello Rivano Realty, I’m interested in ' + item.name + ' in ' + item.location + '.')}">Ask on WhatsApp ↗</a>` : '';
+}
+
+function cards(items, settings = {}) {
+  if (!items.length) return '<p class="empty">No listings to show. <a href="/buy">Clear filters</a></p>';
+  return `<div class="cards">${items.map(item => `<article class="card">
+<a href="/property/${item.id}" class="card-photo" aria-label="View ${escape(item.name)}"><img src="${photo(item)}" alt="" loading="lazy"><span>${escape(item.category)}${item.sample ? " · Sample" : item.verified ? " · Verified" : ""}</span></a>
+<div class="card-content"><p class="location">${escape(item.location)}</p><h3><a href="/property/${item.id}">${escape(item.name)}</a></h3>
+<p>${escape(item.specs)} · ${escape(item.area)}</p><div class="card-bottom"><strong>${price(item.price)}</strong><a href="/property/${item.id}">View details ↗</a></div>${whatsapp(item, settings)}</div></article>`).join('')}</div>`;
+}
+
+export function home(items, settings = {}, reviews = []) {
   return layout('Find your next property', `
-<section class="hero"><div class="wrap hero-inner"><p class="eyebrow">REAL ESTATE IN INDIA</p>
-<h1>Exceptional properties.<br><em>Endless possibilities.</em></h1>
-<p class="hero-copy">Discover the right property, sell with confidence, and make your next move with Rivano Realty.</p>
+${settings.banner ? `<p class="site-banner">${escape(settings.banner)}</p>` : ""}
+<section class="hero${settings.hero ? " custom-hero" : ""}">${settings.hero ? `<img class="hero-image" src="${escape(settings.hero)}" alt="">` : ""}<div class="wrap hero-inner"><p class="eyebrow">REAL ESTATE IN INDIA</p>
+<h1>${settings.headline ? escape(settings.headline) : "Exceptional properties.<br><em>Endless possibilities.</em>"}</h1>
+<p class="hero-copy">${escape(settings.intro || "Discover the right property, sell with confidence, and make your next move with Rivano Realty.")}</p>
 <div class="hero-actions"><a class="button gold" href="/buy">Explore properties ↗</a><a class="button outline" href="/sell">Sell a property</a></div></div></section>
 <div class="wrap home-search">${search()}</div>
-<section class="wrap section"><div class="section-heading"><div><p class="eyebrow">THE PROPERTY COLLECTION</p><h2>Featured properties</h2><p class="muted">Sample listings to explore the buying experience.</p></div><a class="text-link" href="/buy">Browse all properties ↗</a></div>${cards(listings)}</section>
-<section class="wrap section" id="categories"><h2>Explore by property type</h2><div class="categories">${categories.map(category => `<a href="/buy?category=${encodeURIComponent(category)}">${escape(category)} <span aria-hidden="true">↗</span></a>`).join('')}</div></section>
-<section class="seller"><div class="wrap section-heading"><div><h2>Have a property to sell?</h2><p>Tell us about your property and how to reach you.</p></div><a class="button gold" href="/sell">List your property ↗</a></div></section>`);
+<section class="wrap section"><div class="section-heading"><div><p class="eyebrow">THE PROPERTY COLLECTION</p><h2>Featured properties</h2></div><a class="text-link" href="/buy">Browse all properties ↗</a></div>${cards(items.filter(item => item.featured).slice(0, 6), settings)}</section>
+${items.some(item => !item.sample) ? `<section class="wrap section"><h2>Recently added</h2>${cards(items.filter(item => !item.sample).toSorted((a, b) => b.created.localeCompare(a.created)).slice(0, 3), settings)}</section>` : ''}
+<section class="wrap section" id="categories"><h2>Explore by property type</h2><div class="categories">${categories.map(category => `<a href="/category/${categorySlug(category)}">${escape(category)} <span aria-hidden="true">↗</span></a>`).join('')}</div></section>
+<section class="wrap section"><h2>Happy Customers, Happy Homes</h2>${reviews.length ? `<div class="testimonials" tabindex="0" aria-label="Customer reviews">${reviews.map(review => `<article class="ops-card">${review.photo ? `<img class="review-avatar" src="${escape(review.photo)}" alt="" loading="lazy">` : ""}<h3>${escape(review.name)}</h3><p>${escape([review.service, review.date].filter(Boolean).join(" · "))}</p><p aria-label="${review.rating} out of 5">${'★'.repeat(review.rating)}</p><blockquote>${escape(review.message)}</blockquote></article>`).join('')}</div>` : ''}<p><a class="text-link" href="/review">Share your experience ↗</a></p></section>
+<section class="seller"><div class="wrap section-heading"><div><h2>Have a property to sell?</h2><p>Tell us about your property and how to reach you.</p></div><a class="button gold" href="/sell">List your property ↗</a></div></section>`, settings);
 }
 
-export function browse(query) {
+export function browse(query, items, settings = {}) {
   const location = (query.get('location') || '').trim().toLowerCase();
   const category = query.get('category') || '';
   const min = Number(query.get('min') || 0);
   const max = Number(query.get('max') || Infinity);
-  const results = listings.filter(item => item.location.toLowerCase().includes(location) &&
+  const results = items.filter(item => item.location.toLowerCase().includes(location) &&
     (!category || item.category === category) && item.price >= min && item.price <= max);
-  return layout('Buy property', `<section class="wrap page"><h1>${escape(categories.includes(category) ? category : 'Buy property')}</h1>${search(query)}<p class="results">${results.length} sample ${results.length === 1 ? 'listing' : 'listings'}</p>${cards(results)}</section>`);
+  if (query.get('sort') === 'price-low') results.sort((a, b) => a.price - b.price);
+  if (query.get('sort') === 'price-high') results.sort((a, b) => b.price - a.price);
+  return layout('Buy property', `<section class="wrap page"><h1>${escape(categories.includes(category) ? category : 'Buy property')}</h1>${settings.categories?.[categorySlug(category)] ? `<p class="preserve-lines">${escape(settings.categories[categorySlug(category)])}</p>` : ''}${search(query)}<p class="results">${results.length} ${results.length === 1 ? 'listing' : 'listings'}</p>${cards(results, settings)}</section>`, settings);
 }
 
 function field(name, label, value, type = 'text', attributes = '') {
@@ -83,16 +99,27 @@ export function sell(error, values = {}) {
 ${form('/sell', 'Property submission', error, values, extra, 'Submit property')}</div>`);
 }
 
-export function contact(error, values = {}) {
-  return layout('Contact', `<div class="wrap page split"><div><h1>Contact Rivano Realty</h1><p>Get in touch about buying or selling property in India.</p></div>${form('/contact', 'Get in touch', error, values)}</div>`);
+export function contact(error, values = {}, settings = {}) {
+  return layout('Contact', `<div class="wrap page split"><div><h1>Contact Rivano Realty</h1><p>Get in touch about buying or selling property in India.</p>${settings.contact ? `<a href="mailto:${escape(settings.contact)}">${escape(settings.contact)}</a>` : ""}</div>${form('/contact', 'Get in touch', error, values)}</div>`, settings);
 }
 
-export function detail(item, error, values = {}) {
+export function detail(item, error, values = {}, settings = {}) {
   return layout(item.name, `<section class="wrap page"><a href="/buy" class="text-link">← All properties</a><div class="split detail">
-<div><img class="detail-image" src="/images/${item.image}.jpg" alt=""><p class="eyebrow">SAMPLE LISTING · ${escape(item.category)}</p><h1>${item.name}</h1><p>${item.location}</p><p>${item.specs} · ${item.area}</p><p class="detail-price">${price(item.price)}</p><p>${item.description}</p></div>
-${form('/enquire', 'Enquire about this property', error, values, `<input type="hidden" name="property" value="${item.id}">`)}</div></section>`);
+<div><img class="detail-image" src="${photo(item)}" alt=""><p class="eyebrow">${item.sample ? "SAMPLE LISTING · " : item.verified ? "VERIFIED · " : ""}${escape(item.category)}</p><h1>${escape(item.name)}</h1><p>${escape(item.location)}</p><p>${escape(item.specs)} · ${escape(item.area)}</p><p class="detail-price">${price(item.price)}</p><p>${escape(item.description)}</p>${item.rera ? `<p>RERA: ${escape(item.rera)}</p>` : ""}${whatsapp(item, settings)}${item.media?.length ? `<div class="listing-gallery">${item.media.filter(file => file.type.startsWith('image/')).map(file =>
+  `<img loading="lazy" src="/media/${item.id}/${encodeURIComponent(file.id)}" alt="Property photo">`).join('')}</div>` : ''}</div><div class="ops-body">
+${form('/enquire', 'Enquire about this property', error, values, `<input type="hidden" name="property" value="${item.id}">`)}
+${!item.sample ? form('/visit', 'Request a site visit', error, values, `<input type="hidden" name="property" value="${item.id}">` + field('visit', 'Preferred date and time (IST)', values.visit, 'datetime-local'), 'Request visit') : ''}</div></div></section>`, settings);
 }
 
 export function confirmation(message, back) {
   return layout(message, `<section class="wrap page"><h1>${escape(message)}</h1><a class="button" href="${back}">Continue ↗</a></section>`);
+}
+
+export function reviewPage(error) {
+  return layout('Share your experience', `<section class="wrap page split"><div><h1>Share your experience</h1><p>Tell us about your experience with Rivano Realty.</p></div>
+<form class="entry" action="/review" method="post">${error ? `<p role="alert">${escape(error)}</p>` : ''}
+${field('name', 'Name to display', '', 'text', 'maxlength="120"')}
+${field('rating', 'Rating out of 5', '', 'number', 'min="1" max="5"')}
+<label>Review<textarea name="message" rows="5" required maxlength="2000"></textarea></label>
+<button class="button">Submit review</button></form></section>`);
 }

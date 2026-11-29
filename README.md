@@ -1,32 +1,90 @@
 # Rivano Realty
 
-A basic real estate web app with sample listings for the Indian market. Browse by
-location, category and budget, view listing details, send an enquiry or submit
-a property for follow-up.
+Rivano Realty provides property discovery, seller submissions, site visit
+requests and reviews, with separate admin, broker and vendor workspaces.
 
 ## Run locally
 
-Use Node.js 24 or later. From this directory, run `npm start` and open
-`http://127.0.0.1:3000`. There are no dependencies to install. Set `PORT` or
-`HOST` to override the default listener.
+Use Node.js 24. Copy `.env.example` to `.env`, set a private admin email, a
+password of at least 12 characters, and a random session secret of at least 32
+characters. Generate a secret with `openssl rand -hex 32`. Run:
 
-Forms save to `data/rivano.sqlite` in the `requests` table. The database is
-ignored by Git because it contains contact details. Seller submissions are
-stored privately and do not become public listings. Public listings are
-illustrative and defined in `listings.js`.
+```sh
+node --env-file=.env local-server.js
+npm test
+```
 
-This version is intended for local evaluation. Admin and partner accounts,
-email notifications, WhatsApp and Google Drive are outside this version.
+Open `http://127.0.0.1:3000`. `npm start` also runs the public site and uses
+variables already exported in the shell. The first successful admin login
+creates the admin account. Remove the bootstrap password from configuration
+afterward. Keep the session secret stable across deployments. Changing it
+invalidates all current sessions. Set `RIVANO_SHOW_SAMPLE_LISTINGS=true` to show
+labelled samples when there are no published listings.
+
+## Use the workspaces
+
+- **Admin** signs in at `/admin/login`. Approve partner accounts, assign leads,
+  confirm proposed site visits, track commissions and export leads. Seller
+  leads can become property drafts. Add area and a description before publishing
+  seller drafts. Use Properties to review, feature, publish or archive listings
+  and Reviews to moderate testimonials. Use Content to update homepage copy,
+  contact information, WhatsApp and the About page.
+- **Broker** applies at `/broker/register` and signs in at `/broker/login` after
+  approval. The workspace shows assigned leads only, with statuses, follow-ups,
+  site visits and notes.
+- **Vendor** applies at `/vendor/register` and signs in at `/vendor/login` after
+  approval. Partners can save and submit their own properties, manage media and
+  see enquiry counts without customer contact information. Edits return to
+  review unless the vendor saves a draft or marks the listing sold.
+- **Public** visitors can filter and sort listings, view category pages, send a
+  property enquiry, request a visit, submit a property or share a review.
+  Requested visits require staff confirmation.
 
 ## Deploy on Vercel
 
-Use the repository root with the Other framework preset and Node.js 24.x.
-The Vercel function renders public pages and serves the site with static assets
-from `public/`.
+Use the repository root, the Other preset and Node.js 24.x. Apply both SQL
+migrations in order in a Supabase project. Enter the admin, session and Supabase
+variables from `.env.example` in Vercel's server-side environment settings.
+Set `RIVANO_PUBLIC_URL` to the HTTPS origin without a trailing slash to enable
+`/sitemap.xml`. Deploy to a preview and check all four workflows before
+promoting. Where Vercel deploys directly from `main`, disable automatic production
+promotion during acceptance testing. Confirm current hosting commercial-use
+terms, plan costs and quotas before using the site commercially.
 
-To enable forms, run the SQL in
-`supabase/migrations/202611290001_create_requests.sql` in a Supabase project.
-Set `SUPABASE_URL` to the project HTTPS URL and `SUPABASE_SERVICE_ROLE_KEY`
-to a server-side service-role key in Vercel, then redeploy. View received
-submissions in the Supabase dashboard. Until storage is configured, the
-site remains browsable and submissions show an unavailable message.
+For Drive uploads, enable the Drive API and give a Google service account
+permission to create files in a folder on a Shared Drive. Set
+`GOOGLE_DRIVE_FOLDER_ID` and the server-only
+`GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON` to the folder ID and service account
+credentials. Keep the folder private. Uploaded JPEG, PNG and WebP images are
+served through the app only while the listing is published. PDFs are available
+only through authorized property workspaces. The current upload limit is 3 MB
+and 20 attachments per property. Verify a real upload and download on staging.
+
+## Data and backups
+
+```mermaid
+flowchart LR
+  Browser --> App[Node request handler]
+  App --> SQLite[Local SQLite]
+  App --> Supabase[Hosted Supabase PostgreSQL]
+  App --> Drive[Private Google Shared Drive]
+```
+
+SQLite and Supabase store accounts, listings, leads, reviews, view counters and
+settings in versioned records. Existing rows in the initial requests table
+are imported as leads. Account credentials are salted scrypt hashes. Role
+checks run on the server, and Supabase public roles have no access to the
+operations table.
+
+For a local backup, stop the process and securely copy `data/rivano.sqlite`.
+To restore it, stop the process, keep a copy of the current database, replace it
+with the backup and restart. For hosted recovery, back up Supabase and the
+Drive folder separately. Restore into staging first and verify listing
+attachments and private role access before changing production settings. CSV
+exports and database backups contain private contact data.
+
+Partner approval currently includes manual identity verification. Before
+collecting live customer information, configure platform rate limits for
+authentication and public writes, exercise provider-backed workflows, and
+confirm the organisation's privacy, retention, backup and account recovery
+procedures.

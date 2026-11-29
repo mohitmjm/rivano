@@ -8,3 +8,5 @@ export const listings = [
   { id: 'parkview-residence', name: 'Parkview Residence', location: 'Kondapur, Hyderabad', category: 'Flats & Apartments', price: 12500000, area: '1,480 sq ft', specs: '3 beds · 2 baths', image: 'apartment', description: 'A three-bedroom apartment with an open-plan living area and a balcony overlooking landscaped grounds.' },
   { id: 'the-grove-plot', name: 'The Grove Plot', location: 'Devanahalli, Bengaluru', category: 'Residential Plots', price: 6500000, area: '2,400 sq ft', specs: 'Residential land', image: 'plot', description: 'A residential plot with room for a custom home and garden.' },
 ];
+
+export const categorySlug = category => category.toLowerCase().replaceAll(' & ', ' and ').replaceAll(' ', '-');
