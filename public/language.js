@@ -1,0 +1,391 @@
+// The English phrases are the fallback copy and stable lookup keys.
+(() => {
+  const switcher = document.querySelector('.language-menu');
+  if (!switcher) return;
+
+  const phrases = new Map(`
+Home|मुखपृष्ठ|Home
+Properties|प्रॉपर्टी|Properties
+Property|प्रॉपर्टी|Property
+Services|सेवाएँ|Services
+Important Links|ज़रूरी लिंक|Zaroori Links
+Locations|इलाके|Ilaake
+About Us|हमारे बारे में|Hamare Baare Mein
+Contact Us|संपर्क करें|Contact Karein
+Partner Login|पार्टनर लॉगिन|Partner Login
+Broker login|ब्रोकर लॉगिन|Broker Login
+Vendor login|विक्रेता लॉगिन|Vendor Login
+Assigned leads & site visits|सौंपी गई लीड और संपत्ति के दौरे|Assigned Leads aur Site Visits
+Your listings & enquiries|आपकी लिस्टिंग और पूछताछ|Aapki Listings aur Enquiries
+List Your Property|अपनी प्रॉपर्टी लिस्ट करें|Apni Property List Karein
+All properties|सभी प्रॉपर्टी|Sabhi Properties
+View all properties|सभी प्रॉपर्टी देखें|Sabhi Properties Dekhein
+Browse all properties|सभी प्रॉपर्टी देखें|Sabhi Properties Dekhein
+All property resources|प्रॉपर्टी के सभी संसाधन|Saare Property Resources
+Language|भाषा|Language
+Change language|भाषा बदलें|Language Badlein
+Choose language|भाषा चुनें|Language Chunein
+Skip to content|मुख्य सामग्री पर जाएँ|Main Content Par Jaayein
+Open menu|मेनू खोलें|Menu Kholein
+Main|मुख्य मेनू|Main Menu
+Quick links|त्वरित लिंक|Quick Links
+Buy|खरीदें|Khareedein
+Sell|बेचें|Bechein
+Call|कॉल करें|Call Karein
+Call now|अभी कॉल करें|Abhi Call Karein
+Contact|संपर्क|Contact
+Buying|खरीदारी|Khareedna
+Selling|बिक्री|Bechna
+Partners|पार्टनर|Partners
+Resources|संसाधन|Resources
+All resources|सभी संसाधन|Saare Resources
+Share your experience|अपना अनुभव साझा करें|Apna Experience Share Karein
+Privacy policy|गोपनीयता नीति|Privacy Policy
+Terms & conditions|नियम और शर्तें|Niyam aur Shartein
+Sitemap|साइटमैप|Sitemap
+Report a website issue|वेबसाइट की समस्या बताएँ|Website Ki Problem Batayein
+Rivano Realty helps families and investors discover, buy and sell homes, plots, farmhouses and land.|रिवानो रियल्टी परिवारों और निवेशकों को घर, प्लॉट, फार्महाउस और ज़मीन खोजने, खरीदने और बेचने में मदद करती है।|Rivano Realty families aur investors ko ghar, plot, farmhouse aur zameen dhoondhne, khareedne aur bechne mein madad karti hai.
+Your Vision.|आपका सपना।|Aapka Sapna.
+Your Property.|आपकी प्रॉपर्टी।|Aapki Property.
+Your Future.|आपका भविष्य।|Aapka Future.
+Discover exceptional homes, plots, farmhouses and investment opportunities with Rivano Realty.|रिवानो रियल्टी के साथ बेहतरीन घर, प्लॉट, फार्महाउस और निवेश के अवसर खोजें।|Rivano Realty ke saath behtareen ghar, plots, farmhouses aur investment ke mauke dhoondhein.
+Explore Properties|प्रॉपर्टी देखें|Properties Dekhein
+Sell Your Property|अपनी प्रॉपर्टी बेचें|Apni Property Bechein
+Speak to a Property Expert|प्रॉपर्टी विशेषज्ञ से बात करें|Property Expert Se Baat Karein
+Serving|सेवा क्षेत्र|Service Area
+Regions served|सेवा क्षेत्र|Service Areas
+Nagpur|नागपुर|Nagpur
+Maharashtra|महाराष्ट्र|Maharashtra
+Nagpur Urban|नागपुर शहरी|Nagpur Urban
+Nagpur Rural|नागपुर ग्रामीण|Nagpur Rural
+Hingna|हिंगना|Hingna
+Kamptee|कामठी|Kamptee
+Kalmeshwar|कलमेश्वर|Kalmeshwar
+Katol|काटोल|Katol
+Narkhed|नरखेड़|Narkhed
+Savner|सावनेर|Savner
+Parseoni|पारशिवनी|Parseoni
+Ramtek|रामटेक|Ramtek
+Mauda|मौदा|Mauda
+Kuhi|कुही|Kuhi
+Umred|उमरेड|Umred
+Bhiwapur|भिवापुर|Bhiwapur
+Property types|प्रॉपर्टी के प्रकार|Property Ke Types
+Find your kind of place.|अपनी पसंद की जगह खोजें।|Apni Pasand Ki Jagah Dhoondhein.
+From city apartments to irrigated farmland — explore by what you are looking for.|शहर के फ्लैट से लेकर सिंचित खेत तक, अपनी ज़रूरत के अनुसार प्रॉपर्टी देखें।|City flats se sinchit kheton tak, apni zaroorat ke hisaab se property dekhein.
+Flats & Apartments|फ्लैट और अपार्टमेंट|Flats aur Apartments
+Residential Plots|आवासीय भूखंड|Ghar Ke Plots
+NA Plots|गैर-कृषि प्लॉट (NA)|NA Plots
+Farmhouses|फार्महाउस|Farmhouses
+Farms & Agricultural Land|खेत और कृषि भूमि|Khet aur Krishi Zameen
+Independent Houses|स्वतंत्र मकान|Independent Ghar
+Villas|विला|Villas
+Commercial Properties|व्यावसायिक प्रॉपर्टी|Commercial Properties
+Industrial Properties|औद्योगिक प्रॉपर्टी|Industrial Properties
+Explore|देखें|Dekhein
+Property category|प्रॉपर्टी की श्रेणी|Property Ki Category
+All categories|सभी श्रेणियाँ|Sabhi Categories
+Any category|कोई भी श्रेणी|Koi Bhi Category
+Select a category|श्रेणी चुनें|Category Chunein
+State|राज्य|Rajya
+District|ज़िला|Zila
+Taluka|तालुका|Taluka
+Any district|कोई भी ज़िला|Koi Bhi Zila
+Any taluka|कोई भी तालुका|Koi Bhi Taluka
+Village or locality|गाँव या इलाका|Gaon Ya Ilaaka
+Budget, area & more filters|बजट, क्षेत्रफल और अन्य फ़िल्टर|Budget, Area aur Filters
+Min budget|न्यूनतम बजट|Minimum Budget
+Max budget|अधिकतम बजट|Maximum Budget
+No minimum|कोई न्यूनतम सीमा नहीं|Koi Minimum Nahi
+No maximum|कोई अधिकतम सीमा नहीं|Koi Maximum Nahi
+Min area|न्यूनतम क्षेत्रफल|Minimum Area
+Max area|अधिकतम क्षेत्रफल|Maximum Area
+Area unit|क्षेत्रफल की इकाई|Area Ki Unit
+Sort by|क्रम चुनें|Order Chunein
+Recommended|सुझाए गए|Recommended
+Newest|सबसे नए|Sabse Naye
+Price: low to high|कीमत: कम से ज़्यादा|Price: Kam Se Zyada
+Price: high to low|कीमत: ज़्यादा से कम|Price: Zyada Se Kam
+Any|कोई भी|Koi Bhi
+Search properties|प्रॉपर्टी खोजें|Property Dhoondhein
+Properties for sale|बिक्री के लिए प्रॉपर्टी|Bikri Ke Liye Properties
+No properties match yet.|अभी कोई प्रॉपर्टी नहीं मिली।|Abhi Koi Property Nahi Mili.
+Tell us what you are looking for and our team will get in touch when a suitable property becomes available.|अपनी ज़रूरत बताएँ। उपयुक्त प्रॉपर्टी मिलने पर हमारी टीम आपसे संपर्क करेगी।|Apni zaroorat batayein. Sahi property milne par hamari team aapse baat karegi.
+Share your requirement|अपनी ज़रूरत बताएँ|Apni Zaroorat Batayein
+Clear filters|फ़िल्टर हटाएँ|Filters Hatayein
+WhatsApp us|WhatsApp पर बात करें|WhatsApp Par Baat Karein
+For owners|मालिकों के लिए|Owners Ke Liye
+Every submission reviewed before listing|लिस्टिंग से पहले हर आवेदन की समीक्षा होती है|Listing Se Pehle Har Application Check Hoti Hai
+Your property deserves the right buyer.|आपकी प्रॉपर्टी को सही खरीदार मिलना चाहिए।|Aapki Property Ko Sahi Buyer Milna Chahiye.
+Share details & photos|जानकारी और तस्वीरें भेजें|Details aur Photos Bhejein
+We review & publish|हम जाँचकर प्रकाशित करते हैं|Hum Check Karke Publish Karte Hain
+Meet interested buyers|इच्छुक खरीदारों से मिलें|Interested Buyers Se Milein
+Real Estate Solutions, Built Around You.|आपकी ज़रूरत के अनुसार रियल एस्टेट सेवाएँ।|Aapki Zaroorat Ke Hisaab Se Real Estate Services.
+Buy Property|प्रॉपर्टी खरीदें|Property Khareedein
+Sell Property|प्रॉपर्टी बेचें|Property Bechein
+Property Consultation|प्रॉपर्टी पर सलाह|Property Ki Salah
+Request Consultation|सलाह के लिए अनुरोध करें|Salah Ke Liye Request Karein
+Featured Properties|चुनी हुई प्रॉपर्टी|Featured Properties
+Curated selection|ख़ास चुनाव|Khaas Selection
+Latest Properties|नई प्रॉपर्टी|Nayi Properties
+Just listed|हाल में लिस्ट हुई|Abhi List Hui
+New listings are on their way.|नई लिस्टिंग जल्द आएँगी।|Nayi Listings Jald Aayengi.
+No recent listings in this category.|इस श्रेणी में हाल की कोई लिस्टिंग नहीं है।|Is Category Mein Abhi Koi Nayi Listing Nahi Hai.
+Why Rivano|रिवानो क्यों|Rivano Kyun
+The Rivano Advantage|रिवानो के साथ क्या ख़ास है|Rivano Ke Saath Kya Khaas Hai
+How we work with every buyer, seller and partner.|हम खरीदारों, विक्रेताओं और पार्टनरों के साथ कैसे काम करते हैं।|Hum buyers, sellers aur partners ke saath kaise kaam karte hain.
+Personalised assistance|व्यक्तिगत सहायता|Personal Madad
+Transparent communication|स्पष्ट जानकारी|Saaf Jankari
+Local market knowledge|स्थानीय बाज़ार की समझ|Local Market Ki Samajh
+Dedicated broker support|ब्रोकर की सहायता|Broker Ki Madad
+Convenient site visits|सुविधाजनक प्रॉपर्टी दौरे|Aasaan Site Visits
+Responsible listings|जाँची हुई लिस्टिंग|Jaanch Ke Baad Listing
+Support throughout|हर कदम पर सहायता|Har Kadam Par Madad
+Regions|क्षेत्र|Ilaake
+Regions we serve|हमारे सेवा क्षेत्र|Jahaan Hum Kaam Karte Hain
+Explore Properties Near You|अपने पास की प्रॉपर्टी देखें|Apne Paas Ki Properties Dekhein
+All locations|सभी इलाके|Sabhi Ilaake
+Enquire for properties|प्रॉपर्टी के बारे में पूछें|Property Ke Baare Mein Poochhein
+Browse published listings by district and town.|ज़िले और शहर के अनुसार लिस्टिंग देखें।|Zile aur shehar ke hisaab se listings dekhein.
+Know before you buy|खरीदने से पहले जानें|Khareedne Se Pehle Jaanein
+Important Property Resources|प्रॉपर्टी के ज़रूरी संसाधन|Zaroori Property Resources
+Read the guide|गाइड पढ़ें|Guide Padhein
+Official portals|आधिकारिक पोर्टल|Official Portals
+Understanding property documents|प्रॉपर्टी के दस्तावेज़ समझें|Property Documents Samjhein
+Client stories|ग्राहकों के अनुभव|Customers Ke Experiences
+Happy Customers. Lasting Relationships.|खुश ग्राहक, लंबे रिश्ते।|Khush Customers, Lambe Rishte.
+Reviews from our customers will appear here once they have been shared and approved.|ग्राहकों की समीक्षाएँ मंज़ूरी के बाद यहाँ दिखाई देंगी।|Customer reviews approval ke baad yahan dikhenge.
+Consultation|परामर्श|Salah
+Let’s Find the Right Property for You.|आइए, आपके लिए सही प्रॉपर्टी खोजें।|Chaliye, Aapke Liye Sahi Property Dhoondhein.
+Request a call back|वापस कॉल करने का अनुरोध करें|Call Back Ki Request Karein
+Full name|पूरा नाम|Poora Naam
+Mobile number|मोबाइल नंबर|Mobile Number
+Phone|फ़ोन|Phone
+Email|ईमेल|Email
+(optional)|(वैकल्पिक)|(optional)
+I am interested in|मुझे इसमें रुचि है|Mujhe Ismein Interest Hai
+A consultation|सलाह लेने में|Salah Lene Mein
+Preferred district|पसंदीदा ज़िला|Pasand Ka Zila
+Preferred location|पसंदीदा इलाका|Pasand Ka Ilaaka
+Budget|बजट|Budget
+Select budget|बजट चुनें|Budget Chunein
+Not decided|तय नहीं किया|Abhi Tay Nahi
+Additional requirements|अन्य ज़रूरतें|Aur Kya Chahiye
+Speak to Rivano Realty|रिवानो रियल्टी से बात करें|Rivano Realty Se Baat Karein
+Questions about buying, selling or a listing — we are happy to help.|खरीद, बिक्री या लिस्टिंग के बारे में कोई सवाल है? हम मदद करेंगे।|Khareedne, bechne ya listing ka koi sawaal hai? Hum madad karenge.
+General enquiries|सामान्य पूछताछ|General Sawaal
+Buying a property|प्रॉपर्टी खरीदना|Property Khareedna
+Selling a property|प्रॉपर्टी बेचना|Property Bechna
+Broker & vendor partnerships|ब्रोकर और विक्रेता साझेदारी|Broker aur Vendor Partnership
+Just saying hello|हमसे जुड़ें|Humse Judein
+Website issues|वेबसाइट की समस्याएँ|Website Ki Problems
+Get in touch|संपर्क करें|Baat Karein
+Message|संदेश|Message
+Send enquiry|पूछताछ भेजें|Enquiry Bhejein
+About Rivano Realty|रिवानो रियल्टी के बारे में|Rivano Realty Ke Baare Mein
+Frequently asked questions|अक्सर पूछे जाने वाले सवाल|Aksar Pooche Jaane Wale Sawaal
+For property owners|प्रॉपर्टी मालिकों के लिए|Property Owners Ke Liye
+Submit your property in a few minutes. Our team reviews every submission before it is listed.|कुछ मिनटों में प्रॉपर्टी का विवरण भेजें। हमारी टीम लिस्टिंग से पहले हर आवेदन की समीक्षा करती है।|Kuch minutes mein property details bhejein. Listing se pehle hamari team har application check karti hai.
+Submit property details|प्रॉपर्टी का विवरण भेजें|Property Details Bhejein
+Rivano Realty reviews the submission|रिवानो रियल्टी आवेदन की समीक्षा करती है|Rivano Realty Application Check Karti Hai
+Approved property gets listed|मंज़ूरी मिलने पर प्रॉपर्टी लिस्ट होती है|Approval Ke Baad Property List Hoti Hai
+Authorised brokers assist interested buyers|अधिकृत ब्रोकर इच्छुक खरीदारों की मदद करते हैं|Approved Brokers Interested Buyers Ki Madad Karte Hain
+Rivano Realty coordinates the transaction|रिवानो रियल्टी लेन-देन में सहयोग करती है|Rivano Realty Deal Mein Madad Karti Hai
+Your details|आपकी जानकारी|Aapki Details
+Property & location|प्रॉपर्टी और स्थान|Property aur Location
+Specifications & price|विवरण और कीमत|Details aur Price
+Photos & documents|तस्वीरें और दस्तावेज़|Photos aur Documents
+Consent|सहमति|Sahmati
+You are the|आप हैं|Aap Hain
+Owner|मालिक|Owner
+Co-owner|सह-मालिक|Co-owner
+Family member of owner|मालिक के परिवार के सदस्य|Owner Ke Family Member
+Authorised representative|अधिकृत प्रतिनिधि|Approved Representative
+Property title|प्रॉपर्टी का शीर्षक|Property Title
+Total area|कुल क्षेत्रफल|Kul Area
+Expected price (₹)|अपेक्षित कीमत (₹)|Expected Price (₹)
+About the property|प्रॉपर्टी के बारे में|Property Ke Baare Mein
+Property photographs|प्रॉपर्टी की तस्वीरें|Property Ki Photos
+Supporting documents|सहायक दस्तावेज़|Supporting Documents
+Back|पीछे|Peechhe
+Continue|आगे बढ़ें|Aage Badhein
+Submit property|प्रॉपर्टी भेजें|Property Submit Karein
+Select|चुनें|Chunein
+Area|क्षेत्रफल|Area
+Rate|दर|Rate
+Price on request|पूछने पर कीमत|Price Poochhein
+Featured|चुनिंदा|Featured
+Sample|नमूना|Sample
+Verified|सत्यापित|Verified
+View details|विवरण देखें|Details Dekhein
+Request Information|जानकारी माँगें|Jankari Maangein
+Schedule Site Visit|प्रॉपर्टी का दौरा तय करें|Site Visit Schedule Karein
+Similar properties|मिलती-जुलती प्रॉपर्टी|Milti-julti Properties
+You may also like|ये भी पसंद आ सकती हैं|Ye Bhi Pasand Aa Sakti Hain
+Your name|आपका नाम|Aapka Naam
+City|शहर|Shehar
+Email or phone|ईमेल या फ़ोन|Email Ya Phone
+Your rating|आपकी रेटिंग|Aapki Rating
+Service used|ली गई सेवा|Kaunsi Service Li
+Your review|आपकी समीक्षा|Aapka Review
+Submit review|समीक्षा भेजें|Review Bhejein
+Other|अन्य|Doosra
+Close|बंद करें|Band Karein
+Previous photo|पिछली तस्वीर|Pichhli Photo
+Next photo|अगली तस्वीर|Agli Photo
+Previous reviews|पिछली समीक्षाएँ|Pichhle Reviews
+Next reviews|अगली समीक्षाएँ|Agle Reviews
+Homes, plots, farmhouses & land|घर, प्लॉट, फार्महाउस और ज़मीन|Ghar, Plots, Farmhouses aur Zameen
+Location|स्थान|Ilaaka
+Breadcrumb|पेज का रास्ता|Page Ka Raasta
+Category|श्रेणी|Category
+Overview|एक नज़र में|Ek Nazar Mein
+Property ID|प्रॉपर्टी आईडी|Property ID
+Availability|उपलब्धता|Availability
+Available|उपलब्ध|Available
+Sold|बिक चुकी|Bik Chuki
+Booked|बुक हो चुकी|Booked
+Under negotiation|बातचीत जारी है|Baat-cheet Chal Rahi Hai
+Village / locality|गाँव या इलाका|Gaon Ya Ilaaka
+Asking price|माँगी गई कीमत|Maangi Gayi Price
+Price per unit|प्रति इकाई कीमत|Har Unit Ki Price
+Verification|सत्यापन|Verification
+Verified by Rivano Realty|रिवानो रियल्टी द्वारा सत्यापित|Rivano Realty Ne Verify Kiya
+Agricultural land details|कृषि भूमि का विवरण|Kheti Ki Zameen Ki Details
+Farmhouse details|फार्महाउस का विवरण|Farmhouse Ki Details
+Apartment details|अपार्टमेंट का विवरण|Apartment Ki Details
+Plot details|प्लॉट का विवरण|Plot Ki Details
+Home details|घर का विवरण|Ghar Ki Details
+Property details|प्रॉपर्टी का विवरण|Property Ki Details
+Specifications|विशेषताएँ|Specifications
+Property highlights|प्रॉपर्टी की ख़ास बातें|Property Ki Khaas Baatein
+Investment details|निवेश का विवरण|Investment Ki Details
+Distances & connectivity|दूरी और आने-जाने की सुविधा|Doori aur Connectivity
+Suitable uses|किस काम के लिए उपयुक्त|Kin Kaamon Ke Liye Sahi
+Open in Google Maps|Google Maps में देखें|Google Maps Mein Dekhein
+Video walkthrough|वीडियो टूर|Video Tour
+Drone footage|ड्रोन वीडियो|Drone Video
+Photographs available on request.|अनुरोध करने पर तस्वीरें उपलब्ध हैं।|Maangne Par Photos Mil Sakti Hain.
+Property photos|प्रॉपर्टी की तस्वीरें|Property Ki Photos
+Enquire about this property|इस प्रॉपर्टी के बारे में पूछें|Is Property Ke Baare Mein Poochhein
+Irrigation|सिंचाई|Sinchai
+Road access|सड़क की सुविधा|Road Access
+Electricity|बिजली|Bijli
+Furnishing|फ़र्निशिंग|Furnishing
+Unfurnished|बिना फ़र्नीचर|Bina Furniture
+Semi-furnished|आंशिक फ़र्नीचर|Thoda Furniture
+Furnished|फ़र्नीचर सहित|Furniture Ke Saath
+Parking|पार्किंग|Parking
+Land-use status|भूमि उपयोग की स्थिति|Zameen Ke Istemaal Ki Sthiti
+Dimensions|माप|Maap
+Carpet area (sq ft)|कारपेट क्षेत्रफल (वर्ग फ़ुट)|Carpet Area (sq ft)
+Min carpet area (sq ft)|न्यूनतम कारपेट क्षेत्रफल (वर्ग फ़ुट)|Minimum Carpet Area (sq ft)
+Floor|मंज़िल|Manzil
+Bedrooms|बेडरूम|Bedrooms
+Bathrooms|बाथरूम|Bathrooms
+Garden|बगीचा|Bagicha
+Swimming pool|स्विमिंग पूल|Swimming Pool
+sq ft|वर्ग फ़ुट|sq ft
+acre|एकड़|Acre
+guntha|गुंठा|Guntha
+sq m|वर्ग मीटर|sq m
+Yes|हाँ|Haan
+No|नहीं|Nahi
+Required|ज़रूरी|Zaroori
+Discover homes, plots, farms and investment properties that match your requirements.|अपनी ज़रूरत के अनुसार घर, प्लॉट, खेत और निवेश की प्रॉपर्टी खोजें।|Apni zaroorat ke hisaab se ghar, plots, khet aur investment properties dhoondhein.
+Submit your property for review and connect with interested buyers through Rivano Realty.|अपनी प्रॉपर्टी समीक्षा के लिए भेजें और रिवानो रियल्टी के ज़रिए इच्छुक खरीदारों से जुड़ें।|Apni property review ke liye bhejein aur Rivano Realty ke zariye interested buyers se judein.
+Understand the options available to you and make informed property decisions.|अपने विकल्प समझें और सही जानकारी के साथ प्रॉपर्टी का फ़ैसला करें।|Apne options samjhein aur poori jankari ke saath property ka faisla karein.
+One point of contact who understands your requirement from the first conversation.|पहली बातचीत से आपकी ज़रूरत समझने वाला एक संपर्क।|Pehli baat se aapki zaroorat samajhne wala ek contact.
+Clear information about each property, its price and the next steps.|हर प्रॉपर्टी, उसकी कीमत और अगले कदम के बारे में स्पष्ट जानकारी।|Har property, uski price aur agle steps ki saaf jankari.
+Grounded in the towns, talukas and villages we serve.|जिन शहरों, तालुकों और गाँवों में हम काम करते हैं, उनकी अच्छी समझ।|Jin shehron, talukon aur gaon mein hum kaam karte hain, unki achhi samajh.
+Approved brokers work assigned enquiries through to a decision.|अधिकृत ब्रोकर सौंपी गई पूछताछ में फ़ैसले तक मदद करते हैं।|Approved brokers assigned enquiries par faisle tak madad karte hain.
+Request a visit online; our team confirms a time that suits you.|ऑनलाइन दौरे का अनुरोध करें। हमारी टीम आपकी सुविधा का समय तय करेगी।|Online visit request karein. Hamari team aapki suvidha ka time tay karegi.
+Seller submissions are reviewed before they are published.|विक्रेताओं के आवेदन प्रकाशित होने से पहले जाँचे जाते हैं।|Sellers ki submissions publish hone se pehle check hoti hain.
+Help from first enquiry to the closing of the transaction.|पहली पूछताछ से लेन-देन पूरा होने तक सहायता।|Pehli enquiry se deal poori hone tak madad.
+Share your requirement and a Rivano Realty property advisor will contact you.|अपनी ज़रूरत बताएँ। रिवानो रियल्टी का प्रॉपर्टी सलाहकार आपसे संपर्क करेगा।|Apni zaroorat batayein. Rivano Realty ka property advisor aapse baat karega.
+I agree to be contacted by Rivano Realty about my enquiry. See our|मैं अपनी पूछताछ के बारे में रिवानो रियल्टी से संपर्क किए जाने के लिए सहमत हूँ। हमारी नीति देखें:|Main apni enquiry ke baare mein Rivano Realty se contact ke liye sahmat hoon. Hamari policy dekhein:
+Our team will request photographs and documents after reviewing your submission.|आवेदन की समीक्षा के बाद हमारी टीम तस्वीरें और दस्तावेज़ माँगेगी।|Application review ke baad hamari team photos aur documents maangegi.
+Thank you. Your property submission was received and will be reviewed by our team.|धन्यवाद। आपकी प्रॉपर्टी का विवरण मिल गया है। हमारी टीम इसकी समीक्षा करेगी।|Dhanyavaad. Aapki property details mil gayi hain. Hamari team inhe review karegi.
+Your site visit request was received. Our team will confirm availability.|दौरे का अनुरोध मिल गया है। हमारी टीम उपलब्धता की पुष्टि करेगी।|Aapki site visit request mil gayi hai. Hamari team availability confirm karegi.
+Thank you. Your request was received and a property advisor will contact you.|धन्यवाद। अनुरोध मिल गया है। प्रॉपर्टी सलाहकार आपसे संपर्क करेगा।|Dhanyavaad. Aapki request mil gayi hai. Property advisor aapse baat karega.
+Thank you. Your enquiry was received.|धन्यवाद। आपकी पूछताछ मिल गई है।|Dhanyavaad. Aapki enquiry mil gayi hai.
+Thank you. Your review was submitted for moderation.|धन्यवाद। आपकी समीक्षा जाँच के लिए भेज दी गई है।|Dhanyavaad. Aapka review approval ke liye bhej diya gaya hai.
+Submissions are temporarily unavailable. We could not confirm receipt of your message.|फ़ॉर्म अस्थायी रूप से उपलब्ध नहीं है। संदेश मिलने की पुष्टि नहीं हो सकी।|Form abhi available nahi hai. Message milne ki pushti nahi ho saki.
+Too many submissions. Please try again in a few minutes.|बहुत सारे आवेदन भेजे गए हैं। कुछ मिनट बाद फिर कोशिश करें।|Bahut saari submissions hui hain. Kuch minute baad phir koshish karein.
+Listing not found.|लिस्टिंग नहीं मिली।|Listing Nahi Mili.
+Listings are temporarily unavailable. Please try again.|लिस्टिंग अभी उपलब्ध नहीं हैं। कृपया फिर से कोशिश करें।|Listings abhi available nahi hain. Dobara koshish karein.
+Something went wrong. Please try again.|कुछ गड़बड़ हुई। कृपया फिर से कोशिश करें।|Kuch gadbad hui. Dobara koshish karein.
+Listings are temporarily unavailable. Please check back soon.|लिस्टिंग अभी उपलब्ध नहीं हैं। कुछ समय बाद फिर देखें।|Listings abhi available nahi hain. Thodi der baad phir dekhein.
+`.trim().split('\n').map(line => {
+    const [english, hindi, hinglish] = line.split('|');
+    return [english.toLowerCase(), { hi: hindi, 'hi-Latn': hinglish }];
+  }));
+
+  const modes = { en: 'English', hi: 'हिन्दी', 'hi-Latn': 'Hinglish' };
+  const key = 'rivano.language';
+  const buttons = [...switcher.querySelectorAll('[data-language]')];
+  const title = document.title;
+  const titleSuffix = ' | Rivano Realty';
+  const pageTitle = title.endsWith(titleSuffix) ? title.slice(0, -titleSuffix.length) : title;
+  const label = switcher.querySelector('.language-label');
+  const summary = switcher.querySelector('summary');
+
+  function translate(value, language) {
+    if (language === 'en') return value;
+    const trimmed = value.trim();
+    const prefix = trimmed.match(/^(\d+\.\s+)(.+)$/);
+    const count = trimmed.match(/^(\d+) (?:property|properties) found$/);
+    const direct = phrases.get((prefix?.[2] || trimmed).toLowerCase())?.[language];
+    let output = direct && (prefix?.[1] || '') + direct;
+    if (count) output = language === 'hi' ? count[1] + ' प्रॉपर्टी मिलीं' : count[1] + ' properties mili';
+    return output ? value.replace(trimmed, () => output) : value;
+  }
+
+  const text = [];
+  const attributes = [];
+  const excluded = 'script, style, textarea, [contenteditable], [data-language], .language-label, .workspace, .testimonial blockquote, .card h3';
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      return node.nodeValue.trim() && !node.parentElement.closest(excluded)
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  while (walker.nextNode()) text.push([walker.currentNode, walker.currentNode.nodeValue]);
+  for (const element of document.querySelectorAll('[aria-label], [placeholder], [title]')) {
+    if (element === summary || element.closest(excluded)) continue;
+    for (const attribute of ['aria-label', 'placeholder', 'title']) {
+      if (element.hasAttribute(attribute)) attributes.push([element, attribute, element.getAttribute(attribute)]);
+    }
+  }
+
+  function applyLanguage(language, persist = false) {
+    document.documentElement.lang = language === 'en' ? 'en-IN' : language;
+    document.title = translate(pageTitle, language) + (pageTitle === title ? '' : titleSuffix);
+    for (const [node, original] of text) {
+      const translated = translate(original, language);
+      if (node.nodeValue !== translated) node.nodeValue = translated;
+    }
+    for (const [element, attribute, original] of attributes) {
+      element.setAttribute(attribute, translate(original, language));
+    }
+    label.textContent = language === 'en' ? 'Language' : modes[language];
+    label.lang = language;
+    summary.setAttribute('aria-label', translate('Change language', language));
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.language === language));
+    if (persist) {
+      try { localStorage.setItem(key, language); } catch { /* Preference applies on this page. */ }
+    }
+  }
+
+  let preference;
+  try { preference = localStorage.getItem(key); } catch { /* English is the default. */ }
+  applyLanguage(Object.hasOwn(modes, preference) ? preference : 'en');
+  switcher.hidden = false;
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      applyLanguage(button.dataset.language, true);
+      switcher.open = false;
+      summary.focus();
+    });
+  }
+})();

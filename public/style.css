@@ -658,3 +658,41 @@ html, body { overflow-x: clip; }
 .contact-list .contact-icon .icon { width: 22px; height: 22px; color: var(--gold); stroke-width: 1.7; }
 .contact-list .contact-card:hover .contact-icon { background: var(--green-deep); }
 .contact-icon { transition: background .25s; }
+
+.language-menu { flex: none; }
+.language-menu > summary {
+  justify-content: center;
+  min-height: 44px;
+  padding: .4rem .72rem;
+  border: 1px solid #c9a66e;
+  border-radius: 999px;
+  background: #f3e6cd;
+  color: #183d32;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.language-menu > summary:hover, .language-menu[open] > summary { background: #ead4ad; }
+.language-menu > summary .icon { width: 17px; height: 17px; }
+.language-options { min-width: 152px; }
+.language-options button {
+  min-height: 44px;
+  padding: .45rem .65rem;
+  text-align: start;
+  color: var(--ink);
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.language-options button:hover, .language-options button[aria-pressed="true"] { background: var(--sand); color: var(--green-deep); }
+.language-options button[aria-pressed="true"] { font-weight: 700; }
+@media (min-width: 1181px) and (max-width: 1360px) {
+  .header .nav { gap: .65rem; }
+  .desktop-nav, .nav-end { gap: .7rem; }
+  .nav-action { padding-inline: .65rem; }
+}
+@media (max-width: 680px) {
+  .nav-end { gap: .55rem; }
+  .language-menu > summary { font-size: .8rem; }
+}

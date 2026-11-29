@@ -74,12 +74,20 @@ ${origin && meta.path ? `<link rel="canonical" href="${escape(origin + meta.path
 <meta property="og:site_name" content="Rivano Realty"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${meta.type || 'website'}">${image.startsWith('http') ? `<meta property="og:image" content="${escape(image)}"><meta name="twitter:card" content="summary_large_image">` : ''}
 <meta name="theme-color" content="#183D32"><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
 ${meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-<script src="/site.js?v=${assetVersion}" defer></script></head>
+<script src="/site.js?v=${assetVersion}" defer></script><script src="/language.js?v=${assetVersion}" defer></script></head>
 <body class="${meta.bodyClass || ''}"><a class="skip" href="#main">Skip to content</a>
 ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <header class="header"><div class="wrap nav">${brand('header', s)}
 <nav class="desktop-nav" aria-label="Main"><a href="/">Home</a>${menu('Properties', propertyItems)}${serviceItems.length ? menu('Services', serviceItems) : ''}${menu('Important Links', linkItems)}<a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact Us</a></nav>
 <div class="nav-end">${menu('Partner Login', [['Broker login', '/broker/login', 'Assigned leads & site visits'], ['Vendor login', '/vendor/login', 'Your listings & enquiries']], 'menu--right partner')}<a class="button nav-action" href="/sell">List Your Property</a>
+<details class="menu menu--right language-menu" hidden>
+  <summary aria-label="Change language">${icon('globe')}<span class="language-label" lang="en">Language</span><span class="caret" aria-hidden="true"></span></summary>
+  <div class="menu-panel language-options" role="group" aria-label="Choose language">
+    <button type="button" lang="en" data-language="en" aria-pressed="true">English</button>
+    <button type="button" lang="hi" data-language="hi" aria-pressed="false">हिन्दी</button>
+    <button type="button" lang="hi-Latn" data-language="hi-Latn" aria-pressed="false">Hinglish</button>
+  </div>
+</details>
 <details class="mobile-menu"><summary aria-label="Open menu"><span></span><span></span><span></span></summary><div class="mobile-panel">
 <a href="/">Home</a><details><summary>Properties</summary>${propertyItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>
 ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>` : ''}
@@ -111,6 +119,7 @@ ${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_bl
 /* ---------- Shared pieces ---------- */
 
 const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">${({
+  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
   home: '<path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-4 4 3 3"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', bank: '<path d="M3 9 12 4l9 5M5 10v8m4.7-8v8m4.6-8v8M19 10v8M3 20h18"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
