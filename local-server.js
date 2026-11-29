@@ -1,0 +1,23 @@
+import { createServer } from 'node:http';
+import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { createRequestHandler } from './app.js';
+import { saveLocalRequest } from './local-storage.js';
+
+const assets = new Map([
+  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+  ...['hero', 'villa', 'apartment', 'plot'].map(name => ['/images/' + name + '.jpg', ['images/' + name + '.jpg', 'image/jpeg']]),
+]);
+
+async function serveAsset(pathname, request, response) {
+  if (request.method !== 'GET' || !assets.has(pathname)) return false;
+  const [file, type] = assets.get(pathname);
+  const stream = createReadStream(new URL('./public/' + file, import.meta.url));
+  stream.once('open', () => response.setHeader('Content-Type', type));
+  await pipeline(stream, response);
+  return true;
+}
+
+const port = Number(process.env.PORT || 3000);
+createServer(createRequestHandler(saveLocalRequest, serveAsset))
+  .listen(port, process.env.HOST || '127.0.0.1', () => console.log('Rivano listening on port ' + port));

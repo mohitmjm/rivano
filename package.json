@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
-  "scripts": { "start": "node server.js" }
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node local-server.js"
+  }
 }

@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/", "destination": "/api/rivano" },
+    { "source": "/:page(buy|sell|contact|enquire|thanks)", "destination": "/api/rivano" },
+    { "source": "/property/:id", "destination": "/api/rivano" }
+  ]
+}

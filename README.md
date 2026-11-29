@@ -16,5 +16,17 @@ stored privately and do not become public listings. Public listings are
 illustrative and defined in `listings.js`.
 
 This version is intended for local evaluation. Admin and partner accounts,
-email notifications, WhatsApp, Google Drive and deployment are outside this
-version.
+email notifications, WhatsApp and Google Drive are outside this version.
+
+## Deploy on Vercel
+
+Use the repository root with the Other framework preset and Node.js 24.x.
+The Vercel function renders public pages and serves the site with static assets
+from `public/`.
+
+To enable forms, run the SQL in
+`supabase/migrations/202611290001_create_requests.sql` in a Supabase project.
+Set `SUPABASE_URL` to the project HTTPS URL and `SUPABASE_SERVICE_ROLE_KEY`
+to a server-side service-role key in Vercel, then redeploy. View received
+submissions in the Supabase dashboard. Until storage is configured, the
+site remains browsable and submissions show an unavailable message.
