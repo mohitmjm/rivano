@@ -33,11 +33,11 @@ export function authFor(secret, secure) {
         return null;
       }
     },
-    cookie(email) {
+    cookie(email, credentialVersion = 0) {
       const attributes = '; Path=/; HttpOnly; SameSite=Lax' + (secure ? '; Secure' : '');
       if (!email) return cookie + '=' + attributes + '; Max-Age=0';
       const payload = Buffer.from(JSON.stringify({
-        email, expires: Date.now() + lifetime * 1000, csrf: randomBytes(24).toString('hex'),
+        email, credentialVersion, expires: Date.now() + lifetime * 1000, csrf: randomBytes(24).toString('hex'),
       })).toString('base64url');
       return cookie + '=' + payload + '.' + sign(payload) + attributes + '; Max-Age=' + lifetime;
     },

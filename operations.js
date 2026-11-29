@@ -6,7 +6,14 @@ import { escape, layout } from './views.js';
 
 const roles = ['admin', 'broker', 'vendor'];
 const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Negotiation', 'Converted', 'Lost', 'Closed'];
-const listingStatuses = ['Draft', 'Pending', 'Published', 'Rejected', 'Sold', 'Archived'];
+const listingStatuses = ['Draft', 'Pending', 'Published', 'Corrections requested', 'Rejected', 'Sold', 'Archived'];
+const partnerPages = {
+  admin: ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content', 'activity'],
+  broker: ['dashboard', 'leads', 'lead-pool', 'properties', 'site-visits', 'follow-ups', 'commissions', 'profile'],
+  vendor: ['dashboard', 'properties', 'performance', 'profile'],
+};
+const verifiedDocsLimit = 5;
+const dateTime = value => value && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value) && Number.isFinite(Date.parse(value + ':00+05:30'));
 const response = (res, status, title, body) => {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(layout(title, '<section class="wrap page workspace"><h1>' + escape(title) + '</h1>' + body + '</section>'));
@@ -38,7 +45,20 @@ export function operations(records, { secure = false, fields, uploadFields }) {
 
   async function userFor(req) {
     const session = auth.session(req);
-    return [session, session ? await records.one('account', session.email) : null];
+    const account = session ? await records.one('account', session.email) : null;
+    if (!account || (session.credentialVersion ?? 0) !== (account.data.credentialVersion ?? 0)) return [null, null];
+    return [session, account];
+  }
+
+  function profileFields(role, data = {}) {
+    return input('name', 'Full name', data.name) + input('phone', 'Phone', data.phone, 'tel') +
+      input('company', role === 'vendor' ? 'Business name' : 'Company or agency', data.company) +
+      input('location', 'Operating location', data.location) +
+      input('registration', 'Business or RERA registration number', data.registration, 'text', '') +
+      (role === 'broker' ? input('experience', 'Years of experience', data.experience, 'number', 'min="0" max="80"') +
+        input('specialisations', 'Areas of specialisation', data.specialisations, 'text', '') :
+        input('specialisations', 'Property types or developments', data.specialisations, 'text', '')) +
+      text('profile', 'Additional information', data.profile);
   }
 
   function loginPage(res, role, error = '') {
@@ -50,10 +70,9 @@ export function operations(records, { secure = false, fields, uploadFields }) {
 
   function applyPage(res, role) {
     response(res, 200, role + ' registration', form('/' + role + '/register',
-      input('name', 'Full name') + input('email', 'Email', '', 'email') + input('phone', 'Phone', '', 'tel') +
-      input('company', 'Business or agency') + input('location', 'Operating location') +
-      text('profile', 'Experience, specialisations and registration details') +
-      input('password', 'Password (at least 12 characters)', '', 'password', 'required minlength="12" autocomplete="new-password"'),
+      input('email', 'Email', '', 'email') + profileFields(role) +
+      input('password', 'Password (at least 12 characters)', '', 'password', 'required minlength="12" autocomplete="new-password"') +
+      '<label><span><input name="consent" type="checkbox" required> I agree that Rivano may use my application details to verify my account and manage portal access.</span></label>',
       'Submit application'));
   }
 
@@ -88,7 +107,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
       options('status', 'Status', editable, item.status) +
       (role === 'admin' ? input('owner', 'Vendor account email', item.owner, 'email', '') +
-        input('order', 'Display order', item.order ?? 100, 'number', 'required min="0"') +
+        input('broker', 'Assigned broker email', item.broker, 'email', '') +
+        text('feedback', 'Private review feedback for vendor', item.feedback) + input('order', 'Display order', item.order ?? 100, 'number', 'required min="0"') +
         '<label><span><input type="checkbox" name="featured"' + (item.featured ? ' checked' : '') + '> Featured</span></label>' +
         '<label><span><input type="checkbox" name="verified"' + (item.verified ? ' checked' : '') + '> Verified</span></label>' : ''),
       row ? 'Save changes' : 'Add property', csrf);
@@ -104,6 +124,19 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       <button class="button">Upload to Drive</button></form>`;
   }
 
+  function verificationForm(role, csrf, account) {
+    const docs = account.data.documents || [];
+    const files = docs.map(file => `<li><a href="/${role}/verification?email=${encodeURIComponent(account.key)}&file=${encodeURIComponent(file.id)}">${escape(file.name)}</a></li>`).join('');
+    return (files ? '<ul>' + files + '</ul>' : '') + (role !== 'admin' && driveEnabled()
+      ? `<form class="entry" method="post" enctype="multipart/form-data" action="/${role}/verification">
+        ${hidden('csrf', csrf)}<label>Verification document (PDF, JPEG, PNG or WebP)<input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
+        <button class="button">Upload private document</button></form>` : '');
+  }
+
+  function poolSummary(lead) {
+    return lead.pool && lead.pool.location && lead.pool.category ? lead.pool : null;
+  }
+
   function leadCard(row, role, csrf, brokers, duplicate) {
     const lead = row.data;
     const contacts = [lead.name, lead.email, lead.phone].filter(Boolean).join(' · ');
@@ -113,6 +146,10 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       ['dealValue', 'brokerCommission', 'rivanoCommission'].map((key, index) =>
         input(key, ['Deal value', 'Broker commission', 'Rivano commission'][index], lead.commission?.[key], 'number', 'min="0" max="999999999999"')).join('') +
       options('payment', 'Payment status', ['Unrecorded', 'Pending', 'Part paid', 'Paid'], lead.commission?.payment) + '</fieldset>' : '';
+    const pool = role === 'admin' ? '<fieldset><legend>Broker lead pool</legend><p>These fields are visible to active brokers before assignment. Leave customer names and contact details out.</p>' +
+      input('poolLocation', 'Public location', lead.pool?.location, 'text', '') +
+      options('poolCategory', 'Public category', ['', ...categories], lead.pool?.category) +
+      input('poolBudget', 'Approximate budget in INR', lead.pool?.budget, 'number', 'min="1"') + '</fieldset>' : '';
     let message = lead.message;
     try {
       const sub = JSON.parse(lead.message);
@@ -133,40 +170,75 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       ((lead.activity || []).map(entry => info([entry.at, entry.status, entry.note].filter(Boolean).join(' · '))).join('')) +
       form('/' + role + '/lead', hidden('id', row.key) + versionField(row) + assignment + commission +
         options('status', 'Lead status', leadStatuses, lead.status) + text('note', 'Activity note') +
-        dateInput('followUp', 'Follow-up (IST)', lead.followUp) + dateInput('visit', 'Site visit (IST)', lead.visit || lead.requestedVisit),
+        dateInput('followUp', 'Follow-up (IST)', lead.followUp) + dateInput('visit', 'Site visit (IST)', lead.visit || lead.requestedVisit) + pool,
         'Save lead', csrf));
   }
 
   async function dashboard(res, role, user, csrf, page, search) {
     const admin = role === 'admin';
     const vendor = role === 'vendor';
-    const links = admin ? ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content', 'activity'] :
-      vendor ? ['dashboard', 'properties', 'profile'] : ['dashboard', 'leads', 'properties', 'site-visits', 'follow-ups', 'profile'];
-    const nav = '<nav class="ops-nav">' + links.map(item => `<a href="/${role}/${item}">${item.replace('-', ' ')}</a>`).join('') +
-      '</nav>' + form('/' + role + '/logout', '', 'Sign out', csrf);
-    const leadRows = vendor ? [] : (await records.all('lead')).filter(row => admin || row.data.assigned === user.key);
-    const itemRows = (await records.all('listing')).filter(row => admin || (vendor ? row.data.owner === user.key : row.data.status === 'Published'));
-    const accounts = admin ? await records.all('account') : [];
+    const links = user.data.status === 'Pending' ? ['profile'] : partnerPages[role];
+    const nav = '<div class="ops-tools"><nav class="ops-nav" aria-label="Workspace">' + links.map(item =>
+      `<a href="/${role}/${item}"${page === item ? ' aria-current="page"' : ''}>${item.replace('-', ' ')}</a>`).join('') +
+      '</nav>' + form('/' + role + '/logout', '', 'Sign out', csrf) + '</div>';
+    const leadPage = ['dashboard', 'leads', 'site-visits', 'follow-ups', 'commissions'].includes(page);
+    const listingPage = ['dashboard', 'properties', 'performance'].includes(page);
+    const [leadRows, itemRows, accounts, assignedListings] = await Promise.all([
+      !vendor && leadPage ? records.all('lead', admin ? undefined : { field: 'assigned', value: user.key }) : [],
+      listingPage ? records.all('listing', admin ? undefined : vendor ? { field: 'owner', value: user.key } : { field: 'status', value: 'Published' }) : [],
+      admin && ['dashboard', 'leads', 'accounts'].includes(page) ? records.all('account') : [],
+      role === 'broker' && page === 'properties' ? records.all('listing', { field: 'broker', value: user.key }) : [],
+    ]);
     const brokers = accounts.filter(row => canAccess(row, 'broker')).map(row => row.key);
     let body;
-    if (page === 'properties') {
-      const viewCounts = admin || vendor ? new Map((await records.all('views')).map(row => [row.key, row.data.count])) : new Map();
-      const enquiryCounts = vendor || admin ? await records.all('lead') : [];
-      body = (admin || vendor ? card('Add property', listingForm(role, csrf)) : '') + itemRows.map(row =>
-        card(row.data.name, info(row.data.status) + (admin || vendor
-          ? info(enquiryCounts.filter(lead => lead.data.property_id === row.key).length + ' enquiries · ' + (viewCounts.get(row.key) || 0) + ' views') + listingForm(role, csrf, row) + mediaForm(role, csrf, row)
-          : `<a href="/property/${row.key}">View listing</a>`))).join('');
+    if (page === 'properties' || page === 'performance') {
+      const metrics = admin || vendor ? await Promise.all(itemRows.map(async row => {
+        const [views, enquiries] = await Promise.all([records.one('views', row.key),
+          records.count('lead', { field: 'property_id', value: row.key })]);
+        return info(enquiries + ' enquiries · ' + (views?.data.count || 0) + ' views');
+      })) : [];
+      const properties = itemRows.concat(assignedListings.filter(row => row.data.status !== 'Published'));
+      const rows = properties.map((row, index) => {
+        const item = row.data;
+        const published = item.status === 'Published' ? `<a class="text-link" href="/property/${row.key}">View public listing ↗</a>` : '';
+        const editor = page === 'properties' && (admin || vendor) ? '<details class="ops-details"><summary>Edit property</summary>' +
+          listingForm(role, csrf, row) + mediaForm(role, csrf, row) + '</details>' : '';
+        const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
+        return card(item.name, `<span class="ops-status">${escape(item.status)}</span>` + info(item.location) +
+          (metrics[index] || '') + (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
+          assignment + published + editor);
+      });
+      body = (page === 'properties' && (admin || vendor) ? '<details class="ops-card ops-details" open><summary>Add a property</summary>' +
+        listingForm(role, csrf) + '</details>' : '') + (rows.join('') || info('No properties yet.'));
+    } else if (page === 'lead-pool') {
+      const pool = (await records.all('lead', { field: 'poolOpen', value: 'yes' }))
+        .filter(row => !row.data.assigned && poolSummary(row.data));
+      body = pool.map(row => {
+        const summary = poolSummary(row.data);
+        return card(row.data.kind === 'sell' ? 'Seller opportunity' : 'Buyer opportunity',
+          info(summary.category + ' · ' + summary.location) + (summary.budget ? info('Approximate budget ₹' + summary.budget.toLocaleString('en-IN')) : '') +
+          form('/broker/claim', hidden('id', row.key) + versionField(row), 'Claim lead', csrf));
+      }).join('') || info('No unassigned opportunities are available.');
+    } else if (page === 'commissions') {
+      body = leadRows.filter(row => row.data.commission?.brokerCommission != null).map(row =>
+        card(row.data.name, info('Broker commission ₹' + row.data.commission.brokerCommission.toLocaleString('en-IN')) +
+          info(row.data.commission.payment))).join('') || info('No recorded commissions for your assigned leads.');
     } else if (page === 'leads' || page === 'site-visits' || page === 'follow-ups') {
       const filter = search.get('q')?.trim().toLowerCase();
+      const status = search.get('status') || '';
+      const type = search.get('type') || '';
       const rows = leadRows.filter(row => {
-        if (page === 'site-visits' && !row.data.visit) return false;
+        if (status && row.data.status !== status) return false;
+        if (type && (row.data.kind === 'sell' ? 'Seller' : 'Buyer') !== type) return false;
+        if (page === 'site-visits' && !row.data.visit && !row.data.requestedVisit) return false;
         if (page === 'follow-ups' && !row.data.followUp) return false;
         return !filter || [row.data.name, row.data.email, row.data.phone, row.data.status].some(value => value?.toLowerCase().includes(filter));
       });
       const counts = new Map();
       const identity = lead => [lead.email?.trim().toLowerCase(), lead.phone?.replace(/\D/g, '').slice(-10)].filter(Boolean);
       if (admin) for (const row of leadRows) for (const key of identity(row.data)) counts.set(key, (counts.get(key) || 0) + 1);
-      body = `<form action="/${role}/leads" class="entry">${input('q', 'Search leads', filter || '', 'search', '')}<button class="button">Search</button></form>` +
+      body = `<form action="/${role}/${page}" class="entry">${input('q', 'Search leads', filter || '', 'search', '')}${options('status', 'Status', ['', ...leadStatuses], status)}
+        ${options('type', 'Lead type', ['', 'Buyer', 'Seller'], type)}<button class="button">Search</button></form>` +
         (admin ? '<p><a href="/admin/export">Export CSV</a></p>' + card('Add lead', form('/admin/lead',
           options('kind', 'Type', ['enquire', 'sell']) + input('name', 'Name') + input('email', 'Email', '', 'email') +
           input('phone', 'Phone', '', 'tel') + text('message', 'Requirements'), 'Add lead', csrf)) : '') +
@@ -174,7 +246,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     } else if (page === 'accounts' && admin) {
       body = accounts.filter(row => row.key !== adminEmail).map(row => card(row.data.name, info(row.key) +
         info([row.data.phone, row.data.company, row.data.location, row.data.profile].filter(Boolean).join(' · ')) +
-        form('/admin/account', hidden('email', row.key) + versionField(row) + options('status', 'Account status', ['Pending', 'Active', 'Suspended', 'Rejected'], row.data.status) +
+        verificationForm('admin', csrf, row) + form('/admin/account', hidden('email', row.key) + versionField(row) + options('status', 'Account status', ['Pending', 'Active', 'Suspended', 'Rejected'], row.data.status) +
           ['broker', 'vendor'].map(item => `<label><span><input type="checkbox" name="${item}"${row.data.roles.includes(item) ? ' checked' : ''}> ${item}</span></label>`).join(''),
         'Save account', csrf))).join('') || info('No partner applications.');
     } else if (page === 'reviews' && admin) {
@@ -236,27 +308,35 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         entries.map(row => `<tr><td>${escape(row.data.at.replace('T', ' ').slice(0, 16))}</td><td>${escape(row.data.actor)}</td><td>${escape(row.data.action)}</td><td>${escape(row.data.target || '')}</td></tr>`).join('') +
         '</tbody></table>' : info('No administrator activity recorded yet.');
     } else if (page === 'profile') {
-      body = info(user.data.name) + info(user.key) + info(user.data.company) + info(user.data.location);
+      body = card('Account', info(user.key) + info(user.data.status) +
+        form('/' + role + '/profile', versionField(user) + profileFields(role, user.data), 'Save profile', csrf)) +
+        card('Verification documents', verificationForm(role, csrf, user) || info('Document upload is currently unavailable.')) +
+        card('Change password', form('/' + role + '/password', versionField(user) +
+          input('currentPassword', 'Current password', '', 'password', 'required maxlength="256" autocomplete="current-password"') +
+          input('newPassword', 'New password (at least 12 characters)', '', 'password', 'required minlength="12" maxlength="256" autocomplete="new-password"'),
+          'Change password', csrf));
     } else {
       const viewCounts = admin ? await records.all('views') : [];
       const mostViewed = viewCounts.toSorted((a, b) => b.data.count - a.data.count).slice(0, 5);
       body = '<div class="ops-grid">' + [
         ['Properties', itemRows.length], ['Published properties', itemRows.filter(row => row.data.status === 'Published').length],
         ['Pending listings', itemRows.filter(row => row.data.status === 'Pending').length],
-        ...(!vendor ? [['Buyer leads', leadRows.filter(row => row.data.kind !== 'sell').length], ['Seller leads', leadRows.filter(row => row.data.kind === 'sell').length],
+        ...(!vendor ? [['Assigned leads', leadRows.filter(row => row.data.assigned).length], ['Buyer leads', leadRows.filter(row => row.data.kind !== 'sell').length], ['Seller leads', leadRows.filter(row => row.data.kind === 'sell').length],
           ['Follow-ups', leadRows.filter(row => row.data.followUp).length], ['Site visits', leadRows.filter(row => row.data.visit).length],
-          ['Converted leads', leadRows.filter(row => row.data.status === 'Converted').length]] : []),
+          ['Converted leads', leadRows.filter(row => row.data.status === 'Converted').length],
+          ['Closed deals', leadRows.filter(row => row.data.status === 'Closed').length]] : []),
         ...(admin ? [['Active brokers', brokers.length], ['Active vendors', accounts.filter(row => canAccess(row, 'vendor')).length]] : []),
       ].map(([label, count]) => card(label, info(String(count)))).join('') + '</div>' +
         (admin ? card('Most-viewed properties', mostViewed.map(item => info((itemRows.find(row => row.key === item.key)?.data.name || item.key) + ' · ' + item.data.count + ' views')).join('') || info('No recorded property views.')) +
           card('Lead conversion rate', info((leadRows.length ? (100 * leadRows.filter(row => row.data.status === 'Converted').length / leadRows.length).toFixed(1) : '0') + '%')) : '');
     }
-    response(res, 200, role + ' workspace', nav + '<div class="ops-body">' + body + '</div>');
+    response(res, 200, role + ' ' + page.replace('-', ' '), nav + '<div class="ops-body">' + body + '</div>');
   }
 
   return async function handleOperations(req, res, pathname, search) {
     const [, role, page = 'dashboard', trailing] = pathname.split('/');
     if (!roles.includes(role)) return false;
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     if (trailing !== undefined) return response(res, 404, 'Page not found', ''), true;
     if (!records || !secret || secret.length < 32) return response(res, 503, 'Portal setup required', info('Contact the site administrator.')), true;
     const isPost = req.method === 'POST';
@@ -268,16 +348,30 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     const [session, user] = await userFor(req);
     const audit = (action, target = '') => role === 'admin' && user
       ? records.add('audit', { actor: user.key, action, target: String(target).slice(0, 254), at: new Date().toISOString() }).catch(() => null) : null;
+    const ownPending = role !== 'admin' && user?.data.status === 'Pending' && user.data.roles.includes(role);
+    const pendingAccess = ownPending && ['profile', 'password', 'verification', 'logout'].includes(page);
     const publicAccess = page === 'login' || (page === 'register' && role !== 'admin');
-    if (!publicAccess && !canAccess(user, role)) {
+    if (!publicAccess && !pendingAccess && !canAccess(user, role)) {
       if (user) response(res, 403, 'Access denied', '');
       else redirect(res, '/' + role + '/login');
       return true;
     }
-    const body = isPost ? await ((page === 'media' && role !== 'broker') || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
+    const body = isPost ? await (['media', 'verification'].includes(page) || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
     if (isPost && !body) return response(res, 413, 'Request too large', ''), true;
     const get = (name, limit = 2000) => String(body.get(name) || '').trim().slice(0, limit);
     const fail = (message, status = 422) => response(res, status, message, `<a href="/${role}/dashboard">Return to workspace</a>`);
+    function profileData() {
+      return {
+        name: get('name', 120), phone: get('phone', 30), company: get('company', 160), location: get('location', 160),
+        profile: get('profile'), registration: get('registration', 120), specialisations: get('specialisations', 240),
+        ...(role === 'broker' ? { experience: get('experience', 3) } : {}),
+      };
+    }
+    function validProfile(profile) {
+      return profile.name && profile.company && profile.location && /^\+?[\d ()-]{7,30}$/.test(profile.phone) &&
+        profile.phone.replace(/\D/g, '').length >= 7 &&
+        (!profile.experience || (/^\d{1,2}$/.test(profile.experience) && Number(profile.experience) <= 80));
+    }
     if (page === 'login') {
       if (!isPost) return loginPage(res, role), true;
       const email = get('email', 254).toLowerCase();
@@ -288,9 +382,10 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         await records.add('account', { name: 'Administrator', roles: ['admin'], status: 'Active', password: await hashPassword(password) }, email);
         account = await records.one('account', email);
       }
-      if (password.length <= 256 && await checkPassword(password, account?.data.password) && canAccess(account, role)) {
-        redirect(res, '/' + role + '/dashboard', { 'Set-Cookie': auth.cookie(email) });
-      } else loginPage(res, role, 'Sign-in failed. Check your credentials or account approval.');
+      const pending = role !== 'admin' && account?.data.status === 'Pending' && account.data.roles.includes(role);
+      if (password.length <= 256 && await checkPassword(password, account?.data.password) && (canAccess(account, role) || pending)) {
+        redirect(res, '/' + role + (pending ? '/profile' : '/dashboard'), { 'Set-Cookie': auth.cookie(email, account.data.credentialVersion) });
+      } else loginPage(res, role, 'Sign-in failed. Check your credentials or account status.');
       return true;
     }
 
@@ -298,15 +393,45 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       if (!isPost) return applyPage(res, role), true;
       const email = get('email', 254).toLowerCase();
       const password = body.get('password') || '';
-      const name = get('name', 120);
-      if (!name || !/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email) || password.length < 12 || password.length > 256 ||
-          !get('phone', 30) || !get('company', 160) || !get('location', 160) || email === adminEmail) {
+      const details = profileData();
+      if (!validProfile(details) || !/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email) || password.length < 12 || password.length > 256 ||
+          !body.has('consent') || email === adminEmail) {
         return fail('Check your application details'), true;
       }
-      await records.add('account', { name, phone: get('phone', 30), company: get('company', 160), location: get('location', 160),
-        profile: get('profile'), password: await hashPassword(password), roles: [role], status: 'Pending' }, email);
-      response(res, 202, 'Application received', info('An administrator reviews partner applications before access is enabled.'));
+      await records.add('account', { ...details, consentAt: new Date().toISOString(), password: await hashPassword(password), roles: [role], status: 'Pending' }, email);
+      response(res, 202, 'Application received', info('Sign in to check approval status or upload verification documents.'));
       return true;
+    }
+
+    if (page === 'verification') {
+      if (!driveEnabled()) return fail('Google Drive is unavailable', 503), true;
+      if (!isPost) {
+        const account = role === 'admin' ? await records.one('account', search.get('email') || '') : user;
+        const file = account?.data.documents?.find(item => item.id === search.get('file'));
+        if (!file) return fail('File not found', 404), true;
+        const resource = await readDriveFile(file.id);
+        res.writeHead(200, { 'Content-Type': file.type, 'Content-Disposition': 'attachment', 'Cache-Control': 'no-store' });
+        res.end(Buffer.from(await resource.arrayBuffer()));
+        return true;
+      }
+      if (role === 'admin' || get('csrf') !== session.csrf) return fail('Access denied', 403), true;
+      const file = body.get('file');
+      const documents = user.data.documents || [];
+      if (!(file instanceof File) || !file.size || file.size > 3_000_000 || documents.length >= verifiedDocsLimit) {
+        return fail('Choose a file up to 3 MB. Each account may upload five documents.'), true;
+      }
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const type = detectFile(bytes);
+      if (!type) return fail('Choose a JPEG, PNG, WebP or PDF'), true;
+      let uploaded;
+      try {
+        uploaded = await uploadToDrive(bytes, type);
+      } catch {
+        return fail('Drive could not save the file', 503), true;
+      }
+      const saved = await records.update(user, { ...user.data, documents: [...documents, { ...uploaded, name: file.name.slice(0, 150) }] });
+      if (!saved) return fail('The account changed before the document could be attached.', 409), true;
+      return redirect(res, '/' + role + '/profile'), true;
     }
 
     if (page === 'media' && role !== 'broker') {
@@ -375,14 +500,49 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       return true;
     }
     if (!isPost) {
-      const pages = role === 'admin' ? ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content', 'activity'] :
-        role === 'vendor' ? ['dashboard', 'properties', 'profile'] : ['dashboard', 'leads', 'properties', 'site-visits', 'follow-ups', 'profile'];
-      if (!pages.includes(page)) return fail('Page not found', 404), true;
+      if (!partnerPages[role].includes(page)) return fail('Page not found', 404), true;
       await dashboard(res, role, user, session.csrf, page, search);
       return true;
     }
     if (get('csrf') !== session.csrf) return fail('Session check failed', 403), true;
     if (page === 'logout') return redirect(res, '/' + role + '/login', { 'Set-Cookie': auth.cookie() }), true;
+
+    if (page === 'password' && role !== 'admin') {
+      const current = body.get('currentPassword') || '';
+      const replacement = body.get('newPassword') || '';
+      if (current.length > 256 || replacement.length < 12 || replacement.length > 256 ||
+          current === replacement || !await checkPassword(current, user.data.password)) {
+        return fail('Check your current password and choose a different password of at least 12 characters'), true;
+      }
+      const credentialVersion = (user.data.credentialVersion ?? 0) + 1;
+      if (get('version') !== String(user.version) ||
+          !await records.update(user, { ...user.data, credentialVersion, password: await hashPassword(replacement) })) {
+        return fail('This record changed. Reload and try again.', 409), true;
+      }
+      return redirect(res, '/' + role + '/profile', { 'Set-Cookie': auth.cookie(user.key, credentialVersion) }), true;
+    }
+
+    if (page === 'profile' && role !== 'admin') {
+      const details = profileData();
+      if (!validProfile(details)) return fail('Check your profile details'), true;
+      if (get('version') !== String(user.version) || !await records.update(user, { ...user.data, ...details })) {
+        return fail('This record changed. Reload and try again.', 409), true;
+      }
+      return redirect(res, '/' + role + '/profile'), true;
+    }
+
+    if (page === 'claim' && role === 'broker') {
+      const key = get('id', 100);
+      const lead = slug(key) && await records.one('lead', key);
+      if (!lead || lead.data.assigned || lead.data.poolOpen !== 'yes' ||
+          !poolSummary(lead.data) || get('version') !== String(lead.version)) {
+        return fail('This opportunity is no longer available.', 409), true;
+      }
+      const updated = await records.update(lead, { ...lead.data, assigned: user.key, status: 'Assigned', poolOpen: 'no',
+        activity: [...(lead.data.activity || []), { actor: user.key, at: new Date().toISOString(), status: 'Assigned', note: 'Claimed from lead pool' }] });
+      if (!updated) return fail('This opportunity is no longer available.', 409), true;
+      return redirect(res, '/broker/leads'), true;
+    }
 
     if (role === 'admin' && page === 'seller-draft') {
       const key = get('id', 100);
@@ -420,6 +580,12 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const photo = get('photo');
       const areaValue = get('areaValue') === '' ? null : Number(get('areaValue'));
       const urls = ['mapUrl', 'videoUrl', 'droneUrl'].map(key => [key, get(key, 500)]);
+      const feedback = role === 'admin' ? get('feedback') : row?.data.feedback;
+      const broker = role === 'admin' ? get('broker', 254).toLowerCase() : row?.data.broker;
+      if (role === 'admin' && broker && !canAccess(await records.one('account', broker), 'broker')) {
+        return fail('Choose an active broker'), true;
+      }
+      if (status === 'Corrections requested' && !feedback) return fail('Enter the corrections the vendor needs to make'), true;
       if (!get('name') || !get('location') || (!get('area') && !areaValue) || !get('description') ||
           !Number.isSafeInteger(price) || price < 1 || !categories.includes(get('category')) ||
           (areaValue !== null && !(areaValue > 0 && areaValue < 1e9)) || urls.some(([, url]) => url && !validHttps(url)) ||
@@ -433,7 +599,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         area: get('area', 80) || (areaValue ? areaValue.toLocaleString('en-IN') + ' ' + get('areaUnit') : ''),
         areaValue, areaUnit: areaUnits.includes(get('areaUnit')) ? get('areaUnit') : 'sq ft', state: 'Maharashtra', district,
         taluka: district && regions.Maharashtra[district].includes(get('taluka')) ? get('taluka') : '', village: get('village', 160), details,
-        specs: get('specs', 160), description: get('description'), rera: get('rera', 120), photo, status, owner: role === 'vendor' ? user.key : get('owner', 254).toLowerCase(),
+        specs: get('specs', 160), description: get('description'), feedback, broker, rera: get('rera', 120), photo, status, owner: role === 'vendor' ? user.key : get('owner', 254).toLowerCase(),
         featured: role === 'admin' && body.has('featured'), verified: role === 'admin' && body.has('verified'),
         order: role === 'admin' ? Math.max(0, Number(get('order')) || 0) : row?.data.order ?? 100 };
     } else if (page === 'lead' && role !== 'vendor') {
@@ -450,8 +616,19 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         const status = get('status');
         const visit = get('visit', 20);
         const followUp = get('followUp', 20);
-        if (!leadStatuses.includes(status) || [visit, followUp].some(date => date && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(date))) return fail('Check the lead status and dates'), true;
+        if (!leadStatuses.includes(status) || [visit, followUp].some(date => date && !dateTime(date))) return fail('Check the lead status and dates'), true;
         let commission = row.data.commission;
+        let pool = row.data.pool;
+        if (role === 'admin') {
+          const location = get('poolLocation', 80);
+          const category = get('poolCategory');
+          const budget = Number(get('poolBudget')) || null;
+          if (location || category || budget) {
+            if (!location || !/^[\p{L} .,'()\-]+$/u.test(location) || !categories.includes(category) ||
+              (budget !== null && (!Number.isSafeInteger(budget) || budget < 1))) return fail('Enter a public location and category for the lead pool'), true;
+            pool = { location, category, budget };
+          } else pool = null;
+        }
         if (role === 'admin') {
           const payment = get('payment') || 'Unrecorded';
           const amounts = Object.fromEntries(['dealValue', 'brokerCommission', 'rivanoCommission'].map(key =>
@@ -460,7 +637,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
               Object.values(amounts).some(amount => amount !== null && (!Number.isSafeInteger(amount) || amount < 0 || amount > 999999999999))) return fail('Check the commission details'), true;
           commission = { ...amounts, payment };
         }
-        value = { ...row.data, assigned, status, visit, followUp, commission,
+        value = { ...row.data, assigned, status, visit, followUp, commission, pool,
+          poolOpen: pool && !assigned && ['New', 'Assigned'].includes(status) ? 'yes' : 'no',
           activity: [...(row.data.activity || []), { actor: user.key, at: new Date().toISOString(), status, assigned, note: get('note') }] };
       }
     } else if (role === 'admin' && page === 'account') {

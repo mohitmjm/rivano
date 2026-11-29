@@ -30,12 +30,19 @@ export function localRecords(createRecords) {
   `);
   const all = database.prepare('SELECT * FROM rivano_records WHERE bucket = ? ORDER BY created_at DESC, key');
   const one = database.prepare('SELECT * FROM rivano_records WHERE bucket = ? AND key = ?');
+  const scoped = database.prepare('SELECT * FROM rivano_records WHERE bucket = ? AND json_extract(data, ?) = ? ORDER BY created_at DESC, key');
+  const count = database.prepare('SELECT count(*) AS total FROM rivano_records WHERE bucket = ? AND json_extract(data, ?) = ?');
   const insert = database.prepare('INSERT OR IGNORE INTO rivano_records VALUES (?, ?, ?, ?, ?)');
   const replace = database.prepare('UPDATE rivano_records SET data = ?, version = version + 1 WHERE bucket = ? AND key = ? AND version = ?');
   return createRecords({
-    read(bucket, key) {
-      return (key === undefined ? all.all(bucket) : one.all(bucket, key))
+    read(bucket, key, scope) {
+      const rows = scope ? scoped.all(bucket, '$.' + scope.field, scope.value) :
+        key === undefined ? all.all(bucket) : one.all(bucket, key);
+      return rows
         .map(row => ({ ...row, data: JSON.parse(row.data) }));
+    },
+    count(bucket, scope) {
+      return count.get(bucket, '$.' + scope.field, scope.value).total;
     },
     insert(row) {
       return insert.run(row.bucket, row.key, JSON.stringify(row.data), row.version, row.created_at).changes === 1;

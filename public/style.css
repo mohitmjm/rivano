@@ -504,3 +504,16 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
   .mobile-panel > a.button { display: flex; padding: .8rem 1rem; color: var(--ivory); border-bottom: 0; font: 600 .95rem var(--sans); }
 }
 .lightbox[data-single] .round[data-prev], .lightbox[data-single] .round[data-next] { visibility: hidden; }
+.ops-tools { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.ops-tools > .entry { flex: 0 0 auto; padding: 0; background: transparent; border: 0; }
+.ops-nav { justify-content: flex-start; gap: .45rem; }
+.ops-nav a { display: inline-flex; align-items: center; min-height: 42px; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.ops-nav a[aria-current="page"] { background: var(--green); border-color: var(--green); color: white; }
+.ops-status { display: inline-block; margin-top: .65rem; padding: .2rem .55rem; border-radius: 6px; background: #eceee5; color: var(--green); font-size: .85rem; }
+.ops-details { margin-top: .8rem; }
+.ops-details > summary { cursor: pointer; padding-block: .3rem; color: var(--green); font-weight: 650; }
+@media (max-width: 650px) {
+  .ops-tools { flex-direction: column; }
+  .ops-tools > .entry { align-self: flex-end; }
+  .ops-nav { justify-content: flex-start; }
+}

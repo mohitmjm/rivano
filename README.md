@@ -40,6 +40,13 @@ labelled samples when there are no published listings.
   property enquiry, request a visit, submit a property or share a review.
   Requested visits require staff confirmation.
 
+Pending partners can sign in to update their own profile and upload verification
+documents. An administrator can review those documents from Accounts. Active
+brokers can claim opportunities that the administrator puts in the lead pool.
+Set a city or neighbourhood and category in the lead editor to open an
+unassigned new lead to the pool. Use the vendor listing feedback field and
+Corrections requested status to return a submission for changes.
+
 ## Manage the public website
 
 Admin → Content controls the homepage without code changes:
@@ -66,7 +73,7 @@ Add a platform firewall rule for a global limit.
 
 ## Deploy on Vercel
 
-Use the repository root, the Other preset and Node.js 24.x. Apply both SQL
+Use the repository root, the Other preset and Node.js 24.x. Apply the SQL
 migrations in order in a Supabase project. Enter the admin, session and Supabase
 variables from `.env.example` in Vercel's server-side environment settings.
 Set `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL` to the Supabase project URL.
