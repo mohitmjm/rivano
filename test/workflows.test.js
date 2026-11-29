@@ -99,12 +99,68 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/visit', { data: { ...customer, property: propertyId, visit: '2099-01-01T10:00' } })).status, 303);
     assert.doesNotMatch((await request('/vendor/properties', { cookie: vendor })).text, /Private Buyer/);
 
-    assert.equal((await request('/review', { data: { name: 'Reviewer', rating: '5', message: 'Helpful process' } })).status, 200);
+    assert.equal((await request('/review', { data: { name: 'No Consent', contact: 'x@example.test', rating: '5', message: 'Missing consent' } })).status, 422);
+    assert.equal((await request('/review', { data: { name: 'Reviewer', city: 'Wardha', contact: 'reviewer@example.test', rating: '5', message: 'Helpful process', service: 'Bought a property', consent: 'on' } })).status, 200);
     assert.doesNotMatch((await request('/')).text, /Helpful process/);
     const reviews = await request('/admin/reviews', { cookie: admin });
     assert.equal((await request('/admin/review', { cookie: admin,
       data: { csrf: csrf(reviews), version: version(reviews), id: id(reviews), status: 'Published' } })).status, 303);
-    assert.match((await request('/')).text, /Helpful process/);
+    const home = (await request('/')).text;
+    assert.match(home, /Helpful process/);
+    assert.doesNotMatch(home, /reviewer@example\.test/);
+
+    // New public pages render.
+    for (const path of ['/resources', '/locations', '/location/nagpur', '/privacy', '/terms', '/about', '/sell', '/review', '/category/na-plots']) {
+      assert.equal((await request(path)).status, 200, path);
+    }
+
+    // Consultation creates a CRM lead; honeypot submissions are dropped; brokers only see assigned leads.
+    assert.equal((await request('/consult', { data: { name: 'Consult Person', phone: '9000000002', intent: 'Consultation', district: 'Wardha', consent: 'on' } })).status, 303);
+    assert.equal((await request('/consult', { data: { name: 'Bot Person', phone: '9000000003', consent: 'on', website: 'spam' } })).status, 303);
+    assert.equal((await request('/consult', { data: { name: 'No Consent', phone: '9000000004' } })).status, 422);
+    const leadsAfter = (await request('/admin/leads', { cookie: admin })).text;
+    assert.match(leadsAfter, /Consult Person/);
+    assert.match(leadsAfter, /District: Wardha/);
+    assert.doesNotMatch(leadsAfter, /Bot Person/);
+    assert.doesNotMatch((await request('/broker/leads', { cookie: broker })).text, /Consult Person/);
+
+    // Structured seller submission becomes a draft with location and details.
+    assert.equal((await request('/sell', { data: { name: 'Owner One', email: 'owner@example.test', phone: '9000000005', category: 'Farms & Agricultural Land',
+      title: 'Irrigated farm near Hingna', state: 'Maharashtra', district: 'Nagpur', taluka: 'Hingna', village: 'Gumgaon', areaValue: '5', areaUnit: 'acre',
+      price: '7500000', d_irrigation: 'Irrigated', d_waterSource: 'Borewell', consent: 'on' } })).status, 303);
+    const sellLeads = await request('/admin/leads?q=owner', { cookie: admin });
+    assert.match(sellLeads.text, /Irrigated farm near Hingna/);
+    assert.equal((await request('/admin/seller-draft', { cookie: admin, data: { csrf: csrf(sellLeads), id: id(sellLeads), version: version(sellLeads) } })).status, 303);
+    const drafts = await request('/admin/properties', { cookie: admin });
+    assert.match(drafts.text, /Gumgaon/);
+
+    // Admin publishes a structured listing; filters and detail page use it.
+    const farm = { name: 'Gumgaon Farm', location: 'Gumgaon, Hingna', district: 'Nagpur', taluka: 'Hingna', village: 'Gumgaon', areaValue: '5', areaUnit: 'acre',
+      category: 'Farms & Agricultural Land', description: 'Five irrigated acres.', price: '7500000', status: 'Published', d_irrigation: 'Irrigated', highlights: 'Borewell, tar road', order: '1' };
+    assert.equal((await request('/admin/property', { cookie: admin, data: { ...farm, csrf: csrf(drafts) } })).status, 303);
+    assert.match((await request('/buy?district=Nagpur&taluka=Hingna&irrigation=Irrigated')).text, /Gumgaon Farm/);
+    assert.doesNotMatch((await request('/buy?district=Wardha')).text, /Gumgaon Farm/);
+    assert.match((await request('/buy?amin=4&amax=6&unit=acre')).text, /Gumgaon Farm/);
+    assert.doesNotMatch((await request('/buy?amin=10&unit=acre')).text, /Gumgaon Farm/);
+    const farmId = (await request('/buy?q=x&village=Gumgaon')).text.match(/href="\/property\/([^"]+)"/)[1];
+    const farmPage = (await request('/property/' + farmId)).text;
+    assert.match(farmPage, /Agricultural land details/);
+    assert.match(farmPage, /₹15 Lakh \/ acre/);
+    assert.match(farmPage, /application\/ld\+json/);
+    assert.match((await request('/location/nagpur')).text, /Gumgaon Farm/);
+
+    // Website content: hidden sections and statistics; audit log.
+    const content = await request('/admin/content', { cookie: admin });
+    assert.equal((await request('/admin/content', { cookie: admin, data: { csrf: csrf(content), headline: 'Land you can trust', 'stat-mode-active': 'auto', 'stat-mode-years': 'manual', 'stat-value-years': '3+',
+      'sec-on-stats': 'on', 'sec-order-stats': '10', 'sec-on-consult': 'on', 'sec-order-consult': '20', 'svc-on-buy': 'on', phone: '+91 90000 00000', whatsapp: '919000000000' } })).status, 303);
+    const updated = (await request('/')).text;
+    assert.match(updated, /Land you can trust/);
+    assert.match(updated, /Years of Experience/);
+    assert.doesNotMatch(updated, /Happy Customers<\/span>/);
+    assert.doesNotMatch(updated, /The Rivano Advantage/);
+    assert.match(updated, /wa\.me\/919000000000/);
+    assert.match((await request('/admin/activity', { cookie: admin })).text, /Saved settings/);
+    assert.equal((await request('/admin/activity', { cookie: broker })).status, 403);
   } finally {
     if (server.exitCode === null) {
       const exited = once(server, 'exit');

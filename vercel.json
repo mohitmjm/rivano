@@ -3,12 +3,19 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/", "destination": "/api/rivano?__rivano_path=/" },
-    { "source": "/:page(buy|sell|contact|enquire|thanks|about|review|visit)", "destination": "/api/rivano?__rivano_path=/:page" },
+    { "source": "/:page(buy|sell|contact|enquire|thanks|about|review|visit|consult|resources|locations|privacy|terms)", "destination": "/api/rivano?__rivano_path=/:page" },
     { "source": "/sitemap.xml", "destination": "/api/rivano?__rivano_path=/sitemap.xml" },
     { "source": "/category/:id", "destination": "/api/rivano?__rivano_path=/category/:id" },
+    { "source": "/location/:id", "destination": "/api/rivano?__rivano_path=/location/:id" },
     { "source": "/media/:listing/:file", "destination": "/api/rivano?__rivano_path=/media/:listing/:file" },
+    { "source": "/review-photo/:id", "destination": "/api/rivano?__rivano_path=/review-photo/:id" },
+    { "source": "/asset/:id", "destination": "/api/rivano?__rivano_path=/asset/:id" },
     { "source": "/property/:id", "destination": "/api/rivano?__rivano_path=/property/:id" },
     { "source": "/:role(admin|broker|vendor)", "destination": "/api/rivano?__rivano_path=/:role" },
     { "source": "/:role(admin|broker|vendor)/:page", "destination": "/api/rivano?__rivano_path=/:role/:page" }
+  ],
+  "headers": [
+    { "source": "/images/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }] },
+    { "source": "/(style.css|site.js)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }] }
   ]
 }

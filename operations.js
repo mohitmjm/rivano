@@ -1,6 +1,7 @@
 import { authFor, checkPassword, hashPassword } from './auth.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
-import { categories, categorySlug } from './listings.js';
+import { areaUnits, categories, categoryKind, categorySlug } from './listings.js';
+import { detailFields, homeSections, regions, services, statDefinitions } from './site-data.js';
 import { escape, layout } from './views.js';
 
 const roles = ['admin', 'broker', 'vendor'];
@@ -58,14 +59,34 @@ export function operations(records, { secure = false, fields, uploadFields }) {
 
   function listingForm(role, csrf, row) {
     const item = row?.data || {};
+    const d = item.details || {};
     const editable = role === 'admin' ? listingStatuses : ['Draft', 'Pending', 'Sold'];
+    const districts = Object.keys(regions.Maharashtra);
+    const talukas = Object.values(regions.Maharashtra).flat();
+    const kind = categoryKind[item.category];
+    const specs = detailFields.map(([key, label, kinds, list]) =>
+      `<div class="spec" data-kinds="${kinds.join(' ')}"${kind && !kinds.includes('*') && !kinds.includes(kind) ? ' hidden' : ''}>` +
+      (list ? options('d_' + key, label, ['', ...list], d[key]) : input('d_' + key, label, d[key], 'text', 'maxlength="160"')) + '</div>').join('');
     return form('/' + role + '/property', (row ? hidden('id', row.key) + versionField(row) : '') +
-      input('name', 'Property name', item.name) + input('location', 'Location', item.location) +
-      options('category', 'Category', categories, item.category) + input('price', 'Price in INR', item.price, 'number', 'required min="1"') +
-      input('area', 'Area with units', item.area) + input('specs', 'Specifications', item.specs, 'text', '') +
-      input('photo', 'Cover photo HTTPS URL', item.photo, 'url', '') +
-      input('rera', 'RERA registration number, where applicable', item.rera, 'text', '') +
-      text('description', 'Description', item.description) + options('status', 'Status', editable, item.status) +
+      '<fieldset><legend>Basics</legend>' +
+      input('name', 'Property name', item.name) + options('category', 'Category', categories, item.category).replace('<select', '<select data-category') +
+      input('price', 'Total asking price in INR', item.price, 'number', 'required min="1"') +
+      text('description', 'About the property', item.description) + input('specs', 'Short summary (e.g. 3 beds · 2 baths)', item.specs, 'text', '') +
+      input('rera', 'RERA registration number, where applicable', item.rera, 'text', '') + '</fieldset>' +
+      '<fieldset><legend>Location</legend>' + input('location', 'Display location (e.g. Hingna, Nagpur)', item.location) +
+      options('state', 'State', Object.keys(regions), item.state || 'Maharashtra') + options('district', 'District', ['', ...districts], item.district) +
+      options('taluka', 'Taluka', ['', ...talukas], item.taluka) + input('village', 'Village or locality', item.village, 'text', 'maxlength="160"') +
+      input('mapUrl', 'Google Maps link (HTTPS)', d.mapUrl, 'url', '') + '</fieldset>' +
+      '<fieldset><legend>Area</legend>' + input('areaValue', 'Total area (number)', item.areaValue, 'number', 'step="any" min="0"') +
+      options('areaUnit', 'Area unit', areaUnits, item.areaUnit || 'sq ft') + input('area', 'Area as displayed (optional when the number is given)', item.area, 'text', '') + '</fieldset>' +
+      '<fieldset><legend>Category details — only relevant fields are shown</legend>' + specs + '</fieldset>' +
+      '<fieldset><legend>Highlights &amp; investment</legend>' + text('highlights', 'Highlights (one per line)', d.highlights) +
+      text('connectivity', 'Distances &amp; connectivity (one per line)', d.connectivity) + text('uses', 'Suitable uses (one per line)', d.uses) +
+      text('investment', 'Investment details', d.investment) + '</fieldset>' +
+      '<fieldset><legend>Media</legend>' + input('photo', 'Cover photo HTTPS URL (optional if photos are uploaded)', item.photo, 'url', '') +
+      input('videoUrl', 'Video walkthrough link (YouTube, Instagram or Drive)', d.videoUrl, 'url', '') +
+      input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
+      options('status', 'Status', editable, item.status) +
       (role === 'admin' ? input('owner', 'Vendor account email', item.owner, 'email', '') +
         input('order', 'Display order', item.order ?? 100, 'number', 'required min="0"') +
         '<label><span><input type="checkbox" name="featured"' + (item.featured ? ' checked' : '') + '> Featured</span></label>' +
@@ -92,7 +113,16 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       ['dealValue', 'brokerCommission', 'rivanoCommission'].map((key, index) =>
         input(key, ['Deal value', 'Broker commission', 'Rivano commission'][index], lead.commission?.[key], 'number', 'min="0" max="999999999999"')).join('') +
       options('payment', 'Payment status', ['Unrecorded', 'Pending', 'Part paid', 'Paid'], lead.commission?.payment) + '</fieldset>' : '';
-    return card(lead.kind + ' · ' + lead.status, info(contacts) + info(lead.message) +
+    let message = lead.message;
+    try {
+      const sub = JSON.parse(lead.message);
+      if (sub && typeof sub === 'object') message = [sub.title, sub.category, [sub.village, sub.taluka, sub.district].filter(Boolean).join(', ') || sub.location,
+        sub.areaValue ? sub.areaValue + ' ' + sub.areaUnit : '', sub.price ? 'Expected ₹' + Number(sub.price).toLocaleString('en-IN') : '', sub.sellerType,
+        ...Object.entries(sub.details || {}).map(([k, v]) => k + ': ' + v), sub.media?.length ? sub.media.length + ' file(s) in Drive' : '', sub.notes].filter(Boolean).join(' · ');
+    } catch {}
+    const kindLabel = { enquire: 'Buyer enquiry', visit: 'Site visit request', sell: 'Seller submission', contact: 'Contact', consult: 'Consultation' }[lead.kind] || lead.kind;
+    return card(kindLabel + ' · ' + lead.status, info(contacts) + `<p class="preserve-lines">${escape(message || '—')}</p>` +
+      (lead.source ? info('Source: ' + lead.source) : '') + (lead.visitType ? info('Visit type: ' + lead.visitType) : '') +
       (duplicate ? info('Possible duplicate based on contact details.') : '') +
       (role === 'admin' && lead.kind === 'sell' && !lead.listing
         ? form('/admin/seller-draft', hidden('id', row.key) + versionField(row), 'Create property draft', csrf) : '') +
@@ -110,7 +140,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
   async function dashboard(res, role, user, csrf, page, search) {
     const admin = role === 'admin';
     const vendor = role === 'vendor';
-    const links = admin ? ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content'] :
+    const links = admin ? ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content', 'activity'] :
       vendor ? ['dashboard', 'properties', 'profile'] : ['dashboard', 'leads', 'properties', 'site-visits', 'follow-ups', 'profile'];
     const nav = '<nav class="ops-nav">' + links.map(item => `<a href="/${role}/${item}">${item.replace('-', ' ')}</a>`).join('') +
       '</nav>' + form('/' + role + '/logout', '', 'Sign out', csrf);
@@ -153,23 +183,58 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         text('message', 'Customer review') + input('service', 'Property category or service', '', 'text', '') +
         input('photo', 'Customer photo HTTPS URL, with consent', '', 'url', '') +
         options('status', 'Review status', ['Pending', 'Published']) + input('order', 'Display order', 100, 'number', 'min="0"'),
-        'Add review', csrf)) + (await records.all('review')).map(row => card(row.data.name, info(row.data.rating + ' / 5') + info(row.data.message) +
+        'Add review', csrf)) + (await records.all('review')).toSorted((a, b) => Number(b.data.status === 'Pending') - Number(a.data.status === 'Pending')).map(row => card(row.data.name + ' · ' + row.data.status,
+        info(row.data.rating + ' / 5 · ' + [row.data.city, row.data.role, row.data.service, row.data.category].filter(Boolean).join(' · ')) + info(row.data.message) +
+        (row.data.contact ? info('Private verification contact: ' + row.data.contact) : '') +
+        (row.data.photoFile ? `<p><a href="/admin/review-photo?id=${row.key}">Download submitted photograph</a></p>` : '') +
+        info(row.data.consent ? 'Customer consented to public display.' : 'Added by staff.') + info('Submitted ' + row.created_at.slice(0, 10)) +
         form('/admin/review', hidden('id', row.key) + versionField(row) + options('status', 'Review status', ['Pending', 'Published', 'Rejected', 'Archived'], row.data.status) +
           input('order', 'Display order', row.data.order ?? 100, 'number', 'min="0"') +
-          '<label><span><input type="checkbox" name="feature"' + (row.data.featured ? ' checked' : '') + '> Feature review</span></label>',
+          '<label><span><input type="checkbox" name="feature"' + (row.data.featured ? ' checked' : '') + '> Feature review</span></label>' +
+          '<label><span><input type="checkbox" name="verified"' + (row.data.verified ? ' checked' : '') + '> Verified customer (confirmed against our records)</span></label>' +
+          '<label><span><input type="checkbox" name="hideDate"' + (row.data.showDate === false ? ' checked' : '') + '> Hide review date</span></label>',
           'Save review', csrf))).join('') || info('No customer reviews.');
     } else if (page === 'content' && admin) {
       const settings = await records.one('settings', 'website');
       const content = settings?.data || {};
-      body = form('/admin/content', (settings ? versionField(settings) : '') + input('headline', 'Homepage headline', content.headline, 'text', '') +
-        text('intro', 'Homepage introduction', content.intro) + text('about', 'About Rivano', content.about) +
-        text('faq', 'Frequently asked questions', content.faq) + input('contact', 'Public contact email', content.contact, 'email', '') +
-        input('whatsapp', 'WhatsApp number with country code', content.whatsapp, 'tel', '') +
-        input('hero', 'Hero image HTTPS URL', content.hero, 'url', '') +
-        input('social', 'Public social profile HTTPS URL', content.social, 'url', '') +
-        text('banner', 'Homepage banner', content.banner) + text('footer', 'Footer text', content.footer) +
-        categories.map(category => text('category-' + categorySlug(category), category + ' introduction',
-          content.categories?.[categorySlug(category)])).join(''), 'Save website content', csrf);
+      const check = (name, label, on) => `<label class="check"><input type="checkbox" name="${name}"${on ? ' checked' : ''}> ${label}</label>`;
+      const group = (title, html, open = false) => `<details class="admin-group"${open ? ' open' : ''}><summary>${title}</summary><div class="admin-group-body">${html}</div></details>`;
+      const assets = content.assets || [];
+      body = (driveEnabled() ? card('Website images', info('Upload a logo, hero or location photograph to Google Drive, then paste its address into a field below.') +
+        (assets.length ? '<ul class="asset-list">' + assets.map(a => `<li><img src="/asset/${escape(a.id)}" alt="" loading="lazy"><code>/asset/${escape(a.id)}</code> ${escape(a.name)}</li>`).join('') + '</ul>' : '') +
+        `<form class="entry" method="post" enctype="multipart/form-data" action="/admin/asset">${hidden('csrf', csrf)}<label>Image (JPEG, PNG or WebP up to 3 MB)<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp" required></label><button class="button">Upload image</button></form>`) : '') +
+        form('/admin/content', (settings ? versionField(settings) : '') +
+        group('Homepage hero', input('headline', 'Headline', content.headline, 'text', 'placeholder="Your Vision. Your Property. Your Future."') +
+          text('intro', 'Introduction', content.intro) + input('heroEyebrow', 'Small label above the headline', content.heroEyebrow, 'text', '') +
+          input('hero', 'Hero photograph (HTTPS URL or /asset/… address)', content.hero, 'text', '') + input('heroAlt', 'Hero photograph description (for screen readers)', content.heroAlt, 'text', '') +
+          input('heroCaption', 'Region card title', content.heroCaption, 'text', 'placeholder="Serving"') +
+          input('regionLabels', 'Region labels, comma separated (defaults to service locations)', content.regionLabels, 'text', '') +
+          input('logo', 'Logo image (HTTPS URL or /asset/… address; leave empty for the default)', content.logo, 'text', '') +
+          text('banner', 'Announcement banner (leave empty to hide)', content.banner), true) +
+        group('Homepage sections — visibility and order', '<p class="muted">Lower numbers appear first. Untick a section to hide it until it has content.</p><div class="admin-grid">' +
+          homeSections.map(([key, label]) => `<div class="admin-row">${check('sec-on-' + key, escape(label), content.sections?.[key]?.on ?? true)}${input('sec-order-' + key, 'Order', content.sections?.[key]?.order ?? (homeSections.findIndex(s => s[0] === key) + 1) * 10, 'number', 'min="0" max="999"')}</div>`).join('') + '</div>') +
+        group('Business statistics', '<p class="muted">Only show numbers you can support. “Automatic” counts come from published listings; hidden or zero values are not displayed.</p><div class="admin-grid">' +
+          statDefinitions.map(([key, label, auto]) => `<div class="admin-row">${options('stat-mode-' + key, escape(label), auto ? ['hidden', 'auto', 'manual'] : ['hidden', 'manual'], content.stats?.[key]?.mode || (auto ? 'auto' : 'hidden'))}${input('stat-value-' + key, 'Approved value (e.g. 120+)', content.stats?.[key]?.value, 'text', 'maxlength="20"')}</div>`).join('') + '</div>') +
+        group('Services', '<p class="muted">Only enable services Rivano Realty actually provides.</p>' + services.map(item => `<div class="admin-row">${check('svc-on-' + item.key, 'Show ' + escape(item.title), content.services?.[item.key]?.on ?? item.on)}${text('svc-text-' + item.key, 'Description', content.services?.[item.key]?.text || item.text)}</div>`).join('') +
+          check('freeConsult', 'Advertise free initial consultations (only if approved)', content.freeConsult)) +
+        group('Service locations', text('locations', 'One location per line: Name | image address (optional) | short description (optional)', content.locations || 'Nagpur\nWardha\nAmravati\nChandrapur')) +
+        group('Contact details', input('contact', 'Public email', content.contact, 'email', '') + input('phone', 'Public phone number', content.phone, 'tel', '') +
+          input('whatsapp', 'WhatsApp number with country code, digits only (e.g. 919800000000)', content.whatsapp, 'tel', '') + text('address', 'Office address', content.address)) +
+        group('Social media &amp; videos', input('instagram', 'Instagram profile (HTTPS)', content.instagram, 'url', '') + input('youtube', 'YouTube channel (HTTPS)', content.youtube, 'url', '') +
+          input('facebook', 'Facebook page (HTTPS)', content.facebook, 'url', '') + input('social', 'Other social profile (HTTPS)', content.social, 'url', '') +
+          text('videos', 'Approved videos, one per line: Title | HTTPS link (YouTube, Instagram reel or Drive)', content.videos)) +
+        group('Important links', text('extraLinks', 'Additional official links, one per line: Title | HTTPS link | description', content.extraLinks)) +
+        group('About, footer &amp; legal', text('about', 'About Rivano', content.about) + text('faq', 'Frequently asked questions', content.faq) +
+          text('advantages', 'Rivano Advantage points, one per line: Title | description (leave empty for defaults)', content.advantages) +
+          text('footer', 'Footer company description', content.footer) + text('disclosures', 'Registration disclosures (e.g. MahaRERA agent number)', content.disclosures) +
+          text('privacy', 'Privacy policy', content.privacy) + text('terms', 'Terms and conditions', content.terms)) +
+        group('Category introductions', categories.map(category => text('category-' + categorySlug(category), category + ' introduction',
+          content.categories?.[categorySlug(category)])).join('')), 'Save website content', csrf);
+    } else if (page === 'activity' && admin) {
+      const entries = (await records.all('audit')).slice(0, 200);
+      body = entries.length ? '<table class="audit"><thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Record</th></tr></thead><tbody>' +
+        entries.map(row => `<tr><td>${escape(row.data.at.replace('T', ' ').slice(0, 16))}</td><td>${escape(row.data.actor)}</td><td>${escape(row.data.action)}</td><td>${escape(row.data.target || '')}</td></tr>`).join('') +
+        '</tbody></table>' : info('No administrator activity recorded yet.');
     } else if (page === 'profile') {
       body = info(user.data.name) + info(user.key) + info(user.data.company) + info(user.data.location);
     } else {
@@ -201,13 +266,15 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       return response(res, 403, 'Request blocked', ''), true;
     }
     const [session, user] = await userFor(req);
+    const audit = (action, target = '') => role === 'admin' && user
+      ? records.add('audit', { actor: user.key, action, target: String(target).slice(0, 254), at: new Date().toISOString() }).catch(() => null) : null;
     const publicAccess = page === 'login' || (page === 'register' && role !== 'admin');
     if (!publicAccess && !canAccess(user, role)) {
       if (user) response(res, 403, 'Access denied', '');
       else redirect(res, '/' + role + '/login');
       return true;
     }
-    const body = isPost ? await (page === 'media' && role !== 'broker' ? uploadFields(req) : fields(req)) : null;
+    const body = isPost ? await ((page === 'media' && role !== 'broker') || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
     if (isPost && !body) return response(res, 413, 'Request too large', ''), true;
     const get = (name, limit = 2000) => String(body.get(name) || '').trim().slice(0, limit);
     const fail = (message, status = 422) => response(res, status, message, `<a href="/${role}/dashboard">Return to workspace</a>`);
@@ -270,18 +337,45 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const status = role === 'vendor' && item.data.status === 'Published' ? 'Pending' : item.data.status;
       const attached = await records.update(item, { ...item.data, status, media: [...(item.data.media || []), { ...uploaded, name: file.name.slice(0, 150) }] });
       if (!attached) return fail('The file was uploaded to Drive, but the listing changed before it could be attached.', 409), true;
+      await audit('Uploaded property file', itemId);
       return redirect(res, '/' + role + '/properties'), true;
+    }
+    if (role === 'admin' && page === 'asset' && isPost) {
+      if (!driveEnabled()) return fail('Google Drive is unavailable', 503), true;
+      if (get('csrf') !== session.csrf) return fail('Session check failed', 403), true;
+      const file = body.get('file');
+      if (!(file instanceof File) || !file.size || file.size > 3_000_000) return fail('Choose an image up to 3 MB'), true;
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const type = detectFile(bytes);
+      if (!type?.startsWith('image/')) return fail('Choose a JPEG, PNG or WebP image'), true;
+      let uploaded;
+      try { uploaded = await uploadToDrive(bytes, type); } catch { return fail('Drive could not save the file', 503), true; }
+      const settings = await records.one('settings', 'website');
+      const next = { ...(settings?.data || {}), assets: [...(settings?.data.assets || []), { ...uploaded, name: file.name.slice(0, 150) }] };
+      const saved = settings ? await records.update(settings, next) : await records.add('settings', next, 'website');
+      if (!saved) return fail('The settings changed. Reload and try again.', 409), true;
+      await audit('Uploaded website image', uploaded.id);
+      return redirect(res, '/admin/content'), true;
+    }
+    if (role === 'admin' && page === 'review-photo' && !isPost) {
+      const review = slug(search.get('id') || '') && await records.one('review', search.get('id'));
+      if (!review?.data.photoFile || !driveEnabled()) return fail('Photograph not found', 404), true;
+      const resource = await readDriveFile(review.data.photoFile.id);
+      res.writeHead(200, { 'Content-Type': review.data.photoFile.type, 'Content-Disposition': 'attachment', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.end(Buffer.from(await resource.arrayBuffer()));
+      return true;
     }
     if (!isPost && page === 'export' && role === 'admin') {
       const cell = value => '"' + String(value ?? '').replace(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/, match => "'" + match).replaceAll('"', '""') + '"';
-      const columns = ['kind', 'name', 'email', 'phone', 'property_id', 'message', 'status', 'assigned'];
+      const columns = ['kind', 'source', 'name', 'email', 'phone', 'property_id', 'message', 'requestedVisit', 'visitType', 'status', 'assigned'];
       const rows = await records.all('lead');
+      await audit('Exported leads CSV');
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="rivano-leads.csv"', 'Cache-Control': 'no-store' });
       res.end([columns.join(','), ...rows.map(row => columns.map(column => cell(row.data[column])).join(','))].join('\r\n'));
       return true;
     }
     if (!isPost) {
-      const pages = role === 'admin' ? ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content'] :
+      const pages = role === 'admin' ? ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content', 'activity'] :
         role === 'vendor' ? ['dashboard', 'properties', 'profile'] : ['dashboard', 'leads', 'properties', 'site-visits', 'follow-ups', 'profile'];
       if (!pages.includes(page)) return fail('Page not found', 404), true;
       await dashboard(res, role, user, session.csrf, page, search);
@@ -300,7 +394,12 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       if (!submission?.title || !categories.includes(submission.category)) return fail('This lead has no structured property submission'), true;
       const listing = 'seller-' + key;
       await records.add('listing', { name: submission.title, location: submission.location, category: submission.category,
-        price: submission.price, description: submission.notes, status: 'Draft', order: 100 }, listing);
+        price: submission.price, description: submission.notes, status: 'Draft', order: 100,
+        state: submission.state, district: submission.district, taluka: submission.taluka, village: submission.village,
+        areaValue: submission.areaValue, areaUnit: submission.areaUnit,
+        area: submission.areaValue ? submission.areaValue.toLocaleString('en-IN') + ' ' + submission.areaUnit : '',
+        details: submission.details || {}, media: submission.media || [] }, listing);
+      await audit('Created property draft from seller lead', key);
       await records.update(lead, { ...lead.data, listing });
       return redirect(res, '/admin/properties'), true;
     }
@@ -319,11 +418,21 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const status = get('status');
       const price = Number(get('price'));
       const photo = get('photo');
-      if (!get('name') || !get('location') || !get('area') || !get('description') ||
+      const areaValue = get('areaValue') === '' ? null : Number(get('areaValue'));
+      const urls = ['mapUrl', 'videoUrl', 'droneUrl'].map(key => [key, get(key, 500)]);
+      if (!get('name') || !get('location') || (!get('area') && !areaValue) || !get('description') ||
           !Number.isSafeInteger(price) || price < 1 || !categories.includes(get('category')) ||
+          (areaValue !== null && !(areaValue > 0 && areaValue < 1e9)) || urls.some(([, url]) => url && !validHttps(url)) ||
           !listingStatuses.includes(status) || (role === 'vendor' && !['Draft', 'Pending', 'Sold'].includes(status)) ||
           (photo && !validHttps(photo))) return fail('Check the property details'), true;
-      value = { media: row?.data.media || [], name: get('name', 160), location: get('location', 160), category: get('category'), price, area: get('area', 80),
+      const district = regions.Maharashtra[get('district')] ? get('district') : '';
+      const details = Object.fromEntries([
+        ...detailFields.map(([key, , , list]) => [key, get('d_' + key, 160)]).filter(([key, v]) => v && (!detailFields.find(f => f[0] === key)[3] || detailFields.find(f => f[0] === key)[3].includes(v))),
+        ...['highlights', 'connectivity', 'uses', 'investment'].map(key => [key, get(key)]).filter(([, v]) => v), ...urls.filter(([, v]) => v)]);
+      value = { media: row?.data.media || [], name: get('name', 160), location: get('location', 160), category: get('category'), price,
+        area: get('area', 80) || (areaValue ? areaValue.toLocaleString('en-IN') + ' ' + get('areaUnit') : ''),
+        areaValue, areaUnit: areaUnits.includes(get('areaUnit')) ? get('areaUnit') : 'sq ft', state: 'Maharashtra', district,
+        taluka: district && regions.Maharashtra[district].includes(get('taluka')) ? get('taluka') : '', village: get('village', 160), details,
         specs: get('specs', 160), description: get('description'), rera: get('rera', 120), photo, status, owner: role === 'vendor' ? user.key : get('owner', 254).toLowerCase(),
         featured: role === 'admin' && body.has('featured'), verified: role === 'admin' && body.has('verified'),
         order: role === 'admin' ? Math.max(0, Number(get('order')) || 0) : row?.data.order ?? 100 };
@@ -376,22 +485,39 @@ export function operations(records, { secure = false, fields, uploadFields }) {
             (get('photo') && !validHttps(get('photo')))) return fail('Check the review details'), true;
         review = { name: get('name', 120), rating, message: get('message'), service: get('service', 160), photo: get('photo') };
       }
-      value = { ...review, status, order: Math.max(0, Number(get('order')) || 0), featured: body.has('feature') };
+      value = { ...review, status, order: Math.max(0, Number(get('order')) || 0), featured: body.has('feature'),
+        verified: body.has('verified'), showDate: !body.has('hideDate') };
     } else if (role === 'admin' && page === 'content') {
       bucket = 'settings';
       next = 'content';
       row = await records.one(bucket, 'website');
-      value = Object.fromEntries(['headline', 'intro', 'about', 'faq', 'contact', 'whatsapp', 'hero', 'footer', 'social', 'banner'].map(item => [item, get(item)]));
+      value = Object.fromEntries(['headline', 'intro', 'about', 'faq', 'contact', 'whatsapp', 'hero', 'footer', 'social', 'banner',
+        'heroEyebrow', 'heroAlt', 'heroCaption', 'regionLabels', 'logo', 'locations', 'phone', 'address', 'instagram', 'youtube', 'facebook',
+        'videos', 'extraLinks', 'advantages', 'disclosures', 'privacy', 'terms'].map(item => [item, get(item)]));
+      value.assets = row?.data.assets || [];
+      value.freeConsult = body.has('freeConsult');
       value.categories = Object.fromEntries(categories.map(category => {
         const key = categorySlug(category);
         return [key, get('category-' + key)];
       }));
-      if ((value.social && !validHttps(value.social)) || (value.whatsapp && !/^\d{8,15}$/.test(value.whatsapp)) || (value.hero && !validHttps(value.hero))) return fail('Check the WhatsApp number and hero image'), true;
+      value.sections = Object.fromEntries(homeSections.map(([key]) => [key, { on: body.has('sec-on-' + key), order: Math.min(999, Math.max(0, Number(get('sec-order-' + key)) || 0)) }]));
+      value.stats = Object.fromEntries(statDefinitions.map(([key, , auto]) => {
+        const mode = get('stat-mode-' + key);
+        return [key, { mode: ['hidden', 'manual', ...(auto ? ['auto'] : [])].includes(mode) ? mode : 'hidden', value: get('stat-value-' + key, 20) }];
+      }));
+      value.services = Object.fromEntries(services.map(item => [item.key, { on: body.has('svc-on-' + item.key), text: get('svc-text-' + item.key, 300) }]));
+      const image = url => !url || validHttps(url) || /^\/(?:asset\/[A-Za-z0-9_-]+|images\/[a-z0-9-]+\.(?:jpg|png|webp))$/.test(url);
+      if (['social', 'instagram', 'youtube', 'facebook'].some(key => value[key] && !validHttps(value[key])) || (value.whatsapp && !/^\d{8,15}$/.test(value.whatsapp)) ||
+          !image(value.hero) || !image(value.logo) || (value.phone && !/^\+?[\d\s()-]{7,22}$/.test(value.phone)) ||
+          (value.contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.contact))) return fail('Check the contact details, social links and image addresses'), true;
     } else return fail('Page not found', 404), true;
     if (row && get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
     const result = row ? await records.update(row, value) : await records.add(bucket, value, bucket === 'settings' ? 'website' : undefined);
     if (!result) fail('This record changed. Reload and try again.', 409);
-    else redirect(res, '/' + role + '/' + next);
+    else {
+      await audit('Saved ' + bucket, bucket === 'settings' ? 'website' : row?.key || result.key || '');
+      redirect(res, '/' + role + '/' + next);
+    }
     return true;
   };
 }

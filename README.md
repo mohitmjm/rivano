@@ -40,6 +40,30 @@ labelled samples when there are no published listings.
   property enquiry, request a visit, submit a property or share a review.
   Requested visits require staff confirmation.
 
+## Manage the public website
+
+Admin → Content controls the homepage without code changes:
+
+- hero headline, introduction, photograph, region labels and logo
+- section visibility and order (statistics, search, services, featured and
+  latest listings, advantage, locations, videos, reviews, resources,
+  consultation)
+- business statistics; each one is hidden, automatic (from listings) or set to an
+  approved value. Values that are hidden or zero are not shown
+- services; only enable the ones Rivano Realty provides
+- service locations (`Name | image | description`, one per line)
+- phone, WhatsApp, email, address, social links and approved videos
+- extra official links, footer text, registration disclosures, privacy policy
+  and terms
+
+With Drive configured, Admin → Content also uploads website images to Drive.
+They are served from `/asset/<id>`. Admin → Activity lists administrator changes.
+Listings accept a structured location (district, taluka, village), a numeric
+area and unit, and category-specific details such as irrigation, BHK or land
+use. These fields drive search filters, the rate per acre or square foot, and the
+detail page. Public forms use a honeypot field and a per-instance rate limit.
+Add a platform firewall rule for a global limit.
+
 ## Deploy on Vercel
 
 Use the repository root, the Other preset and Node.js 24.x. Apply both SQL
