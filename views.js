@@ -282,10 +282,13 @@ ${searchOn ? `<div class="wrap hero-search" id="search">${searchForm(new URLSear
     },
     search: () => '',
     categories: () => {
-      const tiles = [['Villas', 'villa'], ['Flats & Apartments', 'apartment'], ['Farms & Agricultural Land', 'plot'], ['NA Plots'], ['Farmhouses'], ['Independent Houses'], ['Commercial Properties']];
+      // Sample photos (Unsplash licence) until Rivano's own photography is uploaded.
+      const tiles = [['Villas', '/images/villa.jpg'], ['Flats & Apartments', '/images/apartment.jpg'], ['Farms & Agricultural Land', '/images/plot.jpg'],
+        ['NA Plots', 'https://images.unsplash.com/photo-1669003152631-c953ac9f3ed3?auto=format&fit=crop&w=900&q=70'], ['Farmhouses', 'https://images.unsplash.com/photo-1626573173521-59d4d6defd11?auto=format&fit=crop&w=900&q=70'],
+        ['Independent Houses', 'https://images.unsplash.com/photo-1722421492323-eaf9c401befe?auto=format&fit=crop&w=900&q=70'], ['Commercial Properties', 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=70']];
       const count = category => real.filter(item => item.category === category).length;
       return `<section class="wrap section reveal">${sectionHead('Property types', 'Find your kind of place.', 'From city apartments to irrigated farmland — explore by what you are looking for.', '<a class="text-link" href="/buy">All properties ' + icon('arrow') + '</a>')}
-<div class="bento">${tiles.map(([category, image], i) => `<a class="tile${image ? ' tile--photo' : ''} tile--${i + 1}" href="/category/${categorySlug(category)}">${image ? `<img src="/images/${image}.jpg" alt="" loading="lazy">` : ''}
+<div class="bento">${tiles.map(([category, image], i) => `<a class="tile${image ? ' tile--photo' : ''} tile--${i + 1}" href="/category/${categorySlug(category)}">${image ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async">` : ''}
 <span class="tile-body"><small>${count(category) ? count(category) + (count(category) === 1 ? ' listing' : ' listings') : 'Explore'}</small><strong>${escape(category)}</strong><span class="tile-arrow">${icon('arrow')}</span></span></a>`).join('')}</div></section>`;
     },
     sellcta: () => `<section class="sell-band reveal"><div class="wrap sell-grid"><figure class="sell-media"><img src="/images/villa.jpg" alt="" loading="lazy"><figcaption>${icon('check')}Every submission reviewed before listing</figcaption></figure>

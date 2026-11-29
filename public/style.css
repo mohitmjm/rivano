@@ -638,3 +638,7 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
   .hero-search .search-main > label:nth-child(2), .hero-search .search-main > label:nth-child(4), .hero-search .search-main > label:nth-child(5), .hero-search .search-more { display: none; }
   .hero-search .search-main { grid-template-columns: 1fr 1fr; gap: .7rem; }
 }
+
+/* Keep the zooming hero photo from widening the page */
+.hero { overflow-x: clip; }
+html, body { overflow-x: clip; }
