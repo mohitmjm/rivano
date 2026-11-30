@@ -451,7 +451,6 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
 /* Responsive */
 @media (max-width: 1180px) {
   .desktop-nav { display: none; }
-  .partner { display: none; }
   .mobile-menu { display: block; position: static; }
   .mobile-menu > summary { display: grid; gap: 5px; place-content: center; width: 46px; height: 46px; list-style: none; cursor: pointer; border: 1px solid var(--line-strong); border-radius: var(--radius); }
   .mobile-menu > summary span { display: block; width: 20px; height: 1.5px; background: var(--green-deep); transition: transform .25s, opacity .25s; }
@@ -462,7 +461,6 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
   .mobile-panel > a, .mobile-panel summary { display: block; padding: .9rem 0; border-bottom: 1px solid var(--line); font: 500 1.25rem var(--serif); color: var(--green-deep); text-decoration: none; list-style: none; cursor: pointer; }
   .mobile-panel details a { display: block; padding: .55rem 0 .55rem 1rem; text-decoration: none; color: var(--muted); }
   .mobile-panel .button { margin-top: 1.25rem; }
-  .mobile-partners { display: flex; gap: 1.5rem; padding-top: 1rem; font-size: .9rem; }
   .search-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .search-extra { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -837,3 +835,29 @@ html, body { overflow-x: clip; }
 .chat-header button { display: grid; place-items: center; }
 .workspace > h1, .ops-card > h3 { font-family: var(--sans); font-weight: 650; letter-spacing: -.03em; }
 .ops-grid .ops-card p { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+
+.partner-login {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  color: var(--green);
+  font-size: .85rem;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.partner-login:hover { text-decoration: underline; }
+.partner-tabs { padding-bottom: .65rem; border-bottom: 1px solid var(--line); }
+.partner-apply { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+@media (max-width: 680px) {
+  .partner-login { font-size: .76rem; }
+  .partner-login .icon { display: none; }
+}
+@media (max-width: 370px) {
+  .header .nav { width: calc(100% - 24px); gap: .35rem; }
+  .header .nav-end { gap: .3rem; }
+  .language-menu > summary { padding-inline: .4rem; }
+  .header .brand--header { width: 60px; }
+  .language-menu > summary .caret { display: none; }
+}

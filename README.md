@@ -29,16 +29,12 @@ labelled samples when there are no published listings.
   seller drafts. Use Properties to review, feature, publish or archive listings
   and Reviews to moderate testimonials. Use Content to update homepage copy,
   contact information, WhatsApp and the About page.
-- **Broker** applies at `/broker/register` and signs in at `/broker/login` after
-  approval. The workspace shows assigned leads only, with statuses, follow-ups,
-  site visits and notes.
-- **Vendor** applies at `/vendor/register` and signs in at `/vendor/login` after
-  approval. Partners can save and submit their own properties, manage media and
-  see buyer enquiries and site visit requests for their own listings under
-  **Buyer interest**. The feed shows the request type and submission time.
-  Customer details stay with authorized Rivano staff and assigned brokers.
-  Edits return to review unless the vendor saves a draft or marks the listing
-  sold.
+- **Partners** apply at `/partner/register` and sign in at `/partner/login`.
+  Approved vendors see **My Properties** to manage listings, media, buyer
+  enquiries and visit activity. Approved brokers see **My Leads** to manage
+  assigned leads, follow-ups, visits and commissions. Partners with both roles
+  see both tabs under the same account. Customer contact details stay with
+  authorized Rivano staff and assigned brokers.
 - **Public** visitors can filter and sort listings, view category pages, send a
   property enquiry, request a visit, submit a property or share a review.
   Requested visits require staff confirmation.

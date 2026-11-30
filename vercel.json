@@ -11,8 +11,8 @@
     { "source": "/review-photo/:id", "destination": "/api/rivano?__rivano_path=/review-photo/:id" },
     { "source": "/asset/:id", "destination": "/api/rivano?__rivano_path=/asset/:id" },
     { "source": "/property/:id", "destination": "/api/rivano?__rivano_path=/property/:id" },
-    { "source": "/:role(admin|broker|vendor)", "destination": "/api/rivano?__rivano_path=/:role" },
-    { "source": "/:role(admin|broker|vendor)/:page", "destination": "/api/rivano?__rivano_path=/:role/:page" }
+    { "source": "/:role(admin|broker|vendor|partner)", "destination": "/api/rivano?__rivano_path=/:role" },
+    { "source": "/:role(admin|broker|vendor|partner)/:page", "destination": "/api/rivano?__rivano_path=/:role/:page" }
   ],
   "headers": [
     { "source": "/images/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }] },

@@ -79,7 +79,7 @@ ${meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld
 ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <header class="header"><div class="wrap nav">${brand('header', s)}
 <nav class="desktop-nav" aria-label="Main"><a href="/">Home</a>${menu('Properties', propertyItems)}${serviceItems.length ? menu('Services', serviceItems) : ''}${menu('Important Links', linkItems)}<a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact Us</a></nav>
-<div class="nav-end">${menu('Partner Login', [['Broker login', '/broker/login', 'Assigned leads & site visits'], ['Vendor login', '/vendor/login', 'Your listings & enquiries']], 'menu--right partner')}<a class="button nav-action" href="/sell">${icon('plus')}List Your Property</a>
+<div class="nav-end"><a class="partner-login" href="/partner/login">${icon('partners')}Partner Login</a><a class="button nav-action" href="/sell">${icon('plus')}List Your Property</a>
 <details class="menu menu--right language-menu" hidden>
   <summary aria-label="Change language">${icon('globe')}<span class="language-label" lang="en">Language</span><span class="caret" aria-hidden="true"></span></summary>
   <div class="menu-panel language-options" role="group" aria-label="Choose language">
@@ -93,7 +93,6 @@ ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <a href="/">Home</a><details><summary>Properties</summary>${propertyItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>
 ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>` : ''}
 <a href="/resources">Important Links</a><a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact Us</a>
-<div class="mobile-partners"><a href="/broker/login">Broker login</a><a href="/vendor/login">Vendor login</a></div>
 <a class="button" href="/sell">List Your Property</a></div></details></div></div></header>
 <main id="main">${body}</main>
 ${footer(s)}
@@ -125,7 +124,7 @@ ${locations.length ? `<h2 class="footer-sub">Locations</h2>${locations.map(item 
 <div><h2>Contact</h2>${s.phone ? `<a href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${escape(s.phone)}</a>` : ''}<a href="mailto:${escape(s.email)}">${escape(s.email)}</a>
 <a href="mailto:${escape(s.emails.sales)}"><small class="footer-label">Buying</small>${escape(s.emails.sales)}</a><a href="mailto:${escape(s.emails.listings)}"><small class="footer-label">Selling</small>${escape(s.emails.listings)}</a>
 ${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">WhatsApp</a>` : ''}${s.address ? `<p class="preserve-lines">${escape(s.address)}</p>` : ''}
-<h2 class="footer-sub">Partners</h2><a href="/broker/login">Broker login</a><a href="/vendor/login">Vendor login</a><a href="mailto:${escape(s.emails.partners)}">${escape(s.emails.partners)}</a></div>
+<h2 class="footer-sub">Partners</h2><a href="/partner/login">Partner Login</a><a href="mailto:${escape(s.emails.partners)}">${escape(s.emails.partners)}</a></div>
 </div><div class="wrap footer-legal"><p>© ${new Date().getFullYear()} Rivano Realty.${s.disclosures ? ' ' + escape(s.disclosures) : ''}</p><div><a href="mailto:${escape(s.emails.support)}?subject=${encodeURIComponent('Website issue on rivanorealty.in')}">Report a website issue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a><a href="/sitemap.xml">Sitemap</a></div></div></footer>`;
 }
 

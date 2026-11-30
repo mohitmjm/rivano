@@ -24,6 +24,10 @@ const vendorActions = {
   Suspended: [['Active', 'Restore access']],
   Rejected: [['Active', 'Approve vendor']],
 };
+const partnerTabs = [
+  { key: 'properties', role: 'vendor', label: 'My Properties', glyph: 'home' },
+  { key: 'leads', role: 'broker', label: 'My Leads', glyph: 'mail' },
+];
 const verifiedDocsLimit = 5;
 const dateTime = value => value && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value) && Number.isFinite(Date.parse(value + ':00+05:30'));
 const response = (res, status, title, body) => {
@@ -60,6 +64,16 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     return roleStatus(user, role) === 'Active';
   }
 
+  function partnerAccess(user) {
+    return partnerTabs.some(({ role }) => ['Active', 'Pending'].includes(roleStatus(user, role)));
+  }
+
+  function partnerNavigation(user, active) {
+    const tabs = partnerTabs.filter(({ role }) => canAccess(user, role));
+    return '<nav class="ops-nav partner-tabs" aria-label="Partner dashboard">' + tabs.map(({ key, label, glyph }) =>
+      `<a href="/partner/dashboard?tab=${key}"${active === key ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</a>`).join('') + '</nav>';
+  }
+
   async function userFor(req) {
     const session = auth.session(req);
     const account = session ? await records.one('account', session.email) : null;
@@ -79,7 +93,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
   }
 
   function loginPage(res, role, error = '') {
-    response(res, error ? 401 : 200, role + ' sign in', (error ? info(error) : '') +
+    response(res, error ? 401 : 200, role === 'partner' ? 'Partner Login' : role + ' sign in', (error ? info(error) : '') +
       form('/' + role + '/login', input('email', 'Email', '', 'email', 'required autocomplete="username"') +
         input('password', 'Password', '', 'password', 'required autocomplete="current-password"'), 'Sign in') +
       (role === 'admin' ? '' : `<p><a href="/${role}/register">Apply for access</a></p>`));
@@ -221,13 +235,29 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         '<a class="text-link" href="/contact">Contact Rivano ↗</a>');
   }
 
-  async function dashboard(res, role, user, csrf, page, search) {
+  async function partnerDashboard(res, user, csrf, search) {
+    const accessible = partnerTabs.filter(({ role }) => canAccess(user, role));
+    const selected = accessible.find(({ key }) => key === search.get('tab')) || accessible[0];
+    const pending = partnerTabs.filter(({ role }) => roleStatus(user, role) === 'Pending');
+    const status = pending.length ? card('Approval pending',
+      info('Rivano will review your application before opening the related tools.') +
+      '<ul>' + pending.map(({ role }) => `<li><a href="/${role}/profile">Review ${role} application</a></li>`).join('') + '</ul>') : '';
+    if (!selected) {
+      response(res, 200, 'Partner dashboard', form('/partner/logout', '', 'Sign out', csrf) + '<div class="ops-body">' + status + '</div>');
+      return;
+    }
+    await dashboard(res, selected.role, user, csrf, selected.key, search, { tab: selected.key, status });
+  }
+
+  async function dashboard(res, role, user, csrf, page, search, partner = null) {
     const admin = role === 'admin';
     const vendor = role === 'vendor';
     const links = roleStatus(user, role) === 'Pending' ? ['profile'] : partnerPages[role];
-    const nav = '<div class="ops-tools"><nav class="ops-nav" aria-label="Workspace">' + links.map(item =>
+    const partnerLink = !admin && !partner ? '<a href="/partner/dashboard">' + icon('board') + 'Partner dashboard</a>' : '';
+    const nav = (!admin ? partnerNavigation(user, partner?.tab) : '') +
+      '<div class="ops-tools"><nav class="ops-nav" aria-label="Workspace">' + partnerLink + links.map(item =>
       `<a href="/${role}/${item}"${page === item ? ' aria-current="page"' : ''}>${icon(workspaceIcons[item])}${item.replace('-', ' ')}</a>`).join('') +
-      '</nav>' + form('/' + role + '/logout', '', 'Sign out', csrf) + '</div>';
+      '</nav>' + form('/' + (admin ? 'admin' : 'partner') + '/logout', '', 'Sign out', csrf) + '</div>';
     const leadPage = ['dashboard', 'leads', 'site-visits', 'follow-ups', 'commissions'].includes(page);
     const listingPage = ['dashboard', 'properties', 'performance', 'buyer-interest'].includes(page);
     const [leadRows, itemRows, accounts, assignedListings] = await Promise.all([
@@ -290,7 +320,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const counts = new Map();
       const identity = lead => [lead.email?.trim().toLowerCase(), lead.phone?.replace(/\D/g, '').slice(-10)].filter(Boolean);
       if (admin) for (const row of leadRows) for (const key of identity(row.data)) counts.set(key, (counts.get(key) || 0) + 1);
-      body = `<form action="/${role}/${page}" class="entry">${input('q', 'Search leads', filter || '', 'search', '')}${options('status', 'Status', ['', ...leadStatuses], status)}
+      body = `<form action="${partner ? '/partner/dashboard' : '/' + role + '/' + page}" class="entry">${partner ? hidden('tab', page) : ''}${input('q', 'Search leads', filter || '', 'search', '')}${options('status', 'Status', ['', ...leadStatuses], status)}
         ${options('type', 'Lead type', ['', 'Buyer', 'Seller'], type)}<button class="button">Search</button></form>` +
         (admin ? '<p><a href="/admin/export">Export CSV</a></p>' + card('Add lead', form('/admin/lead',
           options('kind', 'Type', ['enquire', 'sell']) + input('name', 'Name') + input('email', 'Email', '', 'email') +
@@ -409,12 +439,13 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         (admin ? card('Most-viewed properties', mostViewed.map(item => info((itemRows.find(row => row.key === item.key)?.data.name || item.key) + ' · ' + item.data.count + ' views')).join('') || info('No recorded property views.')) +
           card('Lead conversion rate', info((leadRows.length ? (100 * leadRows.filter(row => row.data.status === 'Converted').length / leadRows.length).toFixed(1) : '0') + '%')) : '');
     }
-    response(res, 200, role + ' ' + page.replace('-', ' '), nav + '<div class="ops-body">' + body + '</div>');
+    response(res, 200, partner ? 'Partner dashboard' : role + ' ' + page.replace('-', ' '),
+      nav + '<div class="ops-body">' + (partner?.status || '') + body + '</div>');
   }
 
   return async function handleOperations(req, res, pathname, search) {
     const [, role, page = 'dashboard', trailing] = pathname.split('/');
-    if (!roles.includes(role)) return false;
+    if (!roles.includes(role) && role !== 'partner') return false;
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     if (trailing !== undefined) return response(res, 404, 'Page not found', ''), true;
     if (!records || !secret || secret.length < 32) return response(res, 503, 'Portal setup required', info('Contact the site administrator.')), true;
@@ -425,6 +456,29 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       return response(res, 403, 'Request blocked', ''), true;
     }
     const [session, user] = await userFor(req);
+    if (role === 'partner' && page !== 'login') {
+      if (page === 'register' && !isPost) {
+        response(res, 200, 'Apply for partner access',
+          info('Choose how you plan to work with Rivano. If you already have an account, ask Rivano to add the other role.') +
+          '<div class="ops-grid partner-apply">' +
+          card('List your properties', info('For owners and vendors who want to submit and manage listings.') +
+            '<a class="button" href="/vendor/register">Apply as a vendor</a>') +
+          card('Work with buyers', info('For brokers who work with enquiries and site visits.') +
+            '<a class="button" href="/broker/register">Apply as a broker</a>') + '</div>');
+        return true;
+      }
+      if (page === 'logout' && isPost) {
+        const form = await fields(req);
+        if (!session || form?.get('csrf') !== session.csrf) return response(res, 403, 'Session check failed', ''), true;
+        return redirect(res, '/partner/login', { 'Set-Cookie': auth.cookie() }), true;
+      }
+      if (page !== 'dashboard' || isPost) return response(res, 404, 'Page not found', ''), true;
+      if (!user) return redirect(res, '/partner/login'), true;
+      if (!partnerAccess(user)) return response(res, 403, 'Partner access unavailable',
+        '<a href="/partner/login">Return to Partner Login</a>'), true;
+      await partnerDashboard(res, user, session.csrf, search);
+      return true;
+    }
     const audit = (action, target = '') => role === 'admin' && user
       ? records.add('audit', { actor: user.key, action, target: String(target).slice(0, 254), at: new Date().toISOString() }).catch(() => null) : null;
     const ownPending = role !== 'admin' && roleStatus(user, role) === 'Pending';
@@ -432,7 +486,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     const publicAccess = page === 'login' || (page === 'register' && role !== 'admin');
     if (!publicAccess && !pendingAccess && !canAccess(user, role)) {
       if (user) response(res, 403, 'Access denied', '');
-      else redirect(res, '/' + role + '/login');
+      else redirect(res, role === 'admin' ? '/admin/login' : '/partner/login');
       return true;
     }
     const body = isPost ? await (['media', 'verification'].includes(page) || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
@@ -452,7 +506,11 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         (!profile.experience || (/^\d{1,2}$/.test(profile.experience) && Number(profile.experience) <= 80));
     }
     if (page === 'login') {
-      if (!isPost) return loginPage(res, role), true;
+      if (!isPost) {
+        if (role === 'broker' || role === 'vendor') return redirect(res, '/partner/login'), true;
+        if (role === 'partner' && partnerAccess(user)) return redirect(res, '/partner/dashboard'), true;
+        return loginPage(res, role), true;
+      }
       const email = get('email', 254).toLowerCase();
       const password = body.get('password') || '';
       let account = email ? await records.one('account', email) : null;
@@ -462,7 +520,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         account = await records.one('account', email);
       }
       const pending = role !== 'admin' && roleStatus(account, role) === 'Pending';
-      if (password.length <= 256 && await checkPassword(password, account?.data.password) && (canAccess(account, role) || pending)) {
+      if (password.length <= 256 && await checkPassword(password, account?.data.password) &&
+          (role === 'partner' ? partnerAccess(account) : canAccess(account, role) || pending)) {
         redirect(res, '/' + role + (pending ? '/profile' : '/dashboard'), { 'Set-Cookie': auth.cookie(email, account.data.credentialVersion) });
       } else loginPage(res, role, 'Sign-in failed. Check your credentials or account status.');
       return true;
@@ -480,7 +539,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       await records.add('account', { ...details, consentAt: new Date().toISOString(), password: await hashPassword(password), roles: [role], status: 'Pending' }, email);
       await notifyStaff({ subject: 'New ' + role + ' application — ' + details.name, path: '/admin/accounts', replyTo: email,
         rows: [['Name', details.name], ['Email', email], ['Phone', details.phone], ['Business', details.company], ['Location', details.location]] });
-      response(res, 202, 'Application received', info('Sign in to check approval status or upload verification documents.'));
+      response(res, 202, 'Application received', info('Sign in to check approval status or upload verification documents.') +
+        '<p><a href="/partner/login">Partner Login</a></p>');
       return true;
     }
 
@@ -586,7 +646,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       return true;
     }
     if (get('csrf') !== session.csrf) return fail('Session check failed', 403), true;
-    if (page === 'logout') return redirect(res, '/' + role + '/login', { 'Set-Cookie': auth.cookie() }), true;
+    if (page === 'logout') return redirect(res, role === 'admin' ? '/admin/login' : '/partner/login', { 'Set-Cookie': auth.cookie() }), true;
 
     if (page === 'password' && role !== 'admin') {
       const current = body.get('currentPassword') || '';
