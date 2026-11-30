@@ -10,6 +10,8 @@ const assets = new Map([
   ['/chat.js', ['chat.js', 'text/javascript; charset=utf-8']],
   ['/language.js', ['language.js', 'text/javascript; charset=utf-8']],
   ['/site.js', ['site.js', 'text/javascript; charset=utf-8']],
+  ...['inter-latin-wght-normal', 'source-serif-4-latin-wght-normal', 'source-serif-4-latin-wght-italic',
+    'noto-sans-devanagari-devanagari-wght-normal'].map(name => ['/fonts/' + name + '.woff2', ['fonts/' + name + '.woff2', 'font/woff2']]),
   ['/images/rivano-logo.webp', ['images/rivano-logo.webp', 'image/webp']],
   ['/images/rivano-icon.png', ['images/rivano-icon.png', 'image/png']],
   ...['hero', 'villa', 'apartment', 'plot'].map(name => ['/images/' + name + '.jpg', ['images/' + name + '.jpg', 'image/jpeg']]),

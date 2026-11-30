@@ -2,16 +2,27 @@ import { authFor, checkPassword, hashPassword } from './auth.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
 import { areaUnits, categories, categoryKind, categorySlug } from './listings.js';
 import { detailFields, emailDefinitions, homeSections, regions, services, statDefinitions } from './site-data.js';
-import { escape, layout } from './views.js';
+import { escape, icon, layout } from './views.js';
 import { notifyStaff } from './notify.js';
 
 const roles = ['admin', 'broker', 'vendor'];
 const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Negotiation', 'Converted', 'Lost', 'Closed'];
 const listingStatuses = ['Draft', 'Pending', 'Published', 'Corrections requested', 'Rejected', 'Sold', 'Archived'];
 const partnerPages = {
-  admin: ['dashboard', 'leads', 'properties', 'accounts', 'reviews', 'content', 'activity'],
+  admin: ['dashboard', 'leads', 'properties', 'vendors', 'accounts', 'reviews', 'content', 'activity'],
   broker: ['dashboard', 'leads', 'lead-pool', 'properties', 'site-visits', 'follow-ups', 'commissions', 'profile'],
-  vendor: ['dashboard', 'properties', 'performance', 'profile'],
+  vendor: ['dashboard', 'properties', 'buyer-interest', 'performance', 'profile'],
+};
+const workspaceIcons = {
+  dashboard: 'board', properties: 'home', 'buyer-interest': 'chat', performance: 'chart', profile: 'partners',
+  vendors: 'partners', accounts: 'shield', leads: 'mail', 'lead-pool': 'search', 'site-visits': 'calendar',
+  'follow-ups': 'clock', commissions: 'rupee', reviews: 'smile', content: 'doc', activity: 'chart',
+};
+const vendorActions = {
+  Pending: [['Active', 'Approve vendor'], ['Rejected', 'Reject application']],
+  Active: [['Suspended', 'Suspend access']],
+  Suspended: [['Active', 'Restore access']],
+  Rejected: [['Active', 'Approve vendor']],
 };
 const verifiedDocsLimit = 5;
 const dateTime = value => value && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value) && Number.isFinite(Date.parse(value + ':00+05:30'));
@@ -40,8 +51,13 @@ export function operations(records, { secure = false, fields, uploadFields }) {
   const auth = authFor(secret, secure);
   const adminEmail = process.env.RIVANO_ADMIN_EMAIL?.trim().toLowerCase();
 
+  function roleStatus(account, role) {
+    if (!account?.data.roles.includes(role)) return null;
+    return role === 'vendor' ? account.data.vendorStatus ?? account.data.status : account.data.status;
+  }
+
   function canAccess(user, role) {
-    return user?.data.status === 'Active' && user.data.roles.includes(role);
+    return roleStatus(user, role) === 'Active';
   }
 
   async function userFor(req) {
@@ -175,28 +191,64 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         'Save lead', csrf));
   }
 
+  async function buyerInterest(items, selectedId) {
+    if (!items.length && selectedId) return null;
+    if (!items.length) return card('No listings yet', info('Add a property to start tracking buyer interest.') +
+      '<a class="button" href="/vendor/properties">Add a property</a>');
+    const item = selectedId ? items.find(row => row.key === selectedId) : items[0];
+    if (!item) return null;
+
+    const activity = await records.listingInterest(item.key);
+    const dateFormat = new Intl.DateTimeFormat('en-IN', {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata',
+    });
+    const dates = activity.recent.map(entry => {
+      // Legacy local imports use SQLite timestamps without a timezone.
+      const date = new Date(entry.date.includes('T') ? entry.date : entry.date.replace(' ', 'T') + 'Z');
+      return '<li><strong>' + (entry.kind === 'visit' ? 'Site visit requested' : 'Buyer enquiry received') +
+        '</strong><time datetime="' + date.toISOString() + '">' + escape(dateFormat.format(date)) + ' IST</time></li>';
+    });
+    const picker = `<form class="entry" method="get" action="/vendor/buyer-interest">
+      <label>Property<select name="property">${items.map(row => `<option value="${escape(row.key)}"${row.key === item.key ? ' selected' : ''}>${escape(row.data.name)} · ${escape(row.data.location)}</option>`).join('')}</select></label>
+      <button class="button">View activity</button>
+    </form>`;
+    return picker + '<div class="ops-grid">' +
+      card('Buyer enquiries', info(String(activity.enquiries))) +
+      card('Site visit requests', info(String(activity.visits))) + '</div>' +
+      card('Recent activity', (dates.length ? '<ul class="interest-events">' + dates.join('') + '</ul>' :
+        info('No buyer enquiries or site visit requests have been recorded for this property yet.')) +
+        info('For help responding to buyer interest, contact the Rivano team.') +
+        '<a class="text-link" href="/contact">Contact Rivano ↗</a>');
+  }
+
   async function dashboard(res, role, user, csrf, page, search) {
     const admin = role === 'admin';
     const vendor = role === 'vendor';
-    const links = user.data.status === 'Pending' ? ['profile'] : partnerPages[role];
+    const links = roleStatus(user, role) === 'Pending' ? ['profile'] : partnerPages[role];
     const nav = '<div class="ops-tools"><nav class="ops-nav" aria-label="Workspace">' + links.map(item =>
-      `<a href="/${role}/${item}"${page === item ? ' aria-current="page"' : ''}>${item.replace('-', ' ')}</a>`).join('') +
+      `<a href="/${role}/${item}"${page === item ? ' aria-current="page"' : ''}>${icon(workspaceIcons[item])}${item.replace('-', ' ')}</a>`).join('') +
       '</nav>' + form('/' + role + '/logout', '', 'Sign out', csrf) + '</div>';
     const leadPage = ['dashboard', 'leads', 'site-visits', 'follow-ups', 'commissions'].includes(page);
-    const listingPage = ['dashboard', 'properties', 'performance'].includes(page);
+    const listingPage = ['dashboard', 'properties', 'performance', 'buyer-interest'].includes(page);
     const [leadRows, itemRows, accounts, assignedListings] = await Promise.all([
       !vendor && leadPage ? records.all('lead', admin ? undefined : { field: 'assigned', value: user.key }) : [],
       listingPage ? records.all('listing', admin ? undefined : vendor ? { field: 'owner', value: user.key } : { field: 'status', value: 'Published' }) : [],
-      admin && ['dashboard', 'leads', 'accounts'].includes(page) ? records.all('account') : [],
+      admin && ['dashboard', 'leads', 'accounts', 'vendors'].includes(page) ? records.all('account') : [],
       role === 'broker' && page === 'properties' ? records.all('listing', { field: 'broker', value: user.key }) : [],
     ]);
     const brokers = accounts.filter(row => canAccess(row, 'broker')).map(row => row.key);
     let body;
-    if (page === 'properties' || page === 'performance') {
+    if (page === 'buyer-interest') {
+      body = await buyerInterest(itemRows, search.get('property'));
+      if (body === null) {
+        response(res, 404, 'Property not found', nav + '<p><a href="/vendor/buyer-interest">See your listings</a></p>');
+        return;
+      }
+    } else if (page === 'properties' || page === 'performance') {
       const metrics = admin || vendor ? await Promise.all(itemRows.map(async row => {
         const [views, enquiries] = await Promise.all([records.one('views', row.key),
           records.count('lead', { field: 'property_id', value: row.key })]);
-        return info(enquiries + ' enquiries · ' + (views?.data.count || 0) + ' views');
+        return info(enquiries + (vendor ? ' buyer requests · ' : ' enquiries · ') + (views?.data.count || 0) + ' views');
       })) : [];
       const properties = itemRows.concat(assignedListings.filter(row => row.data.status !== 'Published'));
       const rows = properties.map((row, index) => {
@@ -207,7 +259,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
         return card(item.name, `<span class="ops-status">${escape(item.status)}</span>` + info(item.location) +
           (metrics[index] || '') + (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
-          assignment + published + editor);
+          assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') + editor);
       });
       body = (page === 'properties' && (admin || vendor) ? '<details class="ops-card ops-details" open><summary>Add a property</summary>' +
         listingForm(role, csrf) + '</details>' : '') + (rows.join('') || info('No properties yet.'));
@@ -244,9 +296,29 @@ export function operations(records, { secure = false, fields, uploadFields }) {
           options('kind', 'Type', ['enquire', 'sell']) + input('name', 'Name') + input('email', 'Email', '', 'email') +
           input('phone', 'Phone', '', 'tel') + text('message', 'Requirements'), 'Add lead', csrf)) : '') +
         (rows.length ? rows.map(row => leadCard(row, role, csrf, brokers, admin && identity(row.data).some(key => counts.get(key) > 1))).join('') : info('No matching leads.'));
+    } else if (page === 'vendors' && admin) {
+      const vendors = accounts.filter(row => roleStatus(row, 'vendor') && !row.data.roles.includes('admin'));
+      const requested = search.get('status') || '';
+      const filter = Object.hasOwn(vendorActions, requested) ? requested : '';
+      const visible = vendors.filter(row => !filter || roleStatus(row, 'vendor') === filter)
+        .sort((a, b) => Number(roleStatus(b, 'vendor') === 'Pending') - Number(roleStatus(a, 'vendor') === 'Pending'));
+      const pending = vendors.filter(row => roleStatus(row, 'vendor') === 'Pending').length;
+      body = `<p>${pending} pending ${pending === 1 ? 'application' : 'applications'}</p>
+        <form class="entry" method="get" action="/admin/vendors">${options('status', 'Vendor status', ['', ...Object.keys(vendorActions)], filter)}
+        <button class="button">Filter vendors</button></form>` +
+        (visible.length ? visible.map(row => {
+          const status = roleStatus(row, 'vendor');
+          const actions = (vendorActions[status] || []).map(([value, label]) => form('/admin/vendor-access',
+            hidden('email', row.key) + versionField(row) + hidden('status', value), label, csrf)).join('');
+          return card(row.data.company || row.data.name, `<span class="ops-status">${escape(status)}</span>` +
+            info(row.data.name + ' · ' + row.key) +
+            info([row.data.phone, row.data.location, row.data.registration, row.data.specialisations, row.data.profile].filter(Boolean).join(' · ')) +
+            verificationForm('admin', csrf, row) + '<div class="vendor-review-actions">' + actions + '</div>');
+        }).join('') : info('No vendors match this filter.'));
     } else if (page === 'accounts' && admin) {
       body = accounts.filter(row => row.key !== adminEmail).map(row => card(row.data.name, info(row.key) +
         info([row.data.phone, row.data.company, row.data.location, row.data.profile].filter(Boolean).join(' · ')) +
+        (roleStatus(row, 'vendor') ? info('Vendor access: ' + roleStatus(row, 'vendor')) : '') +
         verificationForm('admin', csrf, row) + form('/admin/account', hidden('email', row.key) + versionField(row) + options('status', 'Account status', ['Pending', 'Active', 'Suspended', 'Rejected'], row.data.status) +
           ['broker', 'vendor'].map(item => `<label><span><input type="checkbox" name="${item}"${row.data.roles.includes(item) ? ' checked' : ''}> ${item}</span></label>`).join(''),
         'Save account', csrf))).join('') || info('No partner applications.');
@@ -312,7 +384,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         entries.map(row => `<tr><td>${escape(row.data.at.replace('T', ' ').slice(0, 16))}</td><td>${escape(row.data.actor)}</td><td>${escape(row.data.action)}</td><td>${escape(row.data.target || '')}</td></tr>`).join('') +
         '</tbody></table>' : info('No administrator activity recorded yet.');
     } else if (page === 'profile') {
-      body = card('Account', info(user.key) + info(user.data.status) +
+      body = card('Account', info(user.key) + info(roleStatus(user, role)) +
         form('/' + role + '/profile', versionField(user) + profileFields(role, user.data), 'Save profile', csrf)) +
         card('Verification documents', verificationForm(role, csrf, user) || info('Document upload is currently unavailable.')) +
         card('Change password', form('/' + role + '/password', versionField(user) +
@@ -322,7 +394,10 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     } else {
       const viewCounts = admin ? await records.all('views') : [];
       const mostViewed = viewCounts.toSorted((a, b) => b.data.count - a.data.count).slice(0, 5);
-      body = '<div class="ops-grid">' + [
+      body = (admin ? card('Vendor approvals', info('Review vendor applications and manage portal access.') +
+        '<a class="button" href="/admin/vendors">Manage vendors</a>') : '') +
+        (vendor ? card('Buyer interest', info('See enquiries and visit requests for the properties you’ve submitted.') +
+        '<a class="button" href="/vendor/buyer-interest">View buyer interest</a>') : '') + '<div class="ops-grid">' + [
         ['Properties', itemRows.length], ['Published properties', itemRows.filter(row => row.data.status === 'Published').length],
         ['Pending listings', itemRows.filter(row => row.data.status === 'Pending').length],
         ...(!vendor ? [['Assigned leads', leadRows.filter(row => row.data.assigned).length], ['Buyer leads', leadRows.filter(row => row.data.kind !== 'sell').length], ['Seller leads', leadRows.filter(row => row.data.kind === 'sell').length],
@@ -352,7 +427,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     const [session, user] = await userFor(req);
     const audit = (action, target = '') => role === 'admin' && user
       ? records.add('audit', { actor: user.key, action, target: String(target).slice(0, 254), at: new Date().toISOString() }).catch(() => null) : null;
-    const ownPending = role !== 'admin' && user?.data.status === 'Pending' && user.data.roles.includes(role);
+    const ownPending = role !== 'admin' && roleStatus(user, role) === 'Pending';
     const pendingAccess = ownPending && ['profile', 'password', 'verification', 'logout'].includes(page);
     const publicAccess = page === 'login' || (page === 'register' && role !== 'admin');
     if (!publicAccess && !pendingAccess && !canAccess(user, role)) {
@@ -386,7 +461,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         await records.add('account', { name: 'Administrator', roles: ['admin'], status: 'Active', password: await hashPassword(password) }, email);
         account = await records.one('account', email);
       }
-      const pending = role !== 'admin' && account?.data.status === 'Pending' && account.data.roles.includes(role);
+      const pending = role !== 'admin' && roleStatus(account, role) === 'Pending';
       if (password.length <= 256 && await checkPassword(password, account?.data.password) && (canAccess(account, role) || pending)) {
         redirect(res, '/' + role + (pending ? '/profile' : '/dashboard'), { 'Set-Cookie': auth.cookie(email, account.data.credentialVersion) });
       } else loginPage(res, role, 'Sign-in failed. Check your credentials or account status.');
@@ -647,6 +722,21 @@ export function operations(records, { secure = false, fields, uploadFields }) {
           poolOpen: pool && !assigned && ['New', 'Assigned'].includes(status) ? 'yes' : 'no',
           activity: [...(row.data.activity || []), { actor: user.key, at: new Date().toISOString(), status, assigned, note: get('note') }] };
       }
+    } else if (role === 'admin' && page === 'vendor-access') {
+      const email = get('email', 254).toLowerCase();
+      row = email && await records.one('account', email);
+      if (!roleStatus(row, 'vendor') || row.data.roles.includes('admin')) return fail('Vendor not found', 404), true;
+      if (get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
+      const status = get('status');
+      if (!(vendorActions[roleStatus(row, 'vendor')] || []).some(([target]) => target === status)) {
+        return fail('That vendor access change is unavailable'), true;
+      }
+      const statusField = row.data.roles.includes('broker') ? 'vendorStatus' : 'status';
+      value = { ...row.data, [statusField]: status };
+      if (statusField === 'status') delete value.vendorStatus;
+      if (!await records.update(row, value)) return fail('This record changed. Reload and try again.', 409), true;
+      await audit('Changed vendor access to ' + status, row.key);
+      return redirect(res, '/admin/vendors'), true;
     } else if (role === 'admin' && page === 'account') {
       bucket = 'account';
       next = 'accounts';
@@ -656,6 +746,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const permissions = ['broker', 'vendor'].filter(item => body.has(item));
       if (!row || row.data.roles.includes('admin') || !['Pending', 'Active', 'Suspended', 'Rejected'].includes(status) || !permissions.length) return fail('Check the account details'), true;
       value = { ...row.data, status, roles: permissions };
+      if (!permissions.includes('vendor') || status !== row.data.status) delete value.vendorStatus;
     } else if (role === 'admin' && page === 'review') {
       bucket = 'review';
       next = 'reviews';

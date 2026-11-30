@@ -32,6 +32,9 @@ export function localRecords(createRecords) {
   const one = database.prepare('SELECT * FROM rivano_records WHERE bucket = ? AND key = ?');
   const scoped = database.prepare('SELECT * FROM rivano_records WHERE bucket = ? AND json_extract(data, ?) = ? ORDER BY created_at DESC, key');
   const count = database.prepare('SELECT count(*) AS total FROM rivano_records WHERE bucket = ? AND json_extract(data, ?) = ?');
+  const interestFilter = "FROM rivano_records WHERE bucket = 'lead' AND json_extract(data, '$.property_id') = ? AND json_extract(data, '$.kind') = ?";
+  const interestDates = database.prepare('SELECT created_at ' + interestFilter + ' ORDER BY created_at DESC, key LIMIT 12');
+  const interestCount = database.prepare('SELECT count(*) AS total ' + interestFilter);
   const insert = database.prepare('INSERT OR IGNORE INTO rivano_records VALUES (?, ?, ?, ?, ?)');
   const replace = database.prepare('UPDATE rivano_records SET data = ?, version = version + 1 WHERE bucket = ? AND key = ? AND version = ?');
   return createRecords({
@@ -43,6 +46,12 @@ export function localRecords(createRecords) {
     },
     count(bucket, scope) {
       return count.get(bucket, '$.' + scope.field, scope.value).total;
+    },
+    interest(propertyId, kind) {
+      return {
+        dates: interestDates.all(propertyId, kind).map(row => row.created_at),
+        total: interestCount.get(propertyId, kind).total,
+      };
     },
     insert(row) {
       return insert.run(row.bucket, row.key, JSON.stringify(row.data), row.version, row.created_at).changes === 1;

@@ -7,6 +7,15 @@ export function createRecords(adapter) {
     },
     all: (bucket, scope) => adapter.read(bucket, undefined, scope),
     count: (bucket, scope) => adapter.count(bucket, scope),
+    async listingInterest(propertyId) {
+      const [enquiries, visits] = await Promise.all(
+        ['enquire', 'visit'].map(kind => adapter.interest(propertyId, kind)),
+      );
+      const recent = [enquiries, visits].flatMap(({ dates }, index) =>
+        dates.map(date => ({ date, kind: index === 0 ? 'enquire' : 'visit' })))
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 12);
+      return { enquiries: enquiries.total, visits: visits.total, recent };
+    },
     async add(bucket, data, key = randomUUID()) {
       const row = { bucket, key, data, version: 0, created_at: new Date().toISOString() };
       return await adapter.insert(row) ? row : null;
@@ -45,6 +54,13 @@ export function hostedRecords(client) {
         .eq('bucket', bucket).eq('data->>' + scope.field, scope.value);
       if (error) throw new Error('Supabase storage count failed (HTTP ' + status + ')');
       return count;
+    },
+    async interest(propertyId, kind) {
+      const { data, count, error, status } = await table().select('created_at', { count: 'exact' })
+        .eq('bucket', 'lead').eq('data->>property_id', propertyId).eq('data->>kind', kind)
+        .order('created_at', { ascending: false }).order('key').limit(12);
+      if (error) throw new Error('Supabase listing interest request failed (HTTP ' + status + ')');
+      return { dates: data.map(row => row.created_at), total: count };
     },
     async insert(row) {
       const rows = await result(table().upsert(row, {

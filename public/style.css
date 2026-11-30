@@ -1,4 +1,34 @@
 /* Rivano Realty — brand: Forest #183D32 · Ivory #F8F6F0 · Champagne #C5A46D · Charcoal #202421 */
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url('/fonts/source-serif-4-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url('/fonts/source-serif-4-latin-wght-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  src: url('/fonts/noto-sans-devanagari-devanagari-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+
 :root {
   --green: #183d32;
   --green-deep: #10291f;
@@ -12,8 +42,8 @@
   --muted: #5f675f;
   --line: #e3ddd0;
   --line-strong: #cfc6b4;
-  --serif: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --serif: "Source Serif 4", "Noto Sans Devanagari", Georgia, serif;
+  --sans: Inter, "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
   --radius: 6px;
   --shadow: 0 1px 2px #2024210a, 0 12px 32px -12px #2024211f;
   --ease: cubic-bezier(.2, .7, .2, 1);
@@ -31,7 +61,7 @@ body { margin: 0; }
 a { color: inherit; }
 img { display: block; max-width: 100%; height: auto; }
 :focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 3px; }
-h1, h2, h3, .h3 { font-family: var(--serif); font-weight: 500; line-height: 1.08; margin: 0; color: var(--green-deep); letter-spacing: -.01em; }
+h1, h2, h3, .h3 { font-family: var(--serif); font-weight: 550; line-height: 1.1; margin: 0; color: var(--green-deep); letter-spacing: -.01em; }
 h1 { font-size: clamp(2.5rem, 5.2vw, 4.6rem); }
 h2 { font-size: clamp(2rem, 3.6vw, 3rem); }
 h3, .h3 { font-size: 1.5rem; }
@@ -153,8 +183,6 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
 .search-main { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr 1.2fr; gap: .9rem; }
 .search-main label:first-child { grid-column: auto; }
 .search-more > summary { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; color: var(--green); font-size: .88rem; font-weight: 600; list-style: none; }
-.search-more > summary::before { content: "+"; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line-strong); border-radius: 50%; font-weight: 400; }
-.search-more[open] > summary::before { content: "−"; }
 .search-extra { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .9rem; margin-top: 1rem; }
 .filter-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; padding-top: 1rem; border-top: 1px dashed var(--line-strong); }
 .search-submit { justify-self: end; min-width: 200px; }
@@ -465,7 +493,7 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
   .nav-action { display: none; }
   .mobile-panel { padding-inline: 16px; }
   .phone-nav { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-template-columns: repeat(4, 1fr); padding: .35rem max(10px, env(safe-area-inset-right)) calc(.35rem + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: var(--paper); border-top: 1px solid var(--line); }
-  .phone-nav a { display: grid; place-items: center; min-height: 48px; color: var(--green); font-size: .85rem; font-weight: 600; text-decoration: none; border-radius: var(--radius); }
+  .phone-nav a { display: grid; place-content: center; justify-items: center; gap: .15rem; min-height: 48px; color: var(--green); font-size: .75rem; line-height: 1.15; font-weight: 600; text-decoration: none; border-radius: var(--radius); }
   .phone-nav a:hover { background: var(--sand); }
   .hero { padding-top: 1.25rem; }
   .hero-media::before { display: none; }
@@ -507,7 +535,7 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
 .ops-tools { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .ops-tools > .entry { flex: 0 0 auto; padding: 0; background: transparent; border: 0; }
 .ops-nav { justify-content: flex-start; gap: .45rem; }
-.ops-nav a { display: inline-flex; align-items: center; min-height: 42px; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.ops-nav a { display: inline-flex; align-items: center; gap: .4rem; min-height: 42px; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
 .ops-nav a[aria-current="page"] { background: var(--green); border-color: var(--green); color: white; }
 .ops-status { display: inline-block; margin-top: .65rem; padding: .2rem .55rem; border-radius: 6px; background: #eceee5; color: var(--green); font-size: .85rem; }
 .ops-details { margin-top: .8rem; }
@@ -788,3 +816,24 @@ html, body { overflow-x: clip; }
     .chat-launch:hover .icon { rotate: -8deg; }
   }
 }
+
+.interest-events { display: grid; gap: .65rem; padding: 0; list-style: none; }
+.interest-events li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; padding-block: .7rem; border-bottom: 1px solid var(--line); }
+.interest-events time { color: var(--muted); }
+.vendor-review-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .75rem; }
+.vendor-review-actions .entry { padding: 0; border: 0; background: transparent; }
+
+:root:lang(mr), :root:lang(hi):not(:lang(hi-Latn)) {
+  --serif: "Noto Sans Devanagari", "Source Serif 4", Georgia, serif;
+}
+:is(:root:lang(mr), :root:lang(hi):not(:lang(hi-Latn))) :is(h1, h2, h3, .h3) {
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+:is(:root:lang(mr), :root:lang(hi):not(:lang(hi-Latn))) :is(.eyebrow, .region-title, .footer-grid h2) {
+  letter-spacing: normal;
+}
+.phone-nav .icon, .round .icon, .chat-header button .icon { width: 20px; height: 20px; }
+.chat-header button { display: grid; place-items: center; }
+.workspace > h1, .ops-card > h3 { font-family: var(--sans); font-weight: 650; letter-spacing: -.03em; }
+.ops-grid .ops-card p { font-family: var(--sans); font-variant-numeric: tabular-nums; }

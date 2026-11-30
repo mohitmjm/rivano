@@ -72,14 +72,14 @@ export function layout(title, body, settings = {}, meta = {}) {
 <title>${escape(title)} | Rivano Realty</title><meta name="description" content="${escape(description)}">
 ${origin && meta.path ? `<link rel="canonical" href="${escape(origin + meta.path)}">` : ''}
 <meta property="og:site_name" content="Rivano Realty"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${meta.type || 'website'}">${image.startsWith('http') ? `<meta property="og:image" content="${escape(image)}"><meta name="twitter:card" content="summary_large_image">` : ''}
-<meta name="theme-color" content="#183D32"><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
+<meta name="theme-color" content="#183D32"><link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
 ${meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <script src="/site.js?v=${assetVersion}" defer></script><script src="/language.js?v=${assetVersion}" defer></script>${meta.chat === false ? '' : `<script src="/chat.js?v=${assetVersion}" defer></script>`}</head>
 <body class="${meta.bodyClass || ''}"><a class="skip" href="#main">Skip to content</a>
 ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <header class="header"><div class="wrap nav">${brand('header', s)}
 <nav class="desktop-nav" aria-label="Main"><a href="/">Home</a>${menu('Properties', propertyItems)}${serviceItems.length ? menu('Services', serviceItems) : ''}${menu('Important Links', linkItems)}<a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact Us</a></nav>
-<div class="nav-end">${menu('Partner Login', [['Broker login', '/broker/login', 'Assigned leads & site visits'], ['Vendor login', '/vendor/login', 'Your listings & enquiries']], 'menu--right partner')}<a class="button nav-action" href="/sell">List Your Property</a>
+<div class="nav-end">${menu('Partner Login', [['Broker login', '/broker/login', 'Assigned leads & site visits'], ['Vendor login', '/vendor/login', 'Your listings & enquiries']], 'menu--right partner')}<a class="button nav-action" href="/sell">${icon('plus')}List Your Property</a>
 <details class="menu menu--right language-menu" hidden>
   <summary aria-label="Change language">${icon('globe')}<span class="language-label" lang="en">Language</span><span class="caret" aria-hidden="true"></span></summary>
   <div class="menu-panel language-options" role="group" aria-label="Choose language">
@@ -97,7 +97,7 @@ ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(
 <a class="button" href="/sell">List Your Property</a></div></details></div></div></header>
 <main id="main">${body}</main>
 ${footer(s)}
-${meta.bodyClass?.includes('has-actionbar') ? '' : `<nav class="phone-nav" aria-label="Quick links"><a href="/">Home</a><a href="/buy">Buy</a><a href="/sell">Sell</a><a href="${call}">${s.phone ? 'Call' : 'Contact'}</a></nav>`}
+${meta.bodyClass?.includes('has-actionbar') ? '' : `<nav class="phone-nav" aria-label="Quick links"><a href="/">${icon('home')}<span>Home</span></a><a href="/buy">${icon('search')}<span>Buy</span></a><a href="/sell">${icon('key')}<span>Sell</span></a><a href="${call}">${icon(s.phone ? 'phone' : 'mail')}<span>${s.phone ? 'Call' : 'Contact'}</span></a></nav>`}
 ${meta.chat === false ? '' : chatWidget()}
 </body></html>`;
 }
@@ -106,7 +106,7 @@ function chatWidget() {
   return `<aside class="property-chat" data-chat aria-label="Property assistant" hidden>
 <button type="button" class="chat-launch" aria-controls="property-chat-panel" aria-haspopup="dialog">${icon('chat')}<span data-chat-label></span></button>
 <dialog class="chat-panel" id="property-chat-panel" aria-labelledby="property-chat-title">
-  <header class="chat-header"><h2 id="property-chat-title"></h2><button type="button" data-chat-close>×</button></header>
+  <header class="chat-header"><h2 id="property-chat-title"></h2><button type="button" data-chat-close>${icon('close')}</button></header>
   <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
   <div class="chat-topics"></div>
   <form class="chat-form"><input name="question" maxlength="300" autocomplete="off" required><button type="submit" class="button"></button></form>
@@ -131,7 +131,17 @@ ${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_bl
 
 /* ---------- Shared pieces ---------- */
 
-const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">${({
+export const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">${({
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/>',
+  sliders: '<path d="M4 7h6m4 0h6M4 17h10m4 0h2M10 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm4 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  previous: '<path d="m15 6-6 6 6 6"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  board: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16m-9 0v10"/>',
+  chart: '<path d="M4 4v16h16M8 16v-4m4 4V8m4 8v-6"/>',
+  calendar: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
   home: '<path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-4 4 3 3"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', bank: '<path d="M3 9 12 4l9 5M5 10v8m4.7-8v8m4.6-8v8M19 10v8M3 20h18"/>',
@@ -229,7 +239,7 @@ export function searchForm(q = new URLSearchParams(), villages = [], compact = f
 ${locationSelects(q)}
 <label>Village or locality<input name="village" list="village-list" placeholder="Any" value="${escape(q.get('village') || q.get('location') || '')}"><datalist id="village-list">${villages.map(v => `<option value="${escape(v)}">`).join('')}</datalist></label>
 </div>
-<details class="search-more"${['min', 'max', 'amin', 'amax', 'sort', 'irrigation', 'roadAccess', 'electricity', 'bhk', 'furnishing', 'parking', 'carpet', 'landUse', 'dimensions'].some(key => q.get(key)) || (!compact && categoryKind[category]) ? ' open' : ''}><summary>Budget, area &amp; more filters</summary><div class="search-extra">
+<details class="search-more"${['min', 'max', 'amin', 'amax', 'sort', 'irrigation', 'roadAccess', 'electricity', 'bhk', 'furnishing', 'parking', 'carpet', 'landUse', 'dimensions'].some(key => q.get(key)) || (!compact && categoryKind[category]) ? ' open' : ''}><summary>${icon('sliders')}Budget, area &amp; more filters</summary><div class="search-extra">
 <label>Min budget<select name="min">${options(budgets, q.get('min'), 'No minimum')}</select></label>
 <label>Max budget<select name="max">${options(budgets, q.get('max'), 'No maximum')}</select></label>
 <label>Min area<input name="amin" type="number" min="0" step="any" inputmode="decimal" placeholder="Any" value="${escape(q.get('amin') || '')}"></label>
@@ -237,7 +247,7 @@ ${locationSelects(q)}
 <label>Area unit<select name="unit">${options(['sq ft', 'acre', 'guntha', 'sq m'], q.get('unit') || (kind === 'agri' ? 'acre' : 'sq ft'))}</select></label>
 <label>Sort by<select name="sort">${options([['', 'Recommended'], ['new', 'Newest'], ['price-low', 'Price: low to high'], ['price-high', 'Price: high to low']], q.get('sort') || '')}</select></label>
 ${kindFilters(q, kind)}</div></details>
-<button class="button search-submit">Search properties</button></form>`;
+<button class="button search-submit">${icon('search')}Search properties</button></form>`;
 }
 
 export function filterListings(items, q) {
@@ -394,7 +404,7 @@ ${reviews.length ? `<div class="carousel" data-carousel><div class="carousel-tra
 <div class="testimonial-top">${stars(r.rating)}${r.verified ? `<span class="verified">${icon('check')}Verified customer</span>` : ''}</div>
 <blockquote>${escape(r.message)}</blockquote><figcaption>${r.photo ? `<img class="avatar" src="${escape(r.photo)}" alt="" loading="lazy">` : `<span class="avatar">${escape(initials(r.name))}</span>`}
 <span><strong>${escape(r.name)}</strong><small>${escape([r.city, r.role, r.category || r.service].filter(Boolean).join(' · '))}</small>${r.showDate !== false && r.date ? `<small>${escape(r.date)}</small>` : ''}</span></figcaption></figure>`).join('')}</div>
-<div class="carousel-controls"><button type="button" class="round" data-prev aria-label="Previous reviews">‹</button><button type="button" class="round" data-next aria-label="Next reviews">›</button></div></div>`
+<div class="carousel-controls"><button type="button" class="round" data-prev aria-label="Previous reviews">${icon('previous')}</button><button type="button" class="round" data-next aria-label="Next reviews">${icon('next')}</button></div></div>`
     : '<p class="muted">Reviews from our customers will appear here once they have been shared and approved.</p>'}</div></section>`;
 }
 
@@ -514,8 +524,8 @@ ${!item.sample ? leadForm('/visit', item, values, 'Schedule a site visit', 'Requ
 <div class="aside-row">${call ? `<a class="button button--quiet" href="${escape(call)}">${icon('phone')}Call now</a>` : ''}${wa ? `<a class="button button--quiet" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}</div><a class="aside-mail" href="mailto:${escape(s.emails.sales)}?subject=${encodeURIComponent(item.name + ' (' + ref + ')')}">${icon('chat')}Email ${escape(s.emails.sales)}</a></div></aside></div>
 ${similar.length ? `<section class="wrap section">${sectionHead('You may also like', 'Similar properties')}${cards(similar, s, false)}</section>` : ''}
 <div class="action-bar"><div><strong>${price(item.price)}</strong><small>${escape(areaLabel(item))}</small></div>${call ? `<a class="round" href="${escape(call)}" aria-label="Call now">${icon('phone')}</a>` : ''}${wa ? `<a class="round" href="${escape(wa)}" rel="noopener" target="_blank" aria-label="WhatsApp enquiry">${icon('wa')}</a>` : ''}<a class="button" href="#enquire">Enquire</a></div>
-<dialog class="lightbox" aria-label="Property photos"><div class="lightbox-bar"><span data-counter></span><button type="button" class="round" data-close aria-label="Close">×</button></div>
-<div class="lightbox-stage"><button type="button" class="round lightbox-prev" data-prev aria-label="Previous photo">‹</button><div class="lightbox-frame"><img alt=""></div><button type="button" class="round lightbox-next" data-next aria-label="Next photo">›</button></div></dialog>`;
+<dialog class="lightbox" aria-label="Property photos"><div class="lightbox-bar"><span data-counter></span><button type="button" class="round" data-close aria-label="Close">${icon('close')}</button></div>
+<div class="lightbox-stage"><button type="button" class="round lightbox-prev" data-prev aria-label="Previous photo">${icon('previous')}</button><div class="lightbox-frame"><img alt=""></div><button type="button" class="round lightbox-next" data-next aria-label="Next photo">${icon('next')}</button></div></dialog>`;
   const origin = process.env.RIVANO_PUBLIC_URL || '';
   return layout(item.name, body, s, {
     path: '/property/' + item.id, type: 'article', image: gallery[0], bodyClass: 'has-actionbar',

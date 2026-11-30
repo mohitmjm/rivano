@@ -34,14 +34,21 @@ labelled samples when there are no published listings.
   site visits and notes.
 - **Vendor** applies at `/vendor/register` and signs in at `/vendor/login` after
   approval. Partners can save and submit their own properties, manage media and
-  see enquiry counts without customer contact information. Edits return to
-  review unless the vendor saves a draft or marks the listing sold.
+  see buyer enquiries and site visit requests for their own listings under
+  **Buyer interest**. The feed shows the request type and submission time.
+  Customer details stay with authorized Rivano staff and assigned brokers.
+  Edits return to review unless the vendor saves a draft or marks the listing
+  sold.
 - **Public** visitors can filter and sort listings, view category pages, send a
   property enquiry, request a visit, submit a property or share a review.
   Requested visits require staff confirmation.
 
 Pending partners can sign in to update their own profile and upload verification
-documents. An administrator can review those documents from Accounts. Active
+documents. In **Admin → Vendors**, an administrator can filter applications,
+review documents, approve or reject pending vendors, and suspend or restore
+vendor portal access. Changing a vendor’s access leaves published listings
+available to guests. Listing publication is managed separately under
+**Admin → Properties**. Active
 brokers can claim opportunities that the administrator puts in the lead pool.
 Set a city or neighbourhood and category in the lead editor to open an
 unassigned new lead to the pool. Use the vendor listing feedback field and
