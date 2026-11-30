@@ -1,7 +1,22 @@
 // Rivano Realty — progressive enhancements. Every page works without this file.
 (() => {
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const running = new Set();
+
+  function enter(element, { x = 0, y = 10, duration = 360, delay = 0 } = {}) {
+    if (!element?.animate || !motion.matches) return;
+    const animation = element.animate([
+      { opacity: .68, translate: x + 'px ' + y + 'px' },
+      { opacity: 1, translate: '0 0' },
+    ], { duration, delay, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    running.add(animation);
+    animation.finished.catch(() => {}).finally(() => running.delete(animation));
+  }
+
+  motion.addEventListener('change', () => {
+    if (!motion.matches) for (const animation of running) animation.cancel();
+  });
   const kinds = {
     'Flats & Apartments': 'flat', 'Residential Plots': 'plot', 'NA Plots': 'plot', 'Farmhouses': 'farmhouse',
     'Farms & Agricultural Land': 'agri', 'Independent Houses': 'house', 'Villas': 'house',
@@ -58,21 +73,21 @@
     });
   });
 
-  // Reveal sections that start below the first screen.
-  if ('IntersectionObserver' in window && !reduced) {
-    const pending = $$('main > section:not(.hero), main > .ticker').filter(el => el.getBoundingClientRect().top > innerHeight);
-    const revealer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('reveal-in');
-      entry.target.classList.remove('reveal-pending');
-      revealer.unobserve(entry.target);
-    }), { rootMargin: '0px 0px -8% 0px' });
-    pending.forEach(el => { el.classList.add('reveal-pending'); revealer.observe(el); });
+  // Animate content on entry without hiding it while waiting for JavaScript or scroll.
+  if ('IntersectionObserver' in window && motion.matches) {
+    const elements = $$('main > section:not(.hero), main > .detail-layout, main > .split, main > .office, .site-footer');
+    const observer = new IntersectionObserver(entries => entries.forEach(({ isIntersecting, target }) => {
+      if (!isIntersecting) return;
+      observer.unobserve(target);
+      enter(target, { y: 12, duration: 440 });
+    }), { threshold: 0 });
+    elements.filter(element => element.getBoundingClientRect().top >= innerHeight)
+      .forEach(element => observer.observe(element));
   }
 
   // Animated statistics.
   const counters = $$('.stat [data-count]');
-  if (counters.length && 'IntersectionObserver' in window && !reduced) {
+  if (counters.length && 'IntersectionObserver' in window && motion.matches) {
     const format = value => value.toLocaleString('en-IN');
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
@@ -82,7 +97,7 @@
       const decimals = (el.dataset.count.split('.')[1] || '').length;
       const start = performance.now();
       const step = now => {
-        const t = Math.min(1, (now - start) / 1400);
+        const t = motion.matches ? Math.min(1, (now - start) / 1400) : 1;
         const eased = 1 - Math.pow(1 - t, 3);
         el.textContent = format(Number((target * eased).toFixed(decimals))) + el.dataset.suffix;
         if (t < 1) requestAnimationFrame(step);
@@ -102,7 +117,9 @@
       let shown = 0;
       $$('.card', section).forEach(card => {
         const visible = !allowed || allowed.includes(card.dataset.category);
+        const newlyVisible = visible && card.hidden;
         card.hidden = !visible;
+        if (newlyVisible) enter(card, { y: 8, delay: Math.min(shown, 3) * 35 });
         shown += visible;
       });
       if (empty) empty.hidden = shown > 0 || !$$('.card', section).length;
@@ -112,7 +129,7 @@
   // Testimonial carousel.
   $$('[data-carousel]').forEach(carousel => {
     const track = carousel.querySelector('.carousel-track');
-    const move = direction => track.scrollBy({ left: direction * track.clientWidth * .85, behavior: reduced ? 'auto' : 'smooth' });
+    const move = direction => track.scrollBy({ left: direction * track.clientWidth * .85, behavior: motion.matches ? 'smooth' : 'instant' });
     carousel.querySelector('[data-prev]').addEventListener('click', () => move(-1));
     carousel.querySelector('[data-next]').addEventListener('click', () => move(1));
     track.addEventListener('keydown', event => {
@@ -142,6 +159,7 @@
       setZoom(false);
       image.src = photos[index].src;
       image.alt = photos[index].alt;
+      if (dialog.open) enter(frame, { y: 0, duration: 260 });
       counter.textContent = (index + 1) + ' / ' + photos.length;
       const preload = new Image();
       preload.src = photos[(index + 1) % photos.length].src;
@@ -198,23 +216,24 @@
     const submit = form.querySelector('[data-submit]');
     let current = 0;
     const firstInvalid = steps.findIndex(step => step.querySelector(':invalid') && form.querySelector('.error'));
-    const render = () => {
+    const render = (direction = 0) => {
       steps.forEach((step, i) => { step.hidden = i !== current; });
       labels.forEach((label, i) => { label.classList.toggle('active', i === current); label.classList.toggle('done', i < current); });
       back.hidden = current === 0;
       forward.hidden = current === steps.length - 1;
       submit.hidden = current !== steps.length - 1;
+      if (direction) enter(steps[current], { x: direction * 10, y: 0, duration: 290 });
     };
     form.classList.add('stepper--active');
     forward.addEventListener('click', () => {
       const fields = $$('input, select, textarea', steps[current]).filter(field => !field.closest('[hidden]'));
       if (fields.every(field => field.reportValidity())) {
         current += 1;
-        render();
-        form.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+        render(1);
+        form.scrollIntoView({ behavior: motion.matches ? 'smooth' : 'instant', block: 'start' });
       }
     });
-    back.addEventListener('click', () => { current -= 1; render(); });
+    back.addEventListener('click', () => { current -= 1; render(-1); });
     form.addEventListener('submit', event => {
       const files = $$('input[type="file"]', form).flatMap(input => [...input.files]);
       if (files.reduce((sum, file) => sum + file.size, 0) > 3_000_000) {
