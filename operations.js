@@ -566,7 +566,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const email = get('email', 254).toLowerCase();
       const password = body.get('password') || '';
       let account = email ? await records.one('account', email) : null;
-      if (!account && role === 'admin' && email && email === adminEmail && process.env.RIVANO_ADMIN_PASSWORD?.length >= 12 &&
+      if (!account && role === 'admin' && email && email === adminEmail && process.env.RIVANO_ADMIN_PASSWORD?.length >= 10 &&
           await checkPassword(password.slice(0, 256), await hashPassword(process.env.RIVANO_ADMIN_PASSWORD))) {
         await records.add('account', { name: 'Administrator', roles: ['admin'], status: 'Active', password: await hashPassword(password) }, email);
         account = await records.one('account', email);

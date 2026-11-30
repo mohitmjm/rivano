@@ -6,7 +6,7 @@ requests and reviews, with separate admin, broker and vendor workspaces.
 ## Run locally
 
 Use Node.js 24 and install dependencies with `npm ci`. Copy `.env.example` to `.env`, set a private admin email, a
-password of at least 12 characters, and a random session secret of at least 32
+password of at least 10 characters, and a random session secret of at least 32
 characters. Generate a secret with `openssl rand -hex 32`. Run:
 
 ```sh
