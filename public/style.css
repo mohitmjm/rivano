@@ -1293,3 +1293,10 @@ html.lite [data-parallax] { transform: none !important; }
   .approval-card, .admin-columns { grid-template-columns: minmax(0, 1fr); }
   .admin-hero { flex-direction: column; align-items: flex-start; }
 }
+/* AI chat replies */
+.chat-message p + p { margin-top: .45rem; }
+.chat-message .chat-bullet { padding-left: 1rem; position: relative; }
+.chat-message .chat-bullet::before { content: "•"; position: absolute; left: .2rem; color: var(--gold-deep); }
+.chat-message--pending p { color: var(--muted); font-style: italic; animation: chat-pulse 1.2s ease-in-out infinite; }
+@keyframes chat-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .chat-message--pending p { animation: none; } }

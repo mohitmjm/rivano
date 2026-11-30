@@ -125,7 +125,7 @@ function chatWidget() {
   <header class="chat-header"><h2 id="property-chat-title"></h2><button type="button" data-chat-close>${icon('close')}</button></header>
   <div class="chat-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
   <div class="chat-topics"></div>
-  <form class="chat-form"><input name="question" maxlength="300" autocomplete="off" required><button type="submit" class="button"></button></form>
+  <form class="chat-form"><input name="question" maxlength="500" autocomplete="off" required><button type="submit" class="button"></button></form>
 </dialog></aside>`;
 }
 
@@ -699,7 +699,7 @@ export function legalPage(kind, settings = {}) {
   const s = siteSettings(settings);
   const title = kind === 'privacy' ? 'Privacy policy' : 'Terms & conditions';
   const fallback = kind === 'privacy'
-    ? 'Rivano Realty collects the contact details and property information you submit through this website so that our team and authorised brokers can respond to your enquiry. We do not sell your personal information. Customer contact details are shared only with the Rivano Realty staff member or approved broker assigned to your enquiry. Property documents you upload are stored privately and are not published. To access, correct or delete your information, contact us using the details on this website.'
+    ? 'Rivano Realty collects the contact details and property information you submit through this website so that our team and authorised brokers can respond to your enquiry. We do not sell your personal information. Customer contact details are shared only with the Rivano Realty staff member or approved broker assigned to your enquiry. Property documents you upload are stored privately and are not published. Questions typed into the website chat assistant are sent to our AI service provider to generate a reply and are not stored by Rivano; please do not share personal details in the chat. To access, correct or delete your information, contact us using the details on this website.'
     : 'Listings are published on the basis of information supplied by owners and partners. Buyers should independently verify title, approvals and all property details before entering into a transaction. Prices, availability and details may change without notice. Information on this website is general and is not legal, financial or investment advice.';
   return layout(title, `<section class="page-head"><div class="wrap"><h1>${escape(title)}</h1></div></section><section class="wrap section section--tight prose"><p class="preserve-lines">${escape(s[kind] || fallback)}</p>${kind === 'privacy' ? `<p>For privacy or data requests, email <a href="mailto:${escape(s.emails.privacy)}">${escape(s.emails.privacy)}</a>.</p>` : ''}</section>`, s, { path: '/' + kind });
 }

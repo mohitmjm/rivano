@@ -333,6 +333,11 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.doesNotMatch(leadsAfter, /Bot Person/);
     assert.doesNotMatch((await request('/broker/leads', { cookie: broker })).text, /Consult Person/);
 
+    // The AI chat endpoint answers JSON and reports when no provider is configured.
+    const chat = await fetch(base + '/chat-api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'EMI?' }] }) });
+    assert.equal(chat.status, 503);
+    assert.deepEqual(await chat.json(), { error: 'unavailable' });
+
     // Listing a property requires a partner account.
     assert.equal((await request('/sell')).location, '/partner/register?next=/vendor/properties');
     assert.equal((await request('/sell', { data: { name: 'Owner One', email: 'owner@example.test', phone: '9000000005', category: 'Villas',

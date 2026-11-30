@@ -85,6 +85,21 @@ after verifying the domain in Resend. Until then Resend only delivers from
 `onboarding@resend.dev` to the Resend account owner's address. Failed emails are
 logged and never block a submission.
 
+## AI chat assistant
+
+The website chat answers questions about buying, selling, home loans, EMI,
+documents, stamp duty and the published listings, in the visitor's chosen
+language. Replies come from an OpenAI-compatible API called from the server, so
+the key is never sent to browsers. Set one of these in Vercel and redeploy:
+
+- `XAI_API_KEY`: xAI Grok (api.x.ai). Default model `grok-3-mini`.
+- `GROQ_API_KEY`: Groq (api.groq.com, free tier). Default model
+  `llama-3.3-70b-versatile`.
+
+`CHAT_MODEL` overrides the model. Without a key, or if the provider fails, the
+chat falls back to its built-in answers. Each visitor can send 20 messages
+every 10 minutes per server instance.
+
 ## Deploy on Vercel
 
 Use the repository root, the Other preset and Node.js 24.x. Apply the SQL
