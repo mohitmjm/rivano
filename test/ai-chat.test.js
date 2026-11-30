@@ -40,6 +40,19 @@ test('chat uses xAI Grok with a property and loan focused prompt', () => withEnv
   assert.equal(sent.body.messages.filter(item => item.role === 'system').length, 1);
 }));
 
+test('Groq uses gpt-oss and falls back when a model is not available', () => withEnv({ GROQ_API_KEY: 'groq-key' }, async () => {
+  const models = [];
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    models.push(body.model);
+    assert.equal(body.reasoning_effort, 'low');
+    return body.model === 'openai/gpt-oss-120b' ? new Response('model unavailable', { status: 404 }) : Response.json({ choices: [{ message: { content: 'Hello from Groq' } }] });
+  };
+  const result = await answerChat(request, { body: JSON.stringify({ messages: [{ role: 'user', content: 'Hi' }] }), listings: [], settings: {} });
+  assert.deepEqual(models, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+  assert.equal(result.data.reply, 'Hello from Groq');
+}));
+
 test('chat supports Groq and handles provider failures', () => withEnv({ GROQ_API_KEY: 'groq-key', CHAT_MODEL: 'custom-model' }, async () => {
   let sent;
   globalThis.fetch = async (url, options) => { sent = { url, body: JSON.parse(options.body) }; return new Response('down', { status: 500 }); };

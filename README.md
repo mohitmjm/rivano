@@ -94,7 +94,7 @@ the key is never sent to browsers. Set one of these in Vercel and redeploy:
 
 - `XAI_API_KEY`: xAI Grok (api.x.ai). Default model `grok-3-mini`.
 - `GROQ_API_KEY`: Groq (api.groq.com, free tier). Default model
-  `llama-3.3-70b-versatile`.
+  `openai/gpt-oss-120b`, falling back to `openai/gpt-oss-20b`.
 
 `CHAT_MODEL` overrides the model. Without a key, or if the provider fails, the
 chat falls back to its built-in answers. Each visitor can send 20 messages

@@ -1,12 +1,12 @@
 // Rivano AI assistant. Server-side only: the API key never reaches the browser.
 // Works with any OpenAI-compatible chat API. Configure ONE of these in Vercel:
 //   XAI_API_KEY   → xAI Grok   (https://api.x.ai)            default model: grok-3-mini
-//   GROQ_API_KEY  → Groq       (https://api.groq.com)        default model: llama-3.3-70b-versatile
+//   GROQ_API_KEY  → Groq       (https://api.groq.com)        default model: openai/gpt-oss-120b (falls back to openai/gpt-oss-20b)
 // Optional: CHAT_MODEL to choose another model, CHAT_API_URL for another compatible endpoint.
 
 const providers = [
   { key: 'XAI_API_KEY', url: 'https://api.x.ai/v1/chat/completions', model: 'grok-3-mini', name: 'xAI Grok' },
-  { key: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile', name: 'Groq' },
+  { key: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b', fallbacks: ['openai/gpt-oss-20b'], name: 'Groq' },
 ];
 
 export function chatProvider() {
@@ -72,23 +72,31 @@ export async function answerChat(request, { body, listings, settings }) {
     .map(item => ({ role: item.role, content: item.content.slice(0, item.role === 'user' ? 600 : 1500) }));
   if (!messages.length || messages.at(-1).role !== 'user') return { status: 400, data: { error: 'invalid' } };
 
+  const models = [...new Set([provider.model, ...(process.env.CHAT_MODEL ? [] : provider.fallbacks || [])])];
   try {
-    const response = await fetch(provider.url, {
-      method: 'POST', signal: AbortSignal.timeout(25000), redirect: 'error',
-      headers: { Authorization: 'Bearer ' + provider.apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: provider.model, temperature: 0.3, max_tokens: 600,
-        messages: [{ role: 'system', content: systemPrompt({ language, listings, settings }) }, ...messages],
-      }),
-    });
-    if (!response.ok) {
-      console.error('Chat provider error: HTTP ' + response.status, (await response.text()).slice(0, 300));
-      return { status: 502, data: { error: 'provider' } };
+    for (const model of models) {
+      const response = await fetch(provider.url, {
+        method: 'POST', signal: AbortSignal.timeout(25000), redirect: 'error',
+        headers: { Authorization: 'Bearer ' + provider.apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model, temperature: 0.3, max_tokens: 1200,
+          // gpt-oss models reason before answering; keep it short so replies stay fast.
+          ...(/gpt-oss/.test(model) ? { reasoning_effort: 'low' } : {}),
+          messages: [{ role: 'system', content: systemPrompt({ language, listings, settings }) }, ...messages],
+        }),
+      });
+      if (!response.ok) {
+        console.error('Chat provider error (' + model + '): HTTP ' + response.status, (await response.text()).slice(0, 300));
+        // Try the next model when this one is unavailable to the account.
+        if ([400, 403, 404].includes(response.status) && model !== models.at(-1)) continue;
+        return { status: 502, data: { error: 'provider' } };
+      }
+      const data = await response.json();
+      const reply = String(data.choices?.[0]?.message?.content || '').trim().slice(0, 4000);
+      if (!reply) return { status: 502, data: { error: 'empty' } };
+      return { status: 200, data: { reply } };
     }
-    const data = await response.json();
-    const reply = String(data.choices?.[0]?.message?.content || '').trim().slice(0, 4000);
-    if (!reply) return { status: 502, data: { error: 'empty' } };
-    return { status: 200, data: { reply } };
+    return { status: 502, data: { error: 'provider' } };
   } catch (error) {
     console.error('Chat provider failed:', error.name || error.message);
     return { status: 502, data: { error: 'provider' } };
