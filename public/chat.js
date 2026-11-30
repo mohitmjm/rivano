@@ -113,9 +113,23 @@
   const translated = values => values[selection];
 
   const linkPattern = /(https:\/\/[^\s)<>"]+|\/(?:buy|sell|locations|contact|resources|partner\/login|#consult|category\/[a-z-]+|location\/[a-z-]+|property\/[a-z0-9-]+))/g;
+  // Models sometimes answer with Markdown or LaTeX; turn it into readable text.
+  function readableText(text) {
+    return text
+      .replace(/\\[[\]()]/g, '')
+      .replace(/\\(?:text|mathrm|mathbf)\{([^}]*)\}/g, '$1')
+      .replace(/\^\{([^}]*)\}/g, '^$1')
+      .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1) ÷ ($2)')
+      .replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\\approx/g, '≈').replace(/\\cdot/g, '·')
+      .replace(/\\left|\\right/g, '').replace(/\\[,;!]/g, ' ')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,!?]|$)/g, '$1$2')
+      .replace(/ {2,}/g, ' ');
+  }
+
   function richText(text) {
     const fragment = document.createDocumentFragment();
-    for (const line of text.replace(/\*\*(.+?)\*\*/g, '$1').split(/\n+/).map(item => item.trim()).filter(Boolean)) {
+    for (const line of readableText(text).split(/\n+/).map(item => item.trim()).filter(Boolean)) {
       const paragraph = document.createElement('p');
       const bullet = /^[-*•]\s+/.test(line);
       if (bullet) paragraph.className = 'chat-bullet';
