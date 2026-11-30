@@ -2,6 +2,7 @@ import { areaUnits, categories, listings, categorySlug } from './listings.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
 import { operations } from './operations.js';
 import { notifyStaff } from './notify.js';
+import { answerChat } from './ai-chat.js';
 import { activeDistricts, detailFields, regions } from './site-data.js';
 import { home, browse, detail, sell, contact, confirmation, layout, escape, reviewPage, about, resourcesPage, legalPage,
   locationsPage, locationPage, siteSettings, slugify, consultPage } from './views.js';
@@ -113,10 +114,10 @@ async function handle(request, response, records, serveAsset, portal) {
   const propertyPage = pathname.startsWith('/property/');
   const categoryPage = pathname.startsWith('/category/');
   const locationRoute = pathname === '/locations' || pathname.startsWith('/location/');
-  const needsListings = propertyPage || categoryPage || locationRoute || ['/', '/buy', '/enquire', '/visit', '/sitemap.xml'].includes(pathname);
+  const needsListings = propertyPage || categoryPage || locationRoute || ['/', '/buy', '/enquire', '/visit', '/sitemap.xml', '/chat-api'].includes(pathname);
   const [listingRead, settingsRead, reviewRead] = await Promise.all([
     publicRead(configured && needsListings, 'listings', () => records.all('listing')),
-    publicRead(configured && (request.method === 'GET' || ['/enquire', '/visit', '/contact', '/consult', '/sell', '/review'].includes(pathname)), 'settings', () => records?.one('settings', 'website')),
+    publicRead(configured && (request.method === 'GET' || ['/enquire', '/visit', '/contact', '/consult', '/sell', '/review', '/chat-api'].includes(pathname)), 'settings', () => records?.one('settings', 'website')),
     publicRead(configured && pathname === '/', 'reviews', () => records.all('review')),
   ]);
   const allListings = listingRead.data || [];
@@ -136,6 +137,16 @@ async function handle(request, response, records, serveAsset, portal) {
     return send(response, confirmation('Too many submissions. Please try again in a few minutes.', '/', settings), 429);
   }
 
+  if (pathname === '/chat-api') {
+    if (request.method !== 'POST') return send(response, confirmation('Method not allowed.', '/'), 405);
+    const raw = await readBody(request, 16384);
+    const listingsForChat = published.slice(0, 25).map(item => ({ id: item.id, name: item.name, category: item.category, price: item.price, area: item.area,
+      place: [item.village || item.locality, item.taluka, item.district].filter(Boolean).join(', ') || item.location || '' }));
+    const result = raw ? await answerChat(request, { body: raw.toString('utf8'), listings: listingsForChat, settings: { email: s.email, phone: s.phone } })
+      : { status: 413, data: { error: 'too-large' } };
+    response.writeHead(result.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return response.end(JSON.stringify(result.data));
+  }
   if (pathname === '/review') {
     if (request.method === 'GET') return send(response, reviewPage(undefined, {}, settings, uploads));
     if (request.method !== 'POST') return send(response, confirmation('Method not allowed.', '/'), 405);

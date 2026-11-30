@@ -11,11 +11,12 @@
     question: ['Ask a question', 'सवाल पूछें', 'Sawaal Poochhein', 'प्रश्न विचारा'],
     send: ['Send', 'भेजें', 'Bhejein', 'पाठवा'],
     welcome: [
-      'Hi! I can help you find properties, submit a listing, or request a visit. This chat stays in your browser. Please keep contact details for the enquiry form.',
-      'नमस्ते! मैं प्रॉपर्टी खोजने, लिस्टिंग भेजने या दौरे का अनुरोध करने में मदद कर सकता हूँ। यह चैट आपके ब्राउज़र में रहती है। संपर्क जानकारी पूछताछ फ़ॉर्म में ही दें।',
-      'Namaste! Main property dhoondhne, listing bhejne ya site visit request karne mein madad kar sakta hoon. Yeh chat aapke browser mein rehti hai. Contact details enquiry form mein hi dein.',
-      'नमस्कार! मालमत्ता शोधण्यासाठी, जाहिरात नोंदवण्यासाठी किंवा भेटीची विनंती करण्यासाठी मी मदत करू शकतो. ही चॅट तुमच्या ब्राउझरमध्येच राहते. संपर्क तपशील चौकशीच्या फॉर्ममध्ये द्या.',
+      'Hi! Ask me anything about buying, selling, home loans, EMI, documents, stamp duty or our listings. Replies are written by an AI assistant and are general guidance, not financial or legal advice. Please don’t share personal details here.',
+      'नमस्ते! खरीद, बिक्री, होम लोन, EMI, दस्तावेज़, स्टांप ड्यूटी या हमारी लिस्टिंग के बारे में कुछ भी पूछें। जवाब एक AI सहायक देता है और ये सामान्य जानकारी हैं, वित्तीय या कानूनी सलाह नहीं। कृपया यहाँ निजी जानकारी न दें।',
+      'Namaste! Buying, selling, home loan, EMI, documents, stamp duty ya hamari listings ke baare mein kuch bhi poochhiye. Jawab ek AI assistant deta hai aur yeh general jaankari hai, financial ya legal advice nahi. Yahan personal details share na karein.',
+      'नमस्कार! खरेदी, विक्री, गृहकर्ज, EMI, कागदपत्रे, मुद्रांक शुल्क किंवा आमच्या जाहिरातींबद्दल काहीही विचारा. उत्तरे AI सहाय्यक देतो आणि ती सामान्य माहिती आहे, आर्थिक किंवा कायदेशीर सल्ला नाही. कृपया येथे वैयक्तिक माहिती देऊ नका.',
     ],
+    thinking: ['Thinking…', 'सोच रहा हूँ…', 'Soch raha hoon…', 'विचार करत आहे…'],
   };
   const topics = {
     buy: {
@@ -49,6 +50,17 @@
       ],
       action: ['Find a listing', 'लिस्टिंग खोजें', 'Listing Dhoondhein', 'जाहिरात शोधा'],
     },
+    loan: {
+      href: '/#consult',
+      label: ['Home loans & EMI', 'होम लोन और EMI', 'Home Loan aur EMI', 'गृहकर्ज आणि EMI'],
+      answer: [
+        'Banks usually lend up to 75–90% of the property value. EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), where r is the monthly rate. Typical documents: KYC, income proof, bank statements and property papers. Rates and rules change, so confirm with your bank. Request a call back for help.',
+        'बैंक आमतौर पर प्रॉपर्टी मूल्य का 75–90% तक लोन देते हैं। EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), जहाँ r मासिक ब्याज दर है। सामान्य दस्तावेज़: KYC, आय प्रमाण, बैंक स्टेटमेंट और प्रॉपर्टी के कागज़। दरें और नियम बदलते रहते हैं, अपने बैंक से पुष्टि करें।',
+        'Bank aam taur par property value ka 75–90% tak loan dete hain. EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), jahan r monthly rate hai. Documents: KYC, income proof, bank statements aur property papers. Rates badalte rehte hain, apne bank se confirm karein.',
+        'बँका सहसा मालमत्तेच्या किमतीच्या 75–90% पर्यंत कर्ज देतात. EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), येथे r मासिक दर आहे. सामान्य कागदपत्रे: KYC, उत्पन्नाचा पुरावा, बँक स्टेटमेंट आणि मालमत्तेची कागदपत्रे. दर बदलतात, बँकेकडून खात्री करा.',
+      ],
+      action: ['Request a call back', 'कॉल बैक का अनुरोध करें', 'Call Back Maangein', 'परत कॉलची विनंती करा'],
+    },
     contact: {
       href: '/contact',
       label: ['Contact Rivano', 'रिवानो से संपर्क करें', 'Rivano Se Baat Karein', 'रिवानोशी संपर्क साधा'],
@@ -81,6 +93,7 @@
     },
   };
   const matchers = [
+    ['loan', /\b(loan|emi|interest|bank|finance|mortgage|cibil|lta|ltv)\b|लोन|कर्ज|ईएमआई|ब्याज|बँक|बैंक/iu],
     ['sell', /\b(sell|seller|list my|bech(?:na|ni|o|ein)?)\b|बेच|विक्री|विकाय|विकायच|विका/iu],
     ['visit', /\b(visit|viewing|appointment|dekhna|dekhne)\b|दौरा|दौरे|भेट|पाहणी/iu],
     ['contact', /\b(contact|phone|email|call|consult|baat|whatsapp)\b|संपर्क|ईमेल|फोन|कॉल|सल्ला/iu],
@@ -99,9 +112,38 @@
   let selection = 0;
   const translated = values => values[selection];
 
-  function message({ intent, input }) {
+  const linkPattern = /(https:\/\/[^\s)<>"]+|\/(?:buy|sell|locations|contact|resources|partner\/login|#consult|category\/[a-z-]+|location\/[a-z-]+|property\/[a-z0-9-]+))/g;
+  function richText(text) {
+    const fragment = document.createDocumentFragment();
+    for (const line of text.replace(/\*\*(.+?)\*\*/g, '$1').split(/\n+/).map(item => item.trim()).filter(Boolean)) {
+      const paragraph = document.createElement('p');
+      const bullet = /^[-*•]\s+/.test(line);
+      if (bullet) paragraph.className = 'chat-bullet';
+      let last = 0;
+      const clean = line.replace(/^[-*•]\s+/, '').replace(/^#+\s*/, '');
+      for (const match of clean.matchAll(linkPattern)) {
+        paragraph.append(clean.slice(last, match.index));
+        const link = document.createElement('a');
+        link.href = match[0];
+        link.textContent = match[0];
+        if (match[0].startsWith('https://')) { link.target = '_blank'; link.rel = 'noopener'; }
+        paragraph.append(link);
+        last = match.index + match[0].length;
+      }
+      paragraph.append(clean.slice(last));
+      fragment.append(paragraph);
+    }
+    return fragment;
+  }
+
+  function message({ intent, input, ai, pending }) {
     const entry = document.createElement('div');
-    entry.className = 'chat-message' + (input ? ' chat-message--visitor' : '');
+    entry.className = 'chat-message' + (input ? ' chat-message--visitor' : '') + (pending ? ' chat-message--pending' : '');
+    if (ai || pending) {
+      if (pending) { const p = document.createElement('p'); p.textContent = translated(copy.thinking); entry.append(p); }
+      else entry.append(richText(ai));
+      return entry;
+    }
     const paragraph = document.createElement('p');
     const topic = topics[intent];
     paragraph.textContent = input || translated(topic?.answer || copy.welcome);
@@ -124,7 +166,7 @@
     question.placeholder = translated(copy.question);
     question.setAttribute('aria-label', translated(copy.question));
     form.querySelector('button').textContent = translated(copy.send);
-    suggestions.replaceChildren(...['buy', 'sell', 'visit', 'contact'].map(intent => {
+    suggestions.replaceChildren(...['buy', 'loan', 'sell', 'visit'].map(intent => {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = translated(topics[intent].label);
@@ -149,13 +191,48 @@
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => launcher.focus());
-  form.addEventListener('submit', event => {
+  // Ask the AI assistant; fall back to the built-in answers if it is unavailable.
+  const conversation = [];
+  let aiAvailable = true;
+  let busy = false;
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    const input = question.value.trim();
-    if (!input) return;
-    const intent = matchers.find(([, pattern]) => pattern.test(input))?.[0] || 'fallback';
-    reply(intent, input.slice(0, 300));
+    const input = question.value.trim().slice(0, 500);
+    if (!input || busy) return;
     form.reset();
+    const fallback = () => reply(matchers.find(([, pattern]) => pattern.test(input))?.[0] || 'fallback');
+    history.push({ input });
+    log.append(message({ input }));
+    if (!aiAvailable) { fallback(); return; }
+    busy = true;
+    const waiting = message({ pending: true });
+    log.append(waiting);
+    log.scrollTop = log.scrollHeight;
+    conversation.push({ role: 'user', content: input });
+    try {
+      const response = await fetch('/chat-api', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: languages[selection], messages: conversation.slice(-10) }),
+      });
+      const data = await response.json().catch(() => ({}));
+      waiting.remove();
+      if (response.ok && data.reply) {
+        conversation.push({ role: 'assistant', content: data.reply });
+        history.push({ ai: data.reply });
+        log.append(message({ ai: data.reply }));
+      } else {
+        if (response.status === 503) aiAvailable = false;
+        conversation.pop();
+        fallback();
+      }
+    } catch {
+      waiting.remove();
+      conversation.pop();
+      fallback();
+    } finally {
+      busy = false;
+      log.scrollTop = log.scrollHeight;
+    }
   });
 
   updateLanguage();

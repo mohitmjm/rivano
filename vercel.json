@@ -3,7 +3,7 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/", "destination": "/api/rivano?__rivano_path=/" },
-    { "source": "/:page(buy|sell|contact|enquire|thanks|about|review|visit|consult|resources|locations|privacy|terms)", "destination": "/api/rivano?__rivano_path=/:page" },
+    { "source": "/:page(buy|sell|contact|enquire|thanks|about|review|visit|consult|resources|locations|privacy|terms|chat-api)", "destination": "/api/rivano?__rivano_path=/:page" },
     { "source": "/sitemap.xml", "destination": "/api/rivano?__rivano_path=/sitemap.xml" },
     { "source": "/robots.txt", "destination": "/api/rivano?__rivano_path=/robots.txt" },
     { "source": "/category/:id", "destination": "/api/rivano?__rivano_path=/category/:id" },
