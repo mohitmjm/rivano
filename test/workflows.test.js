@@ -67,34 +67,38 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/broker/login')).location, '/partner/login');
     const applications = await request('/partner/register');
     assert.match(applications.text, /Apply as a broker/);
-    assert.match(applications.text, /Apply as a vendor/);
+    assert.match(applications.text, /Vendor Sign Up/);
+    assert.match((await request('/partner/login')).text, /href="\/vendor\/register">Vendor Sign Up/);
     assert.equal((await request('/admin/leads')).status, 303);
     const customer = { name: 'Private Buyer', email: 'buyer@example.test', phone: '9000000000', message: 'A home in Bengaluru' };
     assert.equal((await request('/contact', { data: customer })).status, 303);
 
     const partner = { name: 'Partner', phone: '9000000001', company: 'Example', location: 'Bengaluru', consent: 'on', password };
-    for (const role of ['broker', 'vendor']) {
-      const email = role + '@example.test';
-      assert.equal((await request('/' + role + '/register', { data: { ...partner, email } })).status, 202);
-      const pending = await login(role, email);
-      assert.equal(pending.status, 303);
-      const sharedPending = await login('partner', email);
-      assert.equal(sharedPending.location, '/partner/dashboard');
-      const waiting = await request('/partner/dashboard', { cookie: sharedPending.cookie });
-      assert.match(waiting.text, /Approval pending/);
-      assert.doesNotMatch(waiting.text, /My Properties|My Leads/);
-      const pendingProfile = await request('/' + role + '/profile', { cookie: pending.cookie });
-      assert.match(pendingProfile.text, /Pending/);
-      if (role === 'broker') {
-        const document = new FormData();
-        document.set('csrf', csrf(pendingProfile));
-        document.set('file', new File(['%PDF-test'], 'verification.pdf', { type: 'application/pdf' }));
-        assert.equal((await request('/broker/verification', { cookie: pending.cookie, data: document })).status, 303);
-        assert.equal((await request('/broker/verification?file=mock-document', { cookie: pending.cookie })).text, '%PDF-test');
-        assert.equal((await request('/broker/verification?file=mock-document')).status, 303);
-      }
-      assert.equal((await request('/' + role + '/dashboard', { cookie: pending.cookie })).status, 403);
-    }
+    assert.equal((await request('/broker/register', { data: { ...partner, email: 'broker@example.test' } })).status, 202);
+    assert.equal((await request('/vendor/register', { data: { ...partner, email: 'broker@example.test' } })).status, 202);
+    const pendingBroker = await login('partner', 'broker@example.test');
+    assert.equal(pendingBroker.location, '/partner/dashboard');
+    const waiting = await request('/partner/dashboard', { cookie: pendingBroker.cookie });
+    assert.match(waiting.text, /Approval pending/);
+    assert.doesNotMatch(waiting.text, /My Properties|My Leads/);
+    const pendingProfile = await request('/broker/profile', { cookie: pendingBroker.cookie });
+    assert.match(pendingProfile.text, /Pending/);
+    const document = new FormData();
+    document.set('csrf', csrf(pendingProfile));
+    document.set('file', new File(['%PDF-test'], 'verification.pdf', { type: 'application/pdf' }));
+    assert.equal((await request('/broker/verification', { cookie: pendingBroker.cookie, data: document })).status, 303);
+    assert.equal((await request('/broker/verification?file=mock-document', { cookie: pendingBroker.cookie })).text, '%PDF-test');
+    assert.equal((await request('/broker/verification?file=mock-document')).status, 303);
+    assert.equal((await request('/broker/dashboard', { cookie: pendingBroker.cookie })).status, 403);
+    assert.equal((await request('/vendor/dashboard', { cookie: pendingBroker.cookie })).status, 403);
+
+    const signup = await request('/vendor/register', { data: { ...partner, email: 'vendor@example.test' } });
+    assert.equal(signup.status, 202);
+    assert.match(signup.text, /Continue to Partner Login/);
+    const sharedVendor = await login('partner', 'vendor@example.test');
+    assert.equal(sharedVendor.location, '/partner/dashboard');
+    const { cookie: vendor } = sharedVendor;
+    assert.match((await request('/partner/dashboard', { cookie: vendor })).text, /My Properties/);
 
     const { cookie: admin } = await login('admin', 'admin@example.test');
     assert.ok(admin);
@@ -103,21 +107,13 @@ test('public, admin, broker and vendor workflows', async () => {
       csrf: csrf(brokerAccounts), version: '1', email: 'broker@example.test', status: 'Active', broker: 'on',
     } })).status, 303);
     const pendingVendors = await request('/admin/vendors?status=Pending', { cookie: admin });
-    assert.match(pendingVendors.text, /1 pending application/);
-    assert.match(pendingVendors.text, /Approve vendor/);
-    assert.doesNotMatch(pendingVendors.text, /broker@example/);
-    const approve = { email: 'vendor@example.test', status: 'Active', version: '0' };
-    assert.equal((await request('/admin/vendor-access', { cookie: admin, data: approve })).status, 403);
-    assert.equal((await request('/admin/vendor-access', { cookie: admin,
-      data: { ...approve, csrf: csrf(pendingVendors) } })).status, 303);
-    assert.equal((await request('/admin/vendor-access', { cookie: admin,
-      data: { ...approve, csrf: csrf(pendingVendors) } })).status, 409);
+    assert.match(pendingVendors.text, /0 pending applications/);
+    assert.doesNotMatch(pendingVendors.text, /vendor@example|broker@example/);
+    const initiallyActive = await request('/admin/vendors?status=Active', { cookie: admin });
+    assert.match(initiallyActive.text, /vendor@example/);
     assert.equal((await request('/admin/verification?email=broker%40example.test&file=mock-document', { cookie: admin })).text, '%PDF-test');
     const { cookie: broker } = await login('broker', 'broker@example.test');
     assert.equal((await login('partner', 'admin@example.test')).status, 401);
-    const sharedVendor = await login('partner', 'vendor@example.test');
-    assert.equal(sharedVendor.location, '/partner/dashboard');
-    const { cookie: vendor } = sharedVendor;
     const vendorHome = await request('/partner/dashboard?tab=leads', { cookie: vendor });
     assert.match(vendorHome.text, /My Properties/);
     assert.doesNotMatch(vendorHome.text, /My Leads|Private Buyer/);
@@ -183,15 +179,20 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.doesNotMatch(interest.text, /Private Buyer|buyer@example|9000000000|A home in Bengaluru|2099/);
     const unrelatedVendorEmail = 'unrelated-vendor@example.test';
     assert.equal((await request('/vendor/register', { data: { ...partner, email: unrelatedVendorEmail } })).status, 202);
+    const editAccounts = await request('/admin/accounts', { cookie: admin });
+    assert.equal((await request('/admin/account', { cookie: admin, data: {
+      csrf: csrf(editAccounts), email: unrelatedVendorEmail, status: 'Pending', version: '0', vendor: 'on',
+    } })).status, 303);
     const unrelatedPending = await login('vendor', unrelatedVendorEmail);
     assert.equal((await request(interestPath, { cookie: unrelatedPending.cookie })).status, 403);
     const morePendingVendors = await request('/admin/vendors?status=Pending', { cookie: admin });
     const reviewUnrelated = (status, recordVersion) => request('/admin/vendor-access', { cookie: admin, data: {
       csrf: csrf(morePendingVendors), email: unrelatedVendorEmail, status, version: recordVersion,
     } });
-    assert.equal((await reviewUnrelated('Rejected', '0')).status, 303);
+    assert.equal((await reviewUnrelated('Rejected', '1')).status, 303);
+    assert.equal((await reviewUnrelated('Active', '1')).status, 409);
     assert.equal((await login('vendor', unrelatedVendorEmail)).status, 401);
-    assert.equal((await reviewUnrelated('Active', '1')).status, 303);
+    assert.equal((await reviewUnrelated('Active', '2')).status, 303);
     const unrelated = await login('vendor', unrelatedVendorEmail);
     const foreign = await request(interestPath, { cookie: unrelated.cookie });
     assert.equal(foreign.status, 404);
@@ -207,6 +208,8 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await changeVendor('Suspended', String(beforeSuspension))).status, 303);
     assert.equal((await request(interestPath, { cookie: vendor })).status, 403);
     assert.equal((await login('vendor', 'vendor@example.test')).status, 401);
+    assert.equal((await request('/vendor/register', { data: { ...partner, email: 'vendor@example.test' } })).status, 202);
+    assert.equal((await login('partner', 'vendor@example.test')).status, 401);
     assert.match((await request('/property/' + propertyId)).text, /Workflow Villa/);
     const suspendedVendors = await request('/admin/vendors?status=Suspended', { cookie: admin });
     assert.match(suspendedVendors.text, /Restore access/);
@@ -214,7 +217,7 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request(interestPath, { cookie: vendor })).status, 200);
     const sharedAccounts = await request('/admin/accounts', { cookie: admin });
     assert.equal((await request('/admin/account', { cookie: admin, data: {
-      csrf: csrf(sharedAccounts), email: unrelatedVendorEmail, status: 'Active', version: '2', vendor: 'on', broker: 'on',
+      csrf: csrf(sharedAccounts), email: unrelatedVendorEmail, status: 'Active', version: '3', vendor: 'on', broker: 'on',
     } })).status, 303);
     const dualRoleBroker = await login('partner', unrelatedVendorEmail);
     const dualProperties = await request('/partner/dashboard?tab=properties', { cookie: dualRoleBroker.cookie });
@@ -228,7 +231,7 @@ test('public, admin, broker and vendor workflows', async () => {
     });
     assert.equal(sharedSignout.location, '/partner/login');
     assert.equal(sharedSignout.cookie, 'rivano_session=');
-    assert.equal((await reviewUnrelated('Suspended', '3')).status, 303);
+    assert.equal((await reviewUnrelated('Suspended', '4')).status, 303);
     assert.equal((await request('/vendor/dashboard', { cookie: unrelated.cookie })).status, 403);
     assert.equal((await request('/broker/dashboard', { cookie: dualRoleBroker.cookie })).status, 200);
     const profile = await request('/vendor/profile', { cookie: vendor });

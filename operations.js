@@ -93,18 +93,28 @@ export function operations(records, { secure = false, fields, uploadFields }) {
   }
 
   function loginPage(res, role, error = '') {
-    response(res, error ? 401 : 200, role === 'partner' ? 'Partner Login' : role + ' sign in', (error ? info(error) : '') +
+    const signIn = (error ? '<p class="error" role="alert">' + escape(error) + '</p>' : '') +
       form('/' + role + '/login', input('email', 'Email', '', 'email', 'required autocomplete="username"') +
-        input('password', 'Password', '', 'password', 'required autocomplete="current-password"'), 'Sign in') +
-      (role === 'admin' ? '' : `<p><a href="/${role}/register">Apply for access</a></p>`));
+        input('password', 'Password', '', 'password', 'required autocomplete="current-password"'), 'Sign in');
+    const signUp = role === 'partner' ? `<div class="partner-signup">
+      <a class="button button--ghost" href="/vendor/register">Vendor Sign Up</a>
+      <a class="text-link" href="/broker/register">Apply as a broker</a>
+    </div>` : role === 'admin' ? '' : `<p><a href="/${role}/register">Apply for access</a></p>`;
+    const content = signIn + signUp;
+    response(res, error ? 401 : 200, role === 'partner' ? 'Partner Login' : role + ' sign in',
+      role === 'partner' ? '<div class="partner-signin">' + content + '</div>' : content);
   }
 
   function applyPage(res, role) {
-    response(res, 200, role + ' registration', form('/' + role + '/register',
-      input('email', 'Email', '', 'email') + profileFields(role) +
-      input('password', 'Password (at least 12 characters)', '', 'password', 'required minlength="12" autocomplete="new-password"') +
-      '<label><span><input name="consent" type="checkbox" required> I agree that Rivano may use my application details to verify my account and manage portal access.</span></label>',
-      'Submit application'));
+    const vendor = role === 'vendor';
+    response(res, 200, vendor ? 'Vendor Sign Up' : 'Broker application',
+      (vendor ? info('You can sign in as soon as you register. Rivano reviews your listings before they appear on the website.') : '') +
+      form('/' + role + '/register',
+        input('email', 'Email', '', 'email', 'required autocomplete="email"') + profileFields(role) +
+        input('password', 'Password (at least 12 characters)', '', 'password', 'required minlength="12" maxlength="256" autocomplete="new-password"') +
+        '<label><span><input name="consent" type="checkbox" required> I agree that Rivano may use my application details to verify my account and manage portal access.</span></label>',
+        vendor ? 'Create vendor account' : 'Submit application') +
+      '<p><a href="/partner/login">Back to Partner Login</a></p>');
   }
 
   function listingForm(role, csrf, row) {
@@ -461,8 +471,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         response(res, 200, 'Apply for partner access',
           info('Choose how you plan to work with Rivano. If you already have an account, ask Rivano to add the other role.') +
           '<div class="ops-grid partner-apply">' +
-          card('List your properties', info('For owners and vendors who want to submit and manage listings.') +
-            '<a class="button" href="/vendor/register">Apply as a vendor</a>') +
+          card('List your properties', info('Sign up to start submitting and managing listings.') +
+            '<a class="button" href="/vendor/register">Vendor Sign Up</a>') +
           card('Work with buyers', info('For brokers who work with enquiries and site visits.') +
             '<a class="button" href="/broker/register">Apply as a broker</a>') + '</div>');
         return true;
@@ -536,11 +546,20 @@ export function operations(records, { secure = false, fields, uploadFields }) {
           !body.has('consent') || email === adminEmail) {
         return fail('Check your application details'), true;
       }
-      await records.add('account', { ...details, consentAt: new Date().toISOString(), password: await hashPassword(password), roles: [role], status: 'Pending' }, email);
-      await notifyStaff({ subject: 'New ' + role + ' application — ' + details.name, path: '/admin/accounts', replyTo: email,
-        rows: [['Name', details.name], ['Email', email], ['Phone', details.phone], ['Business', details.company], ['Location', details.location]] });
-      response(res, 202, 'Application received', info('Sign in to check approval status or upload verification documents.') +
-        '<p><a href="/partner/login">Partner Login</a></p>');
+      const vendor = role === 'vendor';
+      const registered = await records.add('account', {
+        ...details, consentAt: new Date().toISOString(), password: await hashPassword(password),
+        roles: [role], status: vendor ? 'Active' : 'Pending',
+      }, email);
+      if (registered) await notifyStaff({
+        subject: (vendor ? 'New vendor account' : 'New broker application') + ' — ' + details.name,
+        path: vendor ? '/admin/vendors' : '/admin/accounts', replyTo: email,
+        rows: [['Name', details.name], ['Email', email], ['Phone', details.phone], ['Business', details.company], ['Location', details.location]],
+      });
+      response(res, 202, vendor ? 'Continue to Partner Login' : 'Application received',
+        info(vendor ? 'Sign in with your vendor email and password to manage your listings.' :
+          'Sign in to check approval status or upload verification documents.') +
+        '<p><a class="button" href="/partner/login">Partner Login</a></p>');
       return true;
     }
 

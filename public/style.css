@@ -861,3 +861,8 @@ html, body { overflow-x: clip; }
   .header .brand--header { width: 60px; }
   .language-menu > summary .caret { display: none; }
 }
+
+.partner-signin { max-width: 540px; }
+.partner-signin .entry > .button { justify-self: stretch; }
+.partner-signup { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1rem; margin-top: 1rem; }
+.partner-signup .text-link { min-height: 44px; }

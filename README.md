@@ -30,8 +30,8 @@ labelled samples when there are no published listings.
   and Reviews to moderate testimonials. Use Content to update homepage copy,
   contact information, WhatsApp and the About page.
 - **Partners** apply at `/partner/register` and sign in at `/partner/login`.
-  Approved vendors see **My Properties** to manage listings, media, buyer
-  enquiries and visit activity. Approved brokers see **My Leads** to manage
+  New vendors can sign in immediately and open **My Properties** to manage
+  listings, media, buyer enquiries and visit activity. Approved brokers see **My Leads** to manage
   assigned leads, follow-ups, visits and commissions. Partners with both roles
   see both tabs under the same account. Customer contact details stay with
   authorized Rivano staff and assigned brokers.
@@ -40,8 +40,8 @@ labelled samples when there are no published listings.
   Requested visits require staff confirmation.
 
 Pending partners can sign in to update their own profile and upload verification
-documents. In **Admin → Vendors**, an administrator can filter applications,
-review documents, approve or reject pending vendors, and suspend or restore
+documents. In **Admin → Vendors**, an administrator can filter accounts,
+review documents and previously pending applications, and suspend or restore
 vendor portal access. Changing a vendor’s access leaves published listings
 available to guests. Listing publication is managed separately under
 **Admin → Properties**. Active
