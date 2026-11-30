@@ -89,7 +89,7 @@ async function handle(request, response, records, serveAsset, portal) {
     let file;
     if (parts[1] === 'media') {
       const row = records && await records.one('listing', parts[2]);
-      file = row?.data.status === 'Published' && row.data.media?.find(item => item.id === parts[3] && item.type.startsWith('image/') && !item.private);
+      file = row?.data.status === 'Published' && row.data.media?.find(item => item.id === parts[3] && item.type.startsWith('image/') && !item.private && !['Pending', 'Rejected'].includes(item.review));
     } else {
       const row = records && await records.one('review', parts[2]);
       file = row?.data.status === 'Published' && row.data.photoFile?.type.startsWith('image/') && row.data.photoFile;
@@ -205,6 +205,12 @@ async function handle(request, response, records, serveAsset, portal) {
     return redirect(response, '/thanks?kind=consult');
   }
 
+  if (pathname === '/sell') {
+    // Properties can only be listed from a partner account.
+    const partner = await portal.partnerFor(request);
+    response.writeHead(303, { Location: partner ? '/vendor/properties' : '/partner/register?next=/vendor/properties', 'Cache-Control': 'no-store' }).end();
+    return;
+  }
   if (request.method === 'POST' && ['/sell', '/contact', '/enquire', '/visit'].includes(pathname)) {
     const selling = pathname === '/sell';
     const form = selling ? await anyFields(request) : await fields(request);

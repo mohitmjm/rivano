@@ -179,7 +179,7 @@ export const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 2
 function photos(item) {
   const list = [];
   if (item.photo) list.push(item.photo);
-  for (const file of item.media || []) if (file.type?.startsWith('image/') && !file.private) list.push('/media/' + item.id + '/' + encodeURIComponent(file.id));
+  for (const file of item.media || []) if (file.type?.startsWith('image/') && !file.private && !['Pending', 'Rejected'].includes(file.review)) list.push('/media/' + item.id + '/' + encodeURIComponent(file.id));
   if (!list.length && item.image) list.push('/images/' + item.image + '.jpg');
   return list;
 }

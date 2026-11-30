@@ -123,9 +123,11 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       text('profile', 'Additional information (optional)', data.profile);
   }
 
-  function loginPage(res, role, error = '') {
+  const safeNext = value => /^\/(vendor|broker|partner)\/[a-z-]+(\?[a-z=0-9&-]*)?$/.test(value || '') ? value : '';
+  function loginPage(res, role, error = '', next = '') {
     const signIn = (error ? '<p class="error" role="alert">' + escape(error) + '</p>' : '') +
-      form('/' + role + '/login', input('email', 'Email', '', 'email', 'required autocomplete="username"') +
+      (next ? info('Sign in or create a partner account to list your property.') : '') +
+      form('/' + role + '/login', (next ? hidden('next', next) : '') + input('email', 'Email', '', 'email', 'required autocomplete="username"') +
         input('password', 'Password', '', 'password', 'required autocomplete="current-password"'), 'Sign in');
     const signUp = role === 'admin' ? '' : `<div class="partner-signup">
       <span>New to Rivano?</span><a class="button button--ghost" href="/partner/register">Become a Partner</a>
@@ -187,9 +189,13 @@ export function operations(records, { secure = false, fields, uploadFields }) {
 
   function mediaForm(role, csrf, row) {
     if (!driveEnabled()) return '';
-    const files = (row.data.media || []).map(file =>
-      `<li><a href="/${role}/media?id=${row.key}&file=${encodeURIComponent(file.id)}">${escape(file.name)}</a></li>`).join('');
-    return `${files ? '<ul>' + files + '</ul>' : ''}<form class="entry" method="post" enctype="multipart/form-data" action="/${role}/media">
+    const files = (row.data.media || []).map(file => {
+      const src = `/${role}/media?id=${row.key}&file=${encodeURIComponent(file.id)}`;
+      const state = file.private ? 'Private document' : file.review || 'Approved';
+      return `<li class="media-item">${file.type?.startsWith('image/') ? `<img src="${src}&inline=1" alt="" loading="lazy">` : '<span class="media-doc">PDF</span>'}
+<span><a href="${src}">${escape(file.name)}</a><small class="chip chip--${state.toLowerCase().replace(/\s+/g, '-')}">${escape(state === 'Pending' ? 'Awaiting approval' : state)}</small></span></li>`;
+    }).join('');
+    return `${files ? '<ul class="media-list">' + files + '</ul>' : ''}${role === 'admin' ? '' : '<p class="muted">New photos appear on the website after Rivano approves them.</p>'}<form class="entry" method="post" enctype="multipart/form-data" action="/${role}/media">
       ${hidden('csrf', csrf)}${hidden('id', row.key)}
       <label>Upload JPEG, PNG, WebP or PDF (up to 3 MB)<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" required></label>
       <button class="button">Upload to Drive</button></form>`;
@@ -302,6 +308,70 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       card('Buyer interest', info('Enquiries and visit requests for your properties.') + '<a class="button button--ghost" href="/vendor/buyer-interest">View buyer interest</a>') +
       card('Lead pool', info('Claim open opportunities that match your area.') + '<a class="button button--ghost" href="/broker/lead-pool">Open lead pool</a>') + '</div>';
     response(res, 200, 'Partner workspace', partnerNavigation(user, 'dashboard', csrf) + '<div class="ops-body">' + body + '</div>');
+  }
+
+  // Admin home: everything that needs a decision first, then the business at a glance.
+  async function adminOverview(listings, leads, accounts, csrf) {
+    const reviews = await records.all('review');
+    const viewRows = await records.all('views');
+    const views = new Map(viewRows.map(row => [row.key, row.data.count]));
+    const pendingListings = listings.filter(row => row.data.status === 'Pending');
+    const photoQueue = listings.flatMap(row => (row.data.media || []).filter(file => file.review === 'Pending' && !file.private && file.type?.startsWith('image/')).map(file => ({ row, file })));
+    const pendingPartners = accounts.filter(row => !row.data.roles.includes('admin') && (row.data.status === 'Pending' || row.data.vendorStatus === 'Pending'));
+    const pendingReviews = reviews.filter(row => row.data.status === 'Pending');
+    const newLeads = leads.filter(row => row.data.status === 'New');
+    const thumb = (row, file) => `/admin/media?id=${row.key}&file=${encodeURIComponent(file.id)}&inline=1`;
+    const cover = row => { const image = (row.data.media || []).find(file => file.type?.startsWith('image/') && !file.private); return image ? thumb(row, image) : row.data.photo || ''; };
+    const when = value => value ? escape(String(value).slice(0, 10)) : '';
+    const decide = (path, fields, label, cls = 'button', extra = '') => `<form method="post" action="/admin/${path}" class="inline-form">${hidden('csrf', csrf)}${Object.entries(fields).map(([k, v]) => hidden(k, v)).join('')}${extra}<button class="${cls}">${label}</button></form>`;
+    const kpi = (label, value, href, urgent = false) => `<a class="kpi${urgent && value ? ' kpi--urgent' : ''}" href="${href}"><span>${escape(label)}</span><strong>${value}</strong></a>`;
+    const awaiting = pendingListings.length + photoQueue.length + pendingPartners.length + pendingReviews.length;
+
+    const propertyQueue = pendingListings.map(row => {
+      const item = row.data;
+      const pendingPhotos = (item.media || []).filter(file => file.review === 'Pending' && !file.private).length;
+      return `<article class="approval-card">
+<div class="approval-media">${cover(row) ? `<img src="${escape(cover(row))}" alt="" loading="lazy">` : '<span>No photo yet</span>'}</div>
+<div class="approval-body"><p class="approval-meta">${escape(item.category || '')} · submitted ${when(row.created_at)}${item.owner ? ' · by ' + escape(item.owner) : ''}</p>
+<h3>${escape(item.name)}</h3><p>${escape(item.location || '')}${item.price ? ' · ₹' + Number(item.price).toLocaleString('en-IN') : ''}${item.area ? ' · ' + escape(item.area) : ''}</p>
+${item.description ? `<p class="muted approval-desc">${escape(String(item.description).slice(0, 220))}</p>` : ''}
+<div class="approval-actions">${decide('listing-decision', { id: row.key, version: row.version, decision: 'approve' }, 'Approve &amp; publish', 'button',
+  pendingPhotos ? `<label class="check"><input type="checkbox" name="photos" checked> Also approve ${pendingPhotos} photo${pendingPhotos === 1 ? '' : 's'}</label>` : '')}
+<details class="approval-more"><summary>Request changes or reject</summary>
+${decide('listing-decision', { id: row.key, version: row.version, decision: 'corrections' }, 'Request corrections', 'button button--ghost', '<label>Note to the partner<textarea name="feedback" rows="2" maxlength="1000" required></textarea></label>')}
+${decide('listing-decision', { id: row.key, version: row.version, decision: 'reject' }, 'Reject property', 'button button--danger', '<label>Reason (optional)<textarea name="feedback" rows="2" maxlength="1000"></textarea></label>')}
+</details><a class="text-link" href="/admin/properties">Edit full details</a></div></div></article>`;
+    }).join('') || '<p class="queue-empty">No properties are waiting for review.</p>';
+
+    const photoGroups = new Map();
+    for (const entry of photoQueue) photoGroups.set(entry.row.key, [...(photoGroups.get(entry.row.key) || []), entry]);
+    const photoGrid = [...photoGroups.values()].map(entries => {
+      const row = entries[0].row;
+      return `<article class="photo-group"><header><div><h3>${escape(row.data.name)}</h3><p class="muted">${entries.length} photo${entries.length === 1 ? '' : 's'} · ${escape(row.data.status)}</p></div>
+${decide('media-decision', { id: row.key, version: row.version, scope: 'all', decision: 'approve' }, 'Approve all', 'button button--small')}</header>
+<div class="photo-grid">${entries.map(({ file }) => `<figure class="photo-tile"><a href="${thumb(row, file)}" target="_blank" rel="noopener"><img src="${thumb(row, file)}" alt="${escape(file.name)}" loading="lazy"></a>
+<figcaption>${decide('media-decision', { id: row.key, version: row.version, file: file.id, decision: 'approve' }, '✓ Approve', 'button button--small')}${decide('media-decision', { id: row.key, version: row.version, file: file.id, decision: 'reject' }, '✕ Reject', 'button button--small button--danger')}</figcaption></figure>`).join('')}</div></article>`;
+    }).join('') || '<p class="queue-empty">No photos are waiting for approval.</p>';
+
+    const partnerList = pendingPartners.map(row => `<li><div><strong>${escape(row.data.name || row.key)}</strong><span>${escape(row.key)}${row.data.phone ? ' · ' + escape(row.data.phone) : ''}${row.data.documents?.length ? ' · ' + row.data.documents.length + ' document(s)' : ''}</span></div>
+<div class="row-actions">${decide('partner-decision', { email: row.key, version: row.version, decision: 'approve' }, 'Approve partner', 'button button--small')}${decide('partner-decision', { email: row.key, version: row.version, decision: 'reject' }, 'Reject', 'button button--small button--ghost')}<a class="text-link" href="/admin/accounts">Details</a></div></li>`).join('');
+
+    const recentLeads = leads.toSorted((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 6).map(row => `<li><div><strong>${escape(row.data.name || 'Lead')}</strong><span>${escape({ enquire: 'Buyer enquiry', visit: 'Site visit', sell: 'Seller', contact: 'Contact', consult: 'Consultation' }[row.data.kind] || row.data.kind)} · ${escape(row.data.status)} · ${when(row.created_at)}</span></div><a class="text-link" href="/admin/leads?q=${encodeURIComponent(row.data.email || row.data.phone || '')}">Open</a></li>`).join('');
+    const mostViewed = viewRows.toSorted((a, b) => b.data.count - a.data.count).slice(0, 5).map(row => `<li><div><strong>${escape(listings.find(item => item.key === row.key)?.data.name || row.key)}</strong><span>${row.data.count} views</span></div></li>`).join('');
+    const converted = leads.filter(row => row.data.status === 'Converted').length;
+
+    return `<section class="admin-hero"><div><p class="eyebrow">Admin overview</p><h2>${awaiting ? awaiting + ' item' + (awaiting === 1 ? '' : 's') + ' need your decision' : 'Everything is up to date'}</h2>
+<p class="muted">Approve properties and photos before they appear on the website.</p></div><a class="button" href="/admin/properties">Add a property</a></section>
+<div class="kpi-row">${kpi('Properties to review', pendingListings.length, '#approvals', true)}${kpi('Photos to approve', photoQueue.length, '#photos', true)}${kpi('Partners to approve', pendingPartners.length, '#partners', true)}${kpi('Reviews to moderate', pendingReviews.length, '/admin/reviews', true)}
+${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published', listings.filter(row => row.data.status === 'Published').length, '/admin/properties')}${kpi('Conversion', leads.length ? (100 * converted / leads.length).toFixed(1) + '%' : '0%', '/admin/leads')}</div>
+<section class="admin-section" id="approvals"><header class="admin-section-head"><h2>Properties awaiting approval</h2><span class="count">${pendingListings.length}</span></header><div class="approval-list">${propertyQueue}</div></section>
+<section class="admin-section" id="photos"><header class="admin-section-head"><h2>Photos awaiting approval</h2><span class="count">${photoQueue.length}</span></header><p class="muted">Only approved photos are shown on the public website.</p>${photoGrid}</section>
+<div class="admin-columns">
+<section class="admin-section" id="partners"><header class="admin-section-head"><h2>Partner sign-ups</h2><span class="count">${pendingPartners.length}</span></header>${partnerList ? '<ul class="admin-list">' + partnerList + '</ul>' : '<p class="queue-empty">No partners are waiting.</p>'}</section>
+<section class="admin-section"><header class="admin-section-head"><h2>Latest leads</h2><a class="text-link" href="/admin/leads">All leads</a></header>${recentLeads ? '<ul class="admin-list">' + recentLeads + '</ul>' : '<p class="queue-empty">No leads yet.</p>'}</section>
+<section class="admin-section"><header class="admin-section-head"><h2>Most viewed</h2></header>${mostViewed ? '<ul class="admin-list">' + mostViewed + '</ul>' : '<p class="queue-empty">No property views recorded yet.</p>'}</section>
+<section class="admin-section"><header class="admin-section-head"><h2>Quick links</h2></header><ul class="admin-list admin-links">${[['Manage properties', '/admin/properties'], ['Leads & assignments', '/admin/leads'], ['Partner accounts', '/admin/accounts'], ['Customer reviews', '/admin/reviews'], ['Website content', '/admin/content'], ['Activity log', '/admin/activity'], ['Export leads (CSV)', '/admin/export']].map(([label, href]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul></section>
+</div>`;
   }
 
   async function dashboard(res, role, user, csrf, page, search, partner = null) {
@@ -476,6 +546,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
           input('currentPassword', 'Current password', '', 'password', 'required maxlength="256" autocomplete="current-password"') +
           input('newPassword', 'New password (' + partnerPasswordHint + ')', '', 'password', newPasswordAttributes),
           'Change password', csrf));
+    } else if (admin) {
+      body = await adminOverview(itemRows, leadRows, accounts, csrf);
     } else {
       const viewCounts = admin ? await records.all('views') : [];
       const mostViewed = viewCounts.toSorted((a, b) => b.data.count - a.data.count).slice(0, 5);
@@ -498,7 +570,12 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       nav + '<div class="ops-body">' + (partner?.status || '') + body + '</div>');
   }
 
-  return async function handleOperations(req, res, pathname, search) {
+  async function partnerFor(req) {
+    const [, user] = await userFor(req);
+    return user && partnerAccess(user) ? user : null;
+  }
+
+  const handle = async function handleOperations(req, res, pathname, search) {
     let [, role, page = 'dashboard', trailing] = pathname.split('/');
     if (!roles.includes(role) && role !== 'partner') return false;
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -560,8 +637,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     if (page === 'login') {
       if (!isPost) {
         if (role === 'broker' || role === 'vendor') return redirect(res, '/partner/login'), true;
-        if (role === 'partner' && partnerAccess(user)) return redirect(res, '/partner/dashboard'), true;
-        return loginPage(res, role), true;
+        if (role === 'partner' && partnerAccess(user)) return redirect(res, safeNext(search.get('next')) || '/partner/dashboard'), true;
+        return loginPage(res, role, '', safeNext(search.get('next'))), true;
       }
       const email = get('email', 254).toLowerCase();
       const password = body.get('password') || '';
@@ -574,8 +651,9 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const pending = role !== 'admin' && roleStatus(account, role) === 'Pending';
       if (password.length <= 256 && await checkPassword(password, account?.data.password) &&
           (role === 'partner' ? partnerAccess(account) : canAccess(account, role) || pending)) {
-        redirect(res, '/' + role + (pending ? '/profile' : '/dashboard'), { 'Set-Cookie': auth.cookie(email, account.data.credentialVersion) });
-      } else loginPage(res, role, 'Sign-in failed. Check your credentials or account status.');
+        const next = role === 'partner' && !pending ? safeNext(get('next', 200)) : '';
+        redirect(res, next || '/' + role + (pending ? '/profile' : '/dashboard'), { 'Set-Cookie': auth.cookie(email, account.data.credentialVersion) });
+      } else loginPage(res, role, 'Sign-in failed. Check your credentials or account status.', safeNext(get('next', 200)));
       return true;
     }
 
@@ -602,7 +680,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       });
       response(res, 202, 'Welcome to Rivano Partners',
         info('Sign in with your email and password. You can list properties straight away; lead tools open once Rivano approves your account.') +
-        '<p><a class="button" href="/partner/login">Partner Login</a></p>');
+        '<p><a class="button" href="/partner/login?next=/vendor/properties">Sign in and add your property</a></p>');
       return true;
     }
 
@@ -647,7 +725,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         const file = item.data.media?.find(entry => entry.id === search.get('file'));
         if (!file) return fail('File not found', 404), true;
         const resource = await readDriveFile(file.id);
-        res.writeHead(200, { 'Content-Type': file.type, 'Content-Disposition': 'attachment', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        const inline = search.get('inline') === '1' && file.type.startsWith('image/');
+        res.writeHead(200, { 'Content-Type': file.type, 'Content-Disposition': inline ? 'inline' : 'attachment', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
         res.end(Buffer.from(await resource.arrayBuffer()));
         return true;
       }
@@ -663,9 +742,12 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         return fail('Drive could not save the file', 503), true;
       }
       const status = role === 'vendor' && item.data.status === 'Published' ? 'Pending' : item.data.status;
-      const attached = await records.update(item, { ...item.data, status, media: [...(item.data.media || []), { ...uploaded, name: file.name.slice(0, 150) }] });
+      const review = role === 'admin' ? 'Approved' : 'Pending';
+      const attached = await records.update(item, { ...item.data, status, media: [...(item.data.media || []), { ...uploaded, name: file.name.slice(0, 150), review, uploadedBy: user.key, uploadedAt: new Date().toISOString() }] });
       if (!attached) return fail('The file was uploaded to Drive, but the listing changed before it could be attached.', 409), true;
       await audit('Uploaded property file', itemId);
+      if (review === 'Pending') await notifyStaff({ subject: 'New property photo awaiting approval — ' + item.data.name, path: '/admin/dashboard#approvals',
+        rows: [['Property', item.data.name], ['Uploaded by', user.key], ['File', file.name.slice(0, 150)]] });
       return redirect(res, '/' + role + '/properties'), true;
     }
     if (role === 'admin' && page === 'asset' && isPost) {
@@ -747,6 +829,47 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       return redirect(res, '/broker/leads'), true;
     }
 
+    if (role === 'admin' && ['listing-decision', 'media-decision', 'partner-decision'].includes(page)) {
+      const back = () => redirect(res, '/admin/dashboard#approvals');
+      if (page === 'partner-decision') {
+        const account = await records.one('account', get('email', 254));
+        if (!account || account.data.roles.includes('admin')) return fail('Partner not found', 404), true;
+        if (get('version') !== String(account.version)) return fail('This record changed. Reload and try again.', 409), true;
+        const approve = get('decision') === 'approve';
+        const updated = await records.update(account, { ...account.data, roles: approve ? ['broker', 'vendor'] : account.data.roles,
+          status: approve ? 'Active' : 'Rejected', ...(approve ? { vendorStatus: 'Active' } : {}) });
+        if (!updated) return fail('This record changed. Reload and try again.', 409), true;
+        await audit((approve ? 'Approved' : 'Rejected') + ' partner', account.key);
+        return back(), true;
+      }
+      const listing = slug(get('id', 100)) && await records.one('listing', get('id', 100));
+      if (!listing) return fail('Property not found', 404), true;
+      if (get('version') !== String(listing.version)) return fail('This record changed. Reload and try again.', 409), true;
+      let next;
+      if (page === 'media-decision') {
+        const decision = { approve: 'Approved', reject: 'Rejected' }[get('decision')];
+        const fileId = get('file', 200);
+        const target = get('scope') === 'all' ? null : fileId;
+        if (!decision || (target && !listing.data.media?.some(file => file.id === target))) return fail('Photo not found', 404), true;
+        next = { ...listing.data, media: (listing.data.media || []).map(file =>
+          !file.private && (target ? file.id === target : file.review === 'Pending') ? { ...file, review: decision, reviewedAt: new Date().toISOString() } : file) };
+        await audit(decision + (target ? ' property photo' : ' all pending photos'), listing.key);
+      } else {
+        const decision = get('decision');
+        const feedback = get('feedback', 1000);
+        if (!['approve', 'corrections', 'reject'].includes(decision) || (decision === 'corrections' && !feedback)) return fail('Add a note for the requested corrections'), true;
+        if (decision === 'approve' && (!listing.data.name || !listing.data.price || !listing.data.description)) return fail('Add a name, price and description before publishing'), true;
+        next = { ...listing.data, status: { approve: 'Published', corrections: 'Corrections requested', reject: 'Rejected' }[decision],
+          feedback: decision === 'approve' ? listing.data.feedback : feedback,
+          media: decision === 'approve' && body.has('photos')
+            ? (listing.data.media || []).map(file => !file.private && file.review === 'Pending' ? { ...file, review: 'Approved', reviewedAt: new Date().toISOString() } : file)
+            : listing.data.media };
+        await audit({ approve: 'Published property', corrections: 'Requested property corrections', reject: 'Rejected property' }[decision], listing.key);
+      }
+      if (!await records.update(listing, next)) return fail('This record changed. Reload and try again.', 409), true;
+      return back(), true;
+    }
+
     if (role === 'admin' && page === 'seller-draft') {
       const key = get('id', 100);
       const lead = slug(key) && await records.one('lead', key);
@@ -761,7 +884,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         state: submission.state, district: submission.district, taluka: submission.taluka, village: submission.village,
         areaValue: submission.areaValue, areaUnit: submission.areaUnit,
         area: submission.areaValue ? submission.areaValue.toLocaleString('en-IN') + ' ' + submission.areaUnit : '',
-        details: submission.details || {}, media: submission.media || [] }, listing);
+        details: submission.details || {}, media: (submission.media || []).map(file => file.private ? file : { ...file, review: 'Pending' }) }, listing);
       await audit('Created property draft from seller lead', key);
       await records.update(lead, { ...lead.data, listing });
       return redirect(res, '/admin/properties'), true;
@@ -921,6 +1044,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     }
     return true;
   };
+  handle.partnerFor = partnerFor;
+  return handle;
 }
 
 export function validHttps(value) {
