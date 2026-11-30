@@ -29,6 +29,9 @@ const partnerTabs = [
   { key: 'leads', role: 'broker', label: 'My Leads', glyph: 'mail' },
 ];
 const verifiedDocsLimit = 5;
+const partnerPasswordMinimum = 8;
+const partnerPasswordHint = 'at least ' + partnerPasswordMinimum + ' characters';
+const newPasswordAttributes = `required minlength="${partnerPasswordMinimum}" maxlength="256" autocomplete="new-password"`;
 const dateTime = value => value && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value) && Number.isFinite(Date.parse(value + ':00+05:30'));
 const response = (res, status, title, body) => {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -112,7 +115,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       (vendor ? info('You can sign in as soon as you register. Rivano reviews your listings before they appear on the website.') : '') +
       form('/' + role + '/register',
         input('email', 'Email', '', 'email', 'required autocomplete="email"') + profileFields(role) +
-        input('password', 'Password (at least 12 characters)', '', 'password', 'required minlength="12" maxlength="256" autocomplete="new-password"') +
+        input('password', 'Password (' + partnerPasswordHint + ')', '', 'password', newPasswordAttributes) +
         '<label><span><input name="consent" type="checkbox" required> I agree that Rivano may use my application details to verify my account and manage portal access.</span></label>',
         vendor ? 'Create vendor account' : 'Submit application') +
       '<p><a href="/partner/login">Back to Partner Login</a></p>');
@@ -430,7 +433,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         card('Verification documents', verificationForm(role, csrf, user) || info('Document upload is currently unavailable.')) +
         card('Change password', form('/' + role + '/password', versionField(user) +
           input('currentPassword', 'Current password', '', 'password', 'required maxlength="256" autocomplete="current-password"') +
-          input('newPassword', 'New password (at least 12 characters)', '', 'password', 'required minlength="12" maxlength="256" autocomplete="new-password"'),
+          input('newPassword', 'New password (' + partnerPasswordHint + ')', '', 'password', newPasswordAttributes),
           'Change password', csrf));
     } else {
       const viewCounts = admin ? await records.all('views') : [];
@@ -543,7 +546,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const email = get('email', 254).toLowerCase();
       const password = body.get('password') || '';
       const details = profileData();
-      if (!validProfile(details) || !/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email) || password.length < 12 || password.length > 256 ||
+      if (!validProfile(details) || !/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email) || password.length < partnerPasswordMinimum || password.length > 256 ||
           !body.has('consent') || email === adminEmail) {
         return fail('Check your application details'), true;
       }
@@ -671,9 +674,9 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     if (page === 'password' && role !== 'admin') {
       const current = body.get('currentPassword') || '';
       const replacement = body.get('newPassword') || '';
-      if (current.length > 256 || replacement.length < 12 || replacement.length > 256 ||
+      if (current.length > 256 || replacement.length < partnerPasswordMinimum || replacement.length > 256 ||
           current === replacement || !await checkPassword(current, user.data.password)) {
-        return fail('Check your current password and choose a different password of at least 12 characters'), true;
+        return fail('Check your current password and choose a different password of ' + partnerPasswordHint), true;
       }
       const credentialVersion = (user.data.credentialVersion ?? 0) + 1;
       if (get('version') !== String(user.version) ||

@@ -20,10 +20,11 @@ test('public, admin, broker and vendor workflows', async () => {
   const { port } = probe.address();
   await new Promise(resolve => probe.close(resolve));
   const base = 'http://127.0.0.1:' + port;
-  const password = 'test-only-password-1234';
+  const password = 'test-123';
+  const adminPassword = 'test-only-admin-password-1234';
   const env = { ...process.env, HOST: '127.0.0.1', PORT: String(port),
     RIVANO_SESSION_SECRET: 'test-only-session-secret-that-is-long',
-    RIVANO_ADMIN_EMAIL: 'admin@example.test', RIVANO_ADMIN_PASSWORD: password };
+    RIVANO_ADMIN_EMAIL: 'admin@example.test', RIVANO_ADMIN_PASSWORD: adminPassword };
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } });
   env.GOOGLE_DRIVE_FOLDER_ID = 'mock-folder';
@@ -57,7 +58,7 @@ test('public, admin, broker and vendor workflows', async () => {
     const csrf = result => result.text.match(/name="csrf" value="([^"]+)"/)?.[1];
     const version = result => result.text.match(/name="version" value="([^"]+)"/)?.[1];
     const id = result => result.text.match(/name="id" value="([^"]+)"/)?.[1];
-    const login = (role, email) => request('/' + role + '/login', { data: { email, password } });
+    const login = (role, email) => request('/' + role + '/login', { data: { email, password: email === 'admin@example.test' ? adminPassword : password } });
     const landing = await request('/');
     assert.equal(landing.status, 200);
     assert.match(landing.text, /href="\/partner\/login"/);
@@ -93,6 +94,9 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/vendor/dashboard', { cookie: pendingBroker.cookie })).status, 403);
 
     const vendorBasics = { name: 'Vendor', phone: partner.phone };
+    assert.equal((await request('/vendor/register', { data: {
+      ...vendorBasics, consent: 'on', password: 'test-12', email: 'vendor@example.test',
+    } })).status, 422);
     const signup = await request('/vendor/register', { data: {
       ...vendorBasics, consent: 'on', password, email: 'vendor@example.test',
     } });
@@ -278,8 +282,10 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match((await request('/broker/properties', { cookie: broker })).text, /Workflow Villa.*Assigned to you/);
     assert.doesNotMatch((await request('/broker/properties', { cookie: secondBroker })).text, /Workflow Villa/);
     const latestProfile = await request('/vendor/profile', { cookie: vendor });
+    assert.equal((await request('/vendor/password', { cookie: vendor, data: { csrf: csrf(latestProfile),
+      version: version(latestProfile), currentPassword: password, newPassword: 'new-123' } })).status, 422);
     const changed = await request('/vendor/password', { cookie: vendor, data: { csrf: csrf(latestProfile),
-      version: version(latestProfile), currentPassword: password, newPassword: 'test-only-new-password-456' } });
+      version: version(latestProfile), currentPassword: password, newPassword: 'new-1234' } });
     assert.equal(changed.status, 303);
     assert.equal((await request('/vendor/profile', { cookie: vendor })).status, 303);
     assert.equal((await request('/vendor/profile', { cookie: changed.cookie })).status, 200);
