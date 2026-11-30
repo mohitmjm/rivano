@@ -5,6 +5,7 @@
     { "source": "/", "destination": "/api/rivano?__rivano_path=/" },
     { "source": "/:page(buy|sell|contact|enquire|thanks|about|review|visit|consult|resources|locations|privacy|terms)", "destination": "/api/rivano?__rivano_path=/:page" },
     { "source": "/sitemap.xml", "destination": "/api/rivano?__rivano_path=/sitemap.xml" },
+    { "source": "/robots.txt", "destination": "/api/rivano?__rivano_path=/robots.txt" },
     { "source": "/category/:id", "destination": "/api/rivano?__rivano_path=/category/:id" },
     { "source": "/location/:id", "destination": "/api/rivano?__rivano_path=/location/:id" },
     { "source": "/media/:listing/:file", "destination": "/api/rivano?__rivano_path=/media/:listing/:file" },

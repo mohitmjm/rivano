@@ -316,6 +316,81 @@ Listing not found.|लिस्टिंग नहीं मिली।|Listing
 Listings are temporarily unavailable. Please try again.|लिस्टिंग अभी उपलब्ध नहीं हैं। कृपया फिर से कोशिश करें।|Listings abhi available nahi hain. Dobara koshish karein.
 Something went wrong. Please try again.|कुछ गड़बड़ हुई। कृपया फिर से कोशिश करें।|Kuch gadbad hui. Dobara koshish karein.
 Listings are temporarily unavailable. Please check back soon.|लिस्टिंग अभी उपलब्ध नहीं हैं। कुछ समय बाद फिर देखें।|Listings abhi available nahi hain. Thodi der baad phir dekhein.
+Beyond Properties.|प्रॉपर्टी से आगे।|Property Se Aage.
+Discover Possibilities.|संभावनाएँ खोजें।|Sambhavnayein Khojein.
+Discover exceptional homes, valuable land and investment opportunities with Rivano Realty.|रिवानो रियल्टी के साथ बेहतरीन घर, कीमती ज़मीन और निवेश के अवसर खोजें।|Rivano Realty ke saath behtareen ghar, keemti zameen aur investment ke mauke khojein.
+I want to|मैं चाहता/चाहती हूँ|Main chahta/chahti hoon
+District, taluka or locality|ज़िला, तालुका या इलाका|District, taluka ya ilaaka
+Any budget|कोई भी बजट|Koi bhi budget
+Under ₹20 Lakh|₹20 लाख से कम|₹20 Lakh se kam
+₹20 Lakh – ₹50 Lakh|₹20 लाख – ₹50 लाख|₹20 Lakh – ₹50 Lakh
+₹50 Lakh – ₹1 Cr|₹50 लाख – ₹1 करोड़|₹50 Lakh – ₹1 Crore
+₹1 Cr – ₹5 Cr|₹1 करोड़ – ₹5 करोड़|₹1 Crore – ₹5 Crore
+Above ₹5 Cr|₹5 करोड़ से अधिक|₹5 Crore se zyada
+Search|खोजें|Search Karein
+Scroll|नीचे देखें|Neeche Dekhein
+A world of properties.|प्रॉपर्टी की एक पूरी दुनिया।|Properties ki ek poori duniya.
+Homes, land and workplaces across the region — choose where your story begins.|पूरे क्षेत्र में घर, ज़मीन और कार्यस्थल — चुनें आपकी कहानी कहाँ से शुरू हो।|Poore ilaake mein ghar, zameen aur workplaces — chuniye aapki kahani kahan se shuru ho.
+Discover|खोजें|Discover Karein
+Exceptional opportunities.|बेहतरीन अवसर।|Behtareen Mauke.
+Handpicked homes, land and investments — saved, shared and visited at your pace.|चुने हुए घर, ज़मीन और निवेश — अपनी सुविधा से सेव करें, शेयर करें और देखें।|Chune hue ghar, zameen aur investments — apni suvidha se save, share aur visit karein.
+Our next listings are being prepared. Tell us what you need and we will find it for you.|हमारी अगली लिस्टिंग तैयार हो रही हैं। बताइए आपको क्या चाहिए, हम आपके लिए खोजेंगे।|Hamari agli listings taiyaar ho rahi hain. Bataiye aapko kya chahiye, hum aapke liye khojenge.
+Latest|नवीनतम|Latest
+Land & investment|ज़मीन और निवेश|Zameen aur Investment
+By location|इलाके के अनुसार|Location ke hisaab se
+Saved|सेव की गई|Saved
+Layout|लेआउट|Layout
+Grid view|ग्रिड व्यू|Grid View
+List view|सूची व्यू|List View
+No saved properties yet. Tap the heart on any property to keep it here.|अभी कोई सेव की गई प्रॉपर्टी नहीं है। किसी भी प्रॉपर्टी पर दिल का निशान दबाएँ।|Abhi koi saved property nahi hai. Kisi bhi property par heart dabaiye.
+Request details|जानकारी माँगें|Details Maangein
+Schedule a site visit|साइट विज़िट तय करें|Site Visit Fix Karein
+Status|स्थिति|Status
+Water|पानी|Paani
+Tell us what you are looking for|बताइए आप क्या खोज रहे हैं|Bataiye aap kya dhoondh rahe hain
+Share your budget, preferred location and property type. A Rivano advisor will contact you with suitable options as they become available.|अपना बजट, पसंदीदा इलाका और प्रॉपर्टी का प्रकार बताएँ। उपयुक्त विकल्प मिलते ही रिवानो सलाहकार आपसे संपर्क करेंगे।|Apna budget, pasandida location aur property type batayein. Sahi options milte hi Rivano advisor aapse contact karenge.
+Share my requirement|मेरी ज़रूरत भेजें|Meri Requirement Bhejein
+The Rivano experience|रिवानो अनुभव|Rivano Experience
+Real Estate.|रियल एस्टेट।|Real Estate.
+Real Relationships.|सच्चे रिश्ते।|Sacche Rishte.
+How we work with every buyer, seller and partner — from the first conversation to the final signature.|हर खरीदार, विक्रेता और पार्टनर के साथ हम कैसे काम करते हैं — पहली बातचीत से अंतिम हस्ताक्षर तक।|Har buyer, seller aur partner ke saath hum kaise kaam karte hain — pehli baat se aakhri signature tak.
+Understand your requirements|आपकी ज़रूरतें समझना|Aapki zarooratein samajhna
+We listen first — budget, location, purpose and timeline.|हम पहले सुनते हैं — बजट, इलाका, उद्देश्य और समय-सीमा।|Hum pehle sunte hain — budget, location, purpose aur timeline.
+Discover suitable properties|उपयुक्त प्रॉपर्टी खोजना|Sahi properties dhoondhna
+A shortlist of reviewed listings that genuinely fit.|जाँची गई लिस्टिंग की छोटी सूची जो सच में फिट हो।|Reviewed listings ki shortlist jo sach mein fit ho.
+Arrange site visits|साइट विज़िट की व्यवस्था|Site visits arrange karna
+In person or by video call, at a time that suits you.|व्यक्तिगत रूप से या वीडियो कॉल पर, आपकी सुविधा के समय।|Khud aakar ya video call par, aapke suvidha ke time par.
+Coordinate documentation & due diligence|दस्तावेज़ और जाँच-पड़ताल का समन्वय|Documents aur due diligence coordinate karna
+We organise the paperwork and connect you with the right professionals.|हम कागज़ी काम व्यवस्थित करते हैं और सही विशेषज्ञों से जोड़ते हैं।|Hum paperwork sambhalte hain aur sahi professionals se jodte hain.
+Support transaction completion|सौदा पूरा होने तक सहयोग|Deal poori hone tak support
+Through negotiation, agreement and registration.|मोलभाव, समझौते और रजिस्ट्रेशन तक।|Negotiation, agreement aur registration tak.
+Real estate solutions, built around you.|आपके लिए बनाए गए रियल एस्टेट समाधान।|Aapke liye bane real estate solutions.
+Questions|सवाल|Sawaal
+Frequently asked questions.|अक्सर पूछे जाने वाले सवाल।|Aksar pooche jaane wale sawaal.
+How do I list my property with Rivano Realty?|रिवानो रियल्टी पर अपनी प्रॉपर्टी कैसे लिस्ट करूँ?|Rivano Realty par apni property kaise list karun?
+Use “List Your Property” to share the details, location and photographs. Our team reviews every submission before it is published.|“अपनी प्रॉपर्टी लिस्ट करें” से जानकारी, इलाका और फ़ोटो भेजें। प्रकाशित करने से पहले हमारी टीम हर सबमिशन जाँचती है।|“List Your Property” se details, location aur photos bhejein. Publish karne se pehle hamari team har submission check karti hai.
+Can I visit a property before deciding?|क्या मैं फ़ैसला करने से पहले प्रॉपर्टी देख सकता हूँ?|Kya main decide karne se pehle property dekh sakta hoon?
+Yes. Request a site visit from any property page. Our team confirms a time that suits you, in person or by video call.|हाँ। किसी भी प्रॉपर्टी पेज से साइट विज़िट माँगें। हमारी टीम आपकी सुविधा का समय तय करेगी, व्यक्तिगत रूप से या वीडियो कॉल पर।|Haan. Kisi bhi property page se site visit request karein. Hamari team aapke suvidha ka time confirm karegi, khud aakar ya video call par.
+Which areas do you serve?|आप किन इलाकों में सेवा देते हैं?|Aap kin ilaakon mein service dete hain?
+We currently focus on Nagpur and the surrounding talukas. Tell us your requirement if you are looking elsewhere.|फ़िलहाल हम नागपुर और आसपास के तालुकों पर ध्यान देते हैं। कहीं और खोज रहे हों तो अपनी ज़रूरत बताएँ।|Abhi hum Nagpur aur aas-paas ke talukon par focus karte hain. Kahin aur dhoondh rahe hain to apni requirement batayein.
+Do you help with documents?|क्या आप दस्तावेज़ों में मदद करते हैं?|Kya aap documents mein help karte hain?
+We coordinate the documents involved in a transaction and point you to the official land-record portals. Title verification should be done by a qualified advocate.|हम सौदे से जुड़े दस्तावेज़ों का समन्वय करते हैं और आधिकारिक भूमि-अभिलेख पोर्टल बताते हैं। मालिकाना हक़ की जाँच योग्य वकील से कराएँ।|Hum deal ke documents coordinate karte hain aur official land-record portals batate hain. Title verification qualified advocate se karwayein.
+Happy Customers, Happy Homes.|खुश ग्राहक, खुशहाल घर।|Khush Customers, Khushhaal Ghar.
+Your next chapter|आपका अगला अध्याय|Aapka Agla Chapter
+Your Next Chapter|आपका अगला अध्याय|Aapka Agla Chapter
+Begins Here.|यहीं से शुरू होता है।|Yahin Se Shuru Hota Hai.
+Whether you are buying, selling or simply exploring, we are ready when you are.|आप खरीद रहे हों, बेच रहे हों या बस देख रहे हों, हम तैयार हैं।|Aap khareed rahe hon, bech rahe hon ya bas dekh rahe hon, hum taiyaar hain.
+Find Your Property|अपनी प्रॉपर्टी खोजें|Apni Property Khojein
+Speak With Our Team|हमारी टीम से बात करें|Hamari Team Se Baat Karein
+Residential|आवासीय|Residential
+Land & farms|ज़मीन और खेत|Zameen aur Khet
+Commercial|व्यावसायिक|Commercial
+Government resources|सरकारी संसाधन|Sarkari Resources
+Browse|देखें|Dekhein
+Menu|मेनू|Menu
+Properties · People · Possibilities|प्रॉपर्टी · लोग · संभावनाएँ|Properties · People · Possibilities
+Review & submit|जाँचें और भेजें|Check karke Bhejein
+Please check your details before submitting.|भेजने से पहले अपनी जानकारी जाँच लें।|Bhejne se pehle apni details check kar lein.
 `.trim().split('\n').map(line => {
     const [english, hindi, hinglish] = line.split('|');
     return [english.toLowerCase(), { hi: hindi, 'hi-Latn': hinglish }];
@@ -615,6 +690,81 @@ Listing not found.|मालमत्तेची जाहिरात सा�
 Listings are temporarily unavailable. Please try again.|मालमत्तेच्या जाहिराती तात्पुरत्या उपलब्ध नाहीत. पुन्हा प्रयत्न करा.
 Listings are temporarily unavailable. Please check back soon.|मालमत्तेच्या जाहिराती तात्पुरत्या उपलब्ध नाहीत. थोड्या वेळाने पुन्हा पहा.
 Something went wrong. Please try again.|काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.
+Beyond Properties.|मालमत्तेच्या पलीकडे.
+Discover Possibilities.|शक्यता शोधा.
+Discover exceptional homes, valuable land and investment opportunities with Rivano Realty.|रिवानो रियल्टीसोबत उत्तम घरे, मौल्यवान जमीन आणि गुंतवणुकीच्या संधी शोधा.
+I want to|मला हवे आहे
+District, taluka or locality|जिल्हा, तालुका किंवा परिसर
+Any budget|कोणतेही बजेट
+Under ₹20 Lakh|₹20 लाखांपेक्षा कमी
+₹20 Lakh – ₹50 Lakh|₹20 लाख – ₹50 लाख
+₹50 Lakh – ₹1 Cr|₹50 लाख – ₹1 कोटी
+₹1 Cr – ₹5 Cr|₹1 कोटी – ₹5 कोटी
+Above ₹5 Cr|₹5 कोटींपेक्षा जास्त
+Search|शोधा
+Scroll|खाली पहा
+A world of properties.|मालमत्तांचे एक संपूर्ण विश्व.
+Homes, land and workplaces across the region — choose where your story begins.|परिसरातील घरे, जमीन आणि कार्यालये — तुमची कहाणी कुठून सुरू होईल ते निवडा.
+Discover|शोधा
+Exceptional opportunities.|उत्तम संधी.
+Handpicked homes, land and investments — saved, shared and visited at your pace.|निवडक घरे, जमीन आणि गुंतवणूक — तुमच्या सोयीने जतन करा, शेअर करा आणि पाहा.
+Our next listings are being prepared. Tell us what you need and we will find it for you.|आमच्या पुढील जाहिराती तयार होत आहेत. तुम्हाला काय हवे ते सांगा, आम्ही शोधून देऊ.
+Latest|नवीन
+Land & investment|जमीन आणि गुंतवणूक
+By location|ठिकाणानुसार
+Saved|जतन केलेल्या
+Layout|मांडणी
+Grid view|ग्रिड दृश्य
+List view|यादी दृश्य
+No saved properties yet. Tap the heart on any property to keep it here.|अजून कोणतीही मालमत्ता जतन केलेली नाही. कोणत्याही मालमत्तेवरील हृदय चिन्ह दाबा.
+Request details|माहिती मागवा
+Schedule a site visit|भेटीची वेळ ठरवा
+Status|स्थिती
+Water|पाणी
+Tell us what you are looking for|तुम्ही काय शोधत आहात ते सांगा
+Share your budget, preferred location and property type. A Rivano advisor will contact you with suitable options as they become available.|तुमचे बजेट, पसंतीचे ठिकाण आणि मालमत्तेचा प्रकार सांगा. योग्य पर्याय मिळताच रिवानो सल्लागार संपर्क साधेल.
+Share my requirement|माझी गरज पाठवा
+The Rivano experience|रिवानो अनुभव
+Real Estate.|रिअल इस्टेट.
+Real Relationships.|खरी नाती.
+How we work with every buyer, seller and partner — from the first conversation to the final signature.|प्रत्येक खरेदीदार, विक्रेता आणि भागीदारासोबत आम्ही कसे काम करतो — पहिल्या संवादापासून अंतिम सहीपर्यंत.
+Understand your requirements|तुमच्या गरजा समजून घेणे
+We listen first — budget, location, purpose and timeline.|आम्ही आधी ऐकतो — बजेट, ठिकाण, उद्देश आणि कालावधी.
+Discover suitable properties|योग्य मालमत्ता शोधणे
+A shortlist of reviewed listings that genuinely fit.|तपासलेल्या, खरोखर योग्य जाहिरातींची निवडक यादी.
+Arrange site visits|भेटींचे नियोजन
+In person or by video call, at a time that suits you.|प्रत्यक्ष किंवा व्हिडिओ कॉलद्वारे, तुमच्या सोयीच्या वेळी.
+Coordinate documentation & due diligence|कागदपत्रे आणि पडताळणीचे समन्वय
+We organise the paperwork and connect you with the right professionals.|आम्ही कागदपत्रे व्यवस्थित करतो आणि योग्य तज्ज्ञांशी जोडून देतो.
+Support transaction completion|व्यवहार पूर्ण होईपर्यंत साथ
+Through negotiation, agreement and registration.|वाटाघाटी, करार आणि नोंदणीपर्यंत.
+Real estate solutions, built around you.|तुमच्यासाठी घडवलेले रिअल इस्टेट उपाय.
+Questions|प्रश्न
+Frequently asked questions.|वारंवार विचारले जाणारे प्रश्न.
+How do I list my property with Rivano Realty?|रिवानो रियल्टीवर माझी मालमत्ता कशी नोंदवू?
+Use “List Your Property” to share the details, location and photographs. Our team reviews every submission before it is published.|“मालमत्ता नोंदवा” वापरून माहिती, ठिकाण आणि फोटो पाठवा. प्रसिद्ध करण्यापूर्वी आमची टीम प्रत्येक माहिती तपासते.
+Can I visit a property before deciding?|निर्णय घेण्यापूर्वी मी मालमत्ता पाहू शकतो का?
+Yes. Request a site visit from any property page. Our team confirms a time that suits you, in person or by video call.|होय. कोणत्याही मालमत्तेच्या पानावरून भेटीची विनंती करा. आमची टीम सोयीची वेळ निश्चित करेल, प्रत्यक्ष किंवा व्हिडिओ कॉलद्वारे.
+Which areas do you serve?|तुम्ही कोणत्या भागांत सेवा देता?
+We currently focus on Nagpur and the surrounding talukas. Tell us your requirement if you are looking elsewhere.|सध्या आम्ही नागपूर आणि आसपासच्या तालुक्यांवर लक्ष देतो. इतरत्र शोधत असाल तर तुमची गरज सांगा.
+Do you help with documents?|तुम्ही कागदपत्रांमध्ये मदत करता का?
+We coordinate the documents involved in a transaction and point you to the official land-record portals. Title verification should be done by a qualified advocate.|आम्ही व्यवहारातील कागदपत्रांचे समन्वय करतो आणि अधिकृत भूमी-अभिलेख पोर्टल सांगतो. मालकी हक्काची पडताळणी पात्र वकिलाकडून करून घ्या.
+Happy Customers, Happy Homes.|आनंदी ग्राहक, आनंदी घरे.
+Your next chapter|तुमचा पुढचा अध्याय
+Your Next Chapter|तुमचा पुढचा अध्याय
+Begins Here.|इथून सुरू होतो.
+Whether you are buying, selling or simply exploring, we are ready when you are.|तुम्ही खरेदी करत असाल, विक्री करत असाल किंवा फक्त पाहत असाल, आम्ही तयार आहोत.
+Find Your Property|तुमची मालमत्ता शोधा
+Speak With Our Team|आमच्या टीमशी बोला
+Residential|निवासी
+Land & farms|जमीन आणि शेती
+Commercial|व्यावसायिक
+Government resources|सरकारी संसाधने
+Browse|पाहा
+Menu|मेनू
+Properties · People · Possibilities|मालमत्ता · माणसे · शक्यता
+Review & submit|तपासा आणि पाठवा
+Please check your details before submitting.|पाठवण्यापूर्वी तुमची माहिती तपासा.
 `.trim().split('\n').map(line => {
     const [english, translated] = line.split('|');
     return [english.toLowerCase(), translated];

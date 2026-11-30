@@ -1,4 +1,5 @@
 import { areaUnits, categories, categoryKind, categorySlug, categoryTabs, toSqft, unitPrice } from './listings.js';
+import { brandIntro, brandMark } from './brand.js';
 import { activeDistricts, advantages, defaultLocations, emailDefinitions, detailFields, glossary, homeSections, regions, resources, services, statDefinitions } from './site-data.js';
 
 // Changes on every deploy so browsers fetch fresh CSS and JS.
@@ -53,6 +54,22 @@ function menu(label, items, className = '') {
     `<a href="${escape(href)}"${/^https:/.test(href) ? ' rel="noopener" target="_blank"' : ''}>${escape(title)}${note ? `<small>${escape(note)}</small>` : ''}</a>`).join('')}</div></details>`;
 }
 
+const megaGroups = [
+  ['Residential', ['Flats & Apartments', 'Independent Houses', 'Villas', 'Residential Plots', 'NA Plots']],
+  ['Land & farms', ['Farmhouses', 'Farms & Agricultural Land']],
+  ['Commercial', ['Commercial Properties', 'Industrial Properties']],
+];
+const govResources = ['Mahabhulekh', 'Digital Satbara (Mahabhumi)', 'MahaRERA', 'IGR Maharashtra'];
+
+function megaMenu() {
+  const link = category => `<a href="/category/${categorySlug(category)}">${escape(category)}</a>`;
+  return `<details class="menu menu--mega"><summary>Properties<span class="caret" aria-hidden="true"></span></summary><div class="menu-panel mega-panel">
+${megaGroups.map(([title, list]) => `<div class="mega-col"><p class="mega-title">${escape(title)}</p>${list.map(link).join('')}</div>`).join('')}
+<div class="mega-col"><p class="mega-title">Government resources</p>${resources.filter(r => govResources.includes(r.title)).map(r => `<a href="${r.url}" rel="noopener" target="_blank">${escape(r.title)}</a>`).join('')}<a href="/resources">All property resources</a></div>
+<a class="mega-feature" href="/buy"><span class="mega-feature-img"><img src="/images/villa.jpg" alt="" loading="lazy" width="850" height="615"></span><span class="mega-feature-text"><small>Browse</small><strong>All properties</strong></span></a>
+</div></details>`;
+}
+
 function navigation(s) {
   const propertyItems = [['All properties', '/buy'], ...categories.map(category => [category, '/category/' + categorySlug(category)])];
   const serviceItems = s.services.filter(item => item.on).map(item => [item.title, item.href]);
@@ -72,13 +89,13 @@ export function layout(title, body, settings = {}, meta = {}) {
 <title>${escape(title)} | Rivano Realty</title><meta name="description" content="${escape(description)}">
 ${origin && meta.path ? `<link rel="canonical" href="${escape(origin + meta.path)}">` : ''}
 <meta property="og:site_name" content="Rivano Realty"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${meta.type || 'website'}">${image.startsWith('http') ? `<meta property="og:image" content="${escape(image)}"><meta name="twitter:card" content="summary_large_image">` : ''}
-<meta name="theme-color" content="#183D32"><link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
+<meta name="theme-color" content="#102820"><script src="/intro.js?v=${assetVersion}"></script><link rel="preconnect" href="https://images.unsplash.com"><link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
 ${meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, '\\u003c')}</script>` : ''}
-<script src="/site.js?v=${assetVersion}" defer></script><script src="/language.js?v=${assetVersion}" defer></script>${meta.chat === false ? '' : `<script src="/chat.js?v=${assetVersion}" defer></script>`}</head>
-<body class="${meta.bodyClass || ''}"><a class="skip" href="#main">Skip to content</a>
+<script src="/site.js?v=${assetVersion}" defer></script><script src="/experience.js?v=${assetVersion}" defer></script><script src="/language.js?v=${assetVersion}" defer></script>${meta.chat === false ? '' : `<script src="/chat.js?v=${assetVersion}" defer></script>`}</head>
+<body class="${[meta.bodyClass, meta.overlayHeader && !s.banner ? 'overlay-header' : ''].filter(Boolean).join(' ')}">${brandIntro()}<a class="skip" href="#main">Skip to content</a>
 ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <header class="header"><div class="wrap nav">${brand('header', s)}
-<nav class="desktop-nav" aria-label="Main"><a href="/">Home</a>${menu('Properties', propertyItems)}${serviceItems.length ? menu('Services', serviceItems) : ''}${menu('Important Links', linkItems)}<a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact Us</a></nav>
+<nav class="desktop-nav" aria-label="Main"><a href="/">Home</a>${megaMenu()}<a href="/buy">Buy</a><a href="/sell">Sell</a>${serviceItems.length ? menu('Services', serviceItems) : ''}<a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact</a></nav>
 <div class="nav-end"><a class="partner-login" href="/partner/login">${icon('partners')}Partner Login</a><a class="button nav-action" href="/sell">${icon('plus')}List Your Property</a>
 <details class="menu menu--right language-menu" hidden>
   <summary aria-label="Change language">${icon('globe')}<span class="language-label" lang="en">Language</span><span class="caret" aria-hidden="true"></span></summary>
@@ -90,10 +107,10 @@ ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
   </div>
 </details>
 <details class="mobile-menu"><summary aria-label="Open menu"><span></span><span></span><span></span></summary><div class="mobile-panel">
-<a href="/">Home</a><details><summary>Properties</summary>${propertyItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>
+<p class="mobile-kicker">Menu</p><a href="/">Home</a><a href="/buy">Buy</a><a href="/sell">Sell</a><details><summary>Properties</summary>${propertyItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>
 ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>` : ''}
-<a href="/resources">Important Links</a><a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact Us</a>
-<a class="button" href="/sell">List Your Property</a></div></details></div></div></header>
+<a href="/resources">Important Links</a><a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact</a>
+<a class="mobile-partner" href="/partner/login">Partner Login</a><a class="button button--gold" href="/sell">List Your Property</a></div></details></div></div></header>
 <main id="main">${body}</main>
 ${footer(s)}
 ${meta.bodyClass?.includes('has-actionbar') ? '' : `<nav class="phone-nav" aria-label="Quick links"><a href="/">${icon('home')}<span>Home</span></a><a href="/buy">${icon('search')}<span>Buy</span></a><a href="/sell">${icon('key')}<span>Sell</span></a><a href="${call}">${icon(s.phone ? 'phone' : 'mail')}<span>${s.phone ? 'Call' : 'Contact'}</span></a></nav>`}
@@ -119,13 +136,13 @@ function footer(s) {
 ${s.socials.length ? `<div class="socials">${s.socials.map(([name, url]) => `<a href="${escape(url)}" rel="noopener" target="_blank">${escape(name)}</a>`).join('')}</div>` : ''}</div>
 <div><h2>Properties</h2>${categories.map(category => `<a href="/category/${categorySlug(category)}">${escape(category)}</a>`).join('')}</div>
 <div><h2>Services</h2>${s.services.filter(item => item.on).map(item => `<a href="${item.href}">${escape(item.title)}</a>`).join('')}<a href="/review">Share your experience</a></div>
-<div><h2>Resources</h2>${resources.slice(0, 5).map(item => `<a href="${item.url}" rel="noopener" target="_blank">${escape(item.title)}</a>`).join('')}<a href="/resources">All resources</a>
+<div><h2>Government resources</h2>${resources.filter(item => govResources.includes(item.title)).map(item => `<a href="${item.url}" rel="noopener" target="_blank">${escape(item.title)}</a>`).join('')}<a href="/resources">All resources</a>
 ${locations.length ? `<h2 class="footer-sub">Locations</h2>${locations.map(item => `<a href="/location/${item.slug}">${escape(item.name)}</a>`).join('')}` : ''}</div>
 <div><h2>Contact</h2>${s.phone ? `<a href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${escape(s.phone)}</a>` : ''}<a href="mailto:${escape(s.email)}">${escape(s.email)}</a>
 <a href="mailto:${escape(s.emails.sales)}"><small class="footer-label">Buying</small>${escape(s.emails.sales)}</a><a href="mailto:${escape(s.emails.listings)}"><small class="footer-label">Selling</small>${escape(s.emails.listings)}</a>
 ${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">WhatsApp</a>` : ''}${s.address ? `<p class="preserve-lines">${escape(s.address)}</p>` : ''}
 <h2 class="footer-sub">Partners</h2><a href="/partner/login">Partner Login</a><a href="mailto:${escape(s.emails.partners)}">${escape(s.emails.partners)}</a></div>
-</div><div class="wrap footer-legal"><p>© ${new Date().getFullYear()} Rivano Realty.${s.disclosures ? ' ' + escape(s.disclosures) : ''}</p><div><a href="mailto:${escape(s.emails.support)}?subject=${encodeURIComponent('Website issue on rivanorealty.in')}">Report a website issue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a><a href="/sitemap.xml">Sitemap</a></div></div></footer>`;
+</div><div class="wrap footer-wordmark" aria-hidden="true"><span>Rivano</span><small>Properties · People · Possibilities</small></div><div class="wrap footer-legal"><p>© ${new Date().getFullYear()} Rivano Realty.${s.disclosures ? ' ' + escape(s.disclosures) : ''}</p><div><a href="mailto:${escape(s.emails.support)}?subject=${encodeURIComponent('Website issue on rivanorealty.in')}">Report a website issue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a><a href="/sitemap.xml">Sitemap</a></div></div></footer>`;
 }
 
 /* ---------- Shared pieces ---------- */
@@ -147,6 +164,10 @@ export const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 2
   pin: '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
   wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 3 6 6 6"/>', arrow: '<path d="M7 17 17 7M9 7h8v8"/>', check: '<path d="m5 12 4.5 4.5L19 7"/>',
   play: '<path d="M8 5v14l11-7z"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+  share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/>',
+  grid: '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
   rupee: '<path d="M6 4h12M6 9h12M9 4c6 0 6 10 0 10H7l8 7"/>',
   partners: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M14 14.6c.8-.4 1.6-.6 2.5-.6 2.8 0 5 2 5 5"/>',
@@ -173,7 +194,7 @@ const unitLabel = item => { const unit = unitPrice(item); return unit ? price(un
 
 function cards(items, s, empty = true) {
   if (!items.length) return empty ? emptyState(s) : '';
-  return `<div class="cards">${items.map(item => card(item, s)).join('')}</div>`;
+  return `<div class="cards" data-view-target>${items.map(item => card(item, s)).join('')}</div>`;
 }
 
 function card(item, s) {
@@ -182,10 +203,12 @@ function card(item, s) {
   return `<article class="card" data-category="${escape(item.category)}">
 <a href="/property/${escape(item.id)}" class="card-photo" tabindex="-1" aria-hidden="true">${cover ? `<img src="${escape(cover)}" alt="" loading="lazy" decoding="async" width="768" height="540">` : '<span class="card-photo-empty"></span>'}
 <span class="badges"><span class="badge">${escape(item.category)}</span>${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}${item.sample ? '<span class="badge badge--muted">Sample</span>' : ''}</span></a>
+<span class="card-tools"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button></span>
 <div class="card-content"><p class="card-meta"><span>${escape(propertyRef(item))}</span>${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}</p>
 <h3><a href="/property/${escape(item.id)}">${escape(item.name)}</a></h3><p class="location">${icon('pin')}${escape(place(item))}</p>
-<dl class="card-facts"><div><dt>Area</dt><dd>${escape(areaLabel(item) || '—')}</dd></div>${unitLabel(item) ? `<div><dt>Rate</dt><dd>${unitLabel(item)}</dd></div>` : ''}</dl>
-<div class="card-bottom"><strong class="card-price">${price(item.price)}</strong><span class="card-actions">${wa ? `<a class="icon-link" href="${escape(wa)}" rel="noopener" target="_blank" aria-label="WhatsApp enquiry about ${escape(item.name)}">${icon('wa')}</a>` : ''}<a class="text-link" href="/property/${escape(item.id)}">View details</a></span></div></div></article>`;
+<dl class="card-facts"><div><dt>Area</dt><dd>${escape(areaLabel(item) || '—')}</dd></div>${unitLabel(item) ? `<div><dt>Rate</dt><dd>${unitLabel(item)}</dd></div>` : ''}${item.details?.availability ? `<div><dt>Status</dt><dd>${escape(item.details.availability)}</dd></div>` : ''}${item.details?.bhk ? `<div><dt>BHK</dt><dd>${escape(item.details.bhk)}</dd></div>` : ''}${item.details?.irrigation ? `<div><dt>Water</dt><dd>${escape(item.details.irrigation)}</dd></div>` : ''}</dl>
+<div class="card-bottom"><strong class="card-price">${price(item.price)}</strong><span class="card-actions">${wa ? `<a class="icon-link" href="${escape(wa)}" rel="noopener" target="_blank" aria-label="WhatsApp enquiry about ${escape(item.name)}">${icon('wa')}</a>` : ''}<a class="text-link" href="/property/${escape(item.id)}">View details</a></span></div>
+<div class="card-cta"><a href="/property/${escape(item.id)}#enquire">Request details</a>${item.sample ? '' : `<a href="/property/${escape(item.id)}#visit">Schedule a site visit</a>`}</div></div></article>`;
 }
 
 function emptyState(s, text = 'No properties match yet.', clear = true) {
@@ -252,8 +275,9 @@ ${kindFilters(q, kind)}</div></details>
 export function filterListings(items, q) {
   const text = (q.get('village') || q.get('location') || '').trim().toLowerCase();
   const category = q.get('category') || '';
-  const min = Number(q.get('min') || 0);
-  const max = Number(q.get('max') || Infinity);
+  const budget = /^(\d+)-(\d*)$/.exec(q.get('budget') || '');
+  const min = Number(q.get('min') || budget?.[1] || 0);
+  const max = Number(q.get('max') || budget?.[2] || Infinity);
   const unit = q.get('unit') || 'sq ft';
   const amin = q.get('amin') ? toSqft(q.get('amin'), unit) : 0;
   const amax = q.get('amax') ? toSqft(q.get('amax'), unit) : Infinity;
@@ -288,78 +312,128 @@ const villagesOf = items => [...new Set(items.flatMap(item => [item.village, ite
 
 /* ---------- Home ---------- */
 
+const categoryPhotos = {
+  'Flats & Apartments': '/images/apartment.jpg',
+  'Residential Plots': 'https://images.unsplash.com/photo-1673207556148-e8ae78720552?auto=format&fit=crop&w=1100&q=70',
+  'NA Plots': 'https://images.unsplash.com/photo-1669003152631-c953ac9f3ed3?auto=format&fit=crop&w=1100&q=70',
+  'Farmhouses': 'https://images.unsplash.com/photo-1626573173521-59d4d6defd11?auto=format&fit=crop&w=1100&q=70',
+  'Farms & Agricultural Land': '/images/plot.jpg',
+  'Independent Houses': 'https://images.unsplash.com/photo-1722421492323-eaf9c401befe?auto=format&fit=crop&w=1100&q=70',
+  'Villas': '/images/villa.jpg',
+  'Commercial Properties': 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1100&q=70',
+  'Industrial Properties': 'https://images.unsplash.com/photo-1766793110924-98e05b48eadc?auto=format&fit=crop&w=1100&q=70',
+};
+// Sample architectural photography (Unsplash licence) until Rivano's own is uploaded in Admin → Content.
+const defaultHero = 'https://images.unsplash.com/photo-1505843513577-22bb7d21e455?auto=format&fit=crop&w=2000&q=72';
+const closingPhoto = 'https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=2000&q=70';
+
+const defaultFaqs = [
+  ['How do I list my property with Rivano Realty?', 'Use “List Your Property” to share the details, location and photographs. Our team reviews every submission before it is published.'],
+  ['Can I visit a property before deciding?', 'Yes. Request a site visit from any property page. Our team confirms a time that suits you, in person or by video call.'],
+  ['Which areas do you serve?', 'We currently focus on Nagpur and the surrounding talukas. Tell us your requirement if you are looking elsewhere.'],
+  ['Do you help with documents?', 'We coordinate the documents involved in a transaction and point you to the official land-record portals. Title verification should be done by a qualified advocate.'],
+];
+
+const chapterHead = (no, eyebrow, title, text = '', action = '', light = false) => `<div class="ch-head${light ? ' ch-head--light' : ''}" data-reveal><div><p class="ch-kicker"><span class="ch-no">${no}</span><span>${escape(eyebrow)}</span></p><h2>${title}</h2>${text ? `<p class="lede">${escape(text)}</p>` : ''}</div>${action}</div>`;
+
+function quickSearch(s, items) {
+  const places = [...new Set([...activeDistricts, ...activeDistricts.flatMap(d => regions.Maharashtra[d] || []), ...villagesOf(items)])];
+  const bands = [['', 'Any budget'], ['0-2000000', 'Under ₹20 Lakh'], ['2000000-5000000', '₹20 Lakh – ₹50 Lakh'], ['5000000-10000000', '₹50 Lakh – ₹1 Cr'], ['10000000-50000000', '₹1 Cr – ₹5 Cr'], ['50000000-', 'Above ₹5 Cr']];
+  return `<form class="quick-search" action="/buy" data-quick-search>
+<fieldset class="qs-intent"><legend class="sr">I want to</legend><label><input type="radio" name="intent" value="buy" checked><span>Buy</span></label><label><input type="radio" name="intent" value="sell"><span>Sell</span></label></fieldset>
+<label class="qs-field">Property category<select name="category">${options(categories, '', 'All categories')}</select></label>
+<label class="qs-field">Location<input name="village" list="qs-places" placeholder="District, taluka or locality" autocomplete="off"><datalist id="qs-places">${places.map(v => `<option value="${escape(v)}">`).join('')}</datalist></label>
+<label class="qs-field" data-buy-only>Budget<select name="budget">${options(bands, '')}</select></label>
+<button class="button button--gold qs-submit">${icon('search')}<span data-qs-label>Search</span></button></form>`;
+}
+
 export function home(items, rawSettings = {}, reviews = [], listingsUnavailable = false, stats = {}) {
   const s = siteSettings(rawSettings);
+  const on = key => s.sections.find(section => section.key === key)?.on !== false;
   const real = items.filter(item => !item.sample);
   const featured = items.filter(item => item.featured).slice(0, 6);
   const latest = real.toSorted((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 9);
+  const investment = items.filter(item => ['Farms & Agricultural Land', 'Farmhouses', 'NA Plots', 'Commercial Properties', 'Industrial Properties'].includes(item.category)).slice(0, 6);
   const regionLabels = (s.regionLabels ? s.regionLabels.split(',') : s.locations.map(l => l.name)).map(x => x.trim()).filter(Boolean).slice(0, 6);
-  const searchOn = s.sections.find(section => section.key === 'search')?.on;
-  const hero = `<section class="hero">
-<img class="hero-bg" src="${escape(s.hero || '/images/hero.jpg')}" alt="${escape(s.heroAlt || '')}" fetchpriority="high" width="1550" height="872">
+  const headline = (s.headline || 'Beyond Properties. Discover Possibilities.').split(/(?<=\.)\s+/).filter(Boolean);
+  const count = category => real.filter(item => item.category === category).length;
+
+  // Chapter 1 — Cinematic entrance
+  const ch1 = `<section class="ch ch-hero" aria-label="Welcome">
+<div class="hero-media"><img class="hero-bg" data-parallax src="${escape(s.hero || defaultHero)}" alt="${escape(s.heroAlt || 'Modern architect-designed home at dusk')}" fetchpriority="high" width="2000" height="1333"></div>
 <div class="wrap hero-inner">
-<div class="hero-copy"><p class="eyebrow eyebrow--light">${escape(s.heroEyebrow || 'Rivano Realty' + (regionLabels.length ? ' · Vidarbha, Maharashtra' : ''))}</p>
-<h1>${escape(s.headline || 'Your Vision. Your Property. Your Future.').replace(/\.\s+/g, '.<br>').replace(/<br>([^<]*)$/, '<br><em>$1</em>')}</h1>
-<p class="lede">${escape(s.intro || 'Discover exceptional homes, plots, farmhouses and investment opportunities with Rivano Realty.')}</p>
-<div class="hero-actions"><a class="button button--gold" href="/buy">Explore Properties</a><a class="button button--ghost-light" href="/sell">Sell Your Property</a><a class="quiet-link quiet-link--light" href="#consult">${icon('chat')}Speak to a Property Expert</a></div></div>
+<div class="hero-copy"><p class="eyebrow eyebrow--light">${escape(s.heroEyebrow || 'Rivano Realty · ' + (regionLabels.join(' · ') || 'Maharashtra'))}</p>
+<h1 class="hero-title">${headline.map((line, i) => `<span class="hl"><span class="hl-in">${i === headline.length - 1 && headline.length > 1 ? `<em>${escape(line)}</em>` : escape(line)}</span></span>`).join('')}</h1>
+<p class="lede">${escape(s.intro || 'Discover exceptional homes, valuable land and investment opportunities with Rivano Realty.')}</p>
+<div class="hero-actions"><a class="button button--gold" data-magnetic href="/buy">Explore Properties</a><a class="button button--ghost-light" data-magnetic href="/sell">Sell Your Property</a></div></div>
 ${regionLabels.length ? `<aside class="hero-regions" aria-label="Regions served"><span class="region-title">${icon('pin')}${escape(s.heroCaption || 'Serving')}</span>${regionLabels.map((l, i) => `<a href="/location/${slugify(l)}"><span>0${i + 1}</span>${escape(l)}</a>`).join('')}</aside>` : ''}
 </div>
-${searchOn ? `<div class="wrap hero-search" id="search">${searchForm(new URLSearchParams(), villagesOf(real), true)}</div>` : ''}
-</section>
-<div class="ticker" aria-hidden="true"><div class="ticker-track">${[0, 1].map(() => `<span>${[...categories, ...s.locations.map(l => l.name)].map(t => `<b>${escape(t)}</b>`).join('<i>✦</i>')}<i>✦</i></span>`).join('')}</div></div>`;
+${on('search') ? `<div class="wrap hero-search">${quickSearch(s, real)}</div>` : ''}
+<a class="scroll-cue" href="#chapter-2"><span>Scroll</span><i aria-hidden="true"></i></a>
+</section>`;
 
-  const blocks = {
-    stats: () => {
-      const values = statDefinitions.map(([key, label]) => {
-        const conf = s.stats[key];
-        const value = conf.mode === 'manual' ? conf.value : conf.mode === 'auto' ? stats[key] : null;
-        return value && Number(String(value).replace(/[^\d.]/g, '')) > 0 ? [label, String(value)] : null;
-      }).filter(Boolean);
-      return values.length ? `<section class="stats" aria-label="Rivano Realty in numbers"><div class="wrap stats-row">${values.map(([label, value]) => {
-        const n = String(value).match(/^([\d,.]+)(.*)$/);
-        return `<div class="stat"><strong${n ? ` data-count="${escape(n[1].replace(/,/g, ''))}" data-suffix="${escape(n[2])}"` : ''}>${escape(value)}</strong><span>${escape(label)}</span></div>`;
-      }).join('')}</div></section>` : '';
-    },
-    search: () => '',
-    categories: () => {
-      // Sample photos (Unsplash licence) until Rivano's own photography is uploaded.
-      const tiles = [['Villas', '/images/villa.jpg'], ['Flats & Apartments', '/images/apartment.jpg'], ['Farms & Agricultural Land', '/images/plot.jpg'],
-        ['NA Plots', 'https://images.unsplash.com/photo-1669003152631-c953ac9f3ed3?auto=format&fit=crop&w=900&q=70'], ['Farmhouses', 'https://images.unsplash.com/photo-1626573173521-59d4d6defd11?auto=format&fit=crop&w=900&q=70'],
-        ['Independent Houses', 'https://images.unsplash.com/photo-1722421492323-eaf9c401befe?auto=format&fit=crop&w=900&q=70'], ['Commercial Properties', 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=70']];
-      const count = category => real.filter(item => item.category === category).length;
-      return `<section class="wrap section reveal">${sectionHead('Property types', 'Find your kind of place.', 'From city apartments to irrigated farmland — explore by what you are looking for.', '<a class="text-link" href="/buy">All properties ' + icon('arrow') + '</a>')}
-<div class="bento">${tiles.map(([category, image], i) => `<a class="tile${image ? ' tile--photo' : ''} tile--${i + 1}" href="/category/${categorySlug(category)}">${image ? `<img src="${escape(image)}" alt="" loading="lazy" decoding="async">` : ''}
-<span class="tile-body"><small>${count(category) ? count(category) + (count(category) === 1 ? ' listing' : ' listings') : 'Explore'}</small><strong>${escape(category)}</strong><span class="tile-arrow">${icon('arrow')}</span></span></a>`).join('')}</div></section>`;
-    },
-    sellcta: () => `<section class="sell-band reveal"><div class="wrap sell-grid"><figure class="sell-media"><img src="/images/villa.jpg" alt="" loading="lazy"><figcaption>${icon('check')}Every submission reviewed before listing</figcaption></figure>
-<div><p class="eyebrow">For owners</p><h2>Your property deserves the right buyer.</h2><p class="lede">List your home, plot or farmland with Rivano Realty. We review it, present it beautifully and work with approved brokers to find serious buyers.</p>
-<ol class="mini-steps"><li><span>1</span>Share details &amp; photos</li><li><span>2</span>We review &amp; publish</li><li><span>3</span>Meet interested buyers</li></ol>
-<a class="button" href="/sell">List Your Property</a></div></div></section>`,
-    services: () => {
-      const list = s.services.filter(item => item.on);
-      const icons = { buy: 'home', sell: 'key', consult: 'chat', docs: 'doc', loan: 'bank' };
-      return list.length ? `<section class="section section--tint"><div class="wrap">${sectionHead('Services', 'Real Estate Solutions, Built Around You.')}
-<div class="services">${list.map((item, i) => `<article class="service"><span class="service-no">${String(i + 1).padStart(2, '0')}</span>${icon(icons[item.key])}<h3>${escape(item.title)}</h3><p>${escape(item.text)}</p><a class="text-link" href="${item.href}">${escape(item.button)} ${icon('arrow')}</a></article>`).join('')}</div></div></section>` : '';
-    },
-    featured: () => listingsUnavailable ? `<section class="wrap section"><p role="status">Listings are temporarily unavailable. Please check back soon.</p></section>` :
-      featured.length ? `<section class="wrap section">${sectionHead('Curated selection', 'Featured Properties', '', '<a class="text-link" href="/buy">View all properties ' + icon('arrow') + '</a>')}${cards(featured, s).replace('class="cards"', 'class="cards cards--feature"')}</section>` : '',
-    latest: () => listingsUnavailable ? '' : `<section class="wrap section" data-tabs>${sectionHead('Just listed', 'Latest Properties')}
-${latest.length ? `<div class="tabs" role="tablist" aria-label="Filter by category">${categoryTabs.map(([label, cats], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-tab="${escape(cats.join('|'))}">${escape(label)}</button>`).join('')}</div>` : ''}
-${latest.length ? cards(latest, s) : emptyState(s, 'New listings are on their way.', false)}<p class="tab-empty" hidden>No recent listings in this category. <a class="text-link" href="/buy">Browse all properties</a></p></section>`,
-    advantage: () => `<section class="section section--dark"><div class="wrap advantage">${sectionHead('Why Rivano', 'The Rivano Advantage', 'How we work with every buyer, seller and partner.')}
-<ol class="advantages">${(s.advantages ? pipeRows(s.advantages) : advantages).map(([title, text], i) => `<li><span>${String(i + 1).padStart(2, '0')}</span><h3>${escape(title)}</h3><p>${escape(text || '')}</p></li>`).join('')}</ol></div></section>`,
-    locations: () => s.locations.length ? `<section class="wrap section">${sectionHead('Regions', 'Explore Properties Near You', '', '<a class="text-link" href="/locations">All locations ' + icon('arrow') + '</a>')}${locationCards(s, real)}</section>` : '',
-    videos: () => videoSection(s, real),
-    reviews: () => reviewSection(reviews),
-    resources: () => `<section class="wrap section">${sectionHead('Know before you buy', 'Important Property Resources', 'Official Maharashtra land-record and registration portals, with a short guide to the documents you will hear about.', '<a class="text-link" href="/resources">Read the guide ' + icon('arrow') + '</a>')}
-<div class="resource-strip">${resources.slice(0, 6).map(item => `<a href="${item.url}" rel="noopener" target="_blank"><strong>${escape(item.title)}</strong><span>${escape(item.text)}</span></a>`).join('')}</div></section>`,
-    consult: () => consultSection(s),
-  };
-  const body = hero + s.sections.filter(section => section.on).map(section => blocks[section.key]?.() || '').join('');
-  return layout('Homes, plots, farmhouses & land', body, s, {
-    path: '/', description: s.intro || 'Discover homes, plots, farmhouses, agricultural land and investment property with Rivano Realty.',
+  // Chapter 2 — A world of properties
+  const ch2 = on('categories') ? `<section class="ch ch-world" id="chapter-2">
+<div class="wrap">${chapterHead('02', 'Explore', 'A world of properties.', 'Homes, land and workplaces across the region — choose where your story begins.', '<a class="text-link" href="/buy">All properties ' + icon('arrow') + '</a>')}</div>
+<div class="cat-rail" data-reveal>${categories.map((category, i) => `<a class="cat-panel" href="/category/${categorySlug(category)}">
+<img src="${escape(categoryPhotos[category])}" alt="" loading="lazy" decoding="async">
+<span class="cat-no">${String(i + 1).padStart(2, '0')}</span><span class="cat-vertical">${escape(category)}</span>
+<span class="cat-body"><small>${count(category) ? count(category) + (count(category) === 1 ? ' listing' : ' listings') : 'Explore'}</small><strong>${escape(category)}</strong><span class="cat-arrow">${icon('arrow')}</span></span></a>`).join('')}</div></section>` : '';
+
+  // Chapter 3 — Discover exceptional opportunities
+  const tabs = [
+    ['featured', 'Featured', on('featured') ? featured : []],
+    ['latest', 'Latest', on('latest') ? latest : []],
+    ['investment', 'Land & investment', investment],
+  ].filter(([, , list]) => list.length);
+  const hasLocations = on('locations') && s.locations.length;
+  const ch3 = listingsUnavailable ? `<section class="ch ch-discover" id="chapter-3"><div class="wrap"><p role="status">Listings are temporarily unavailable. Please check back soon.</p></div></section>` :
+    `<section class="ch ch-discover" id="chapter-3"><div class="wrap">
+${chapterHead('03', 'Discover', 'Exceptional opportunities.', tabs.length ? 'Handpicked homes, land and investments — saved, shared and visited at your pace.' : 'Our next listings are being prepared. Tell us what you need and we will find it for you.')}
+${tabs.length ? `<div class="discover-bar" data-reveal><div class="tabs" role="tablist" aria-label="Browse properties">${tabs.map(([key, label], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-panel-tab="${key}">${escape(label)}</button>`).join('')}${hasLocations ? '<button type="button" role="tab" aria-selected="false" data-panel-tab="places">By location</button>' : ''}</div>
+<div class="view-tools"><button type="button" class="tool tool--text" data-saved-filter aria-pressed="false">${icon('heart')}<span>Saved</span></button><span class="view-toggle" role="group" aria-label="Layout"><button type="button" class="tool" data-view="grid" aria-pressed="true" aria-label="Grid view">${icon('grid')}</button><button type="button" class="tool" data-view="list" aria-pressed="false" aria-label="List view">${icon('list')}</button></span></div></div>
+${tabs.map(([key, , list], i) => `<div class="discover-panel" data-panel="${key}"${i ? ' hidden' : ''}>${cards(list, s, false)}</div>`).join('')}
+${hasLocations ? `<div class="discover-panel" data-panel="places" hidden>${locationCards(s, real)}</div>` : ''}
+<p class="saved-empty" hidden>No saved properties yet. Tap the heart on any property to keep it here.</p>
+<div class="discover-foot"><a class="button button--ghost" href="/buy">View all properties</a></div>`
+      : `<div class="requirement" data-reveal><div><h3>Tell us what you are looking for</h3><p>Share your budget, preferred location and property type. A Rivano advisor will contact you with suitable options as they become available.</p></div>${consultForm(s, {}, '', 'Share my requirement')}</div>`}
+</div></section>`;
+
+  // Chapter 4 — The Rivano experience
+  const statValues = statDefinitions.map(([key, label]) => {
+    const conf = s.stats[key];
+    const value = conf.mode === 'manual' ? conf.value : conf.mode === 'auto' ? stats[key] : null;
+    return value && Number(String(value).replace(/[^\d.]/g, '')) > 0 ? [label, String(value)] : null;
+  }).filter(Boolean);
+  const steps = [['Understand your requirements', 'We listen first — budget, location, purpose and timeline.'], ['Discover suitable properties', 'A shortlist of reviewed listings that genuinely fit.'],
+    ['Arrange site visits', 'In person or by video call, at a time that suits you.'], ['Coordinate documentation & due diligence', 'We organise the paperwork and connect you with the right professionals.'],
+    ['Support transaction completion', 'Through negotiation, agreement and registration.']];
+  const faqs = s.faq && s.faq.includes('|') ? pipeRows(s.faq).filter(([q, a]) => q && a) : defaultFaqs;
+  const ch4 = `<section class="ch ch-experience" id="chapter-4"><div class="wrap">
+${chapterHead('04', 'The Rivano experience', 'Real Estate. <em>Real Relationships.</em>', 'How we work with every buyer, seller and partner — from the first conversation to the final signature.', '', true)}
+${on('journey') ? `<ol class="journey-line" data-journey>${steps.map(([title, text], i) => `<li data-reveal><span class="jl-no">${String(i + 1).padStart(2, '0')}</span><div><h3>${escape(title)}</h3><p>${escape(text)}</p></div></li>`).join('')}</ol>` : ''}
+${on('stats') && statValues.length ? `<div class="exp-stats" data-reveal>${statValues.map(([label, value]) => { const n = value.match(/^([\d,.]+)(.*)$/); return `<div class="stat"><strong${n ? ` data-count="${escape(n[1].replace(/,/g, ''))}" data-suffix="${escape(n[2])}"` : ''}>${escape(value)}</strong><span>${escape(label)}</span></div>`; }).join('')}</div>` : ''}
+${on('advantage') ? `<div class="exp-advantage"><h3 class="exp-sub" data-reveal>The Rivano Advantage</h3><ol class="adv-grid">${(s.advantages ? pipeRows(s.advantages) : advantages).slice(0, 6).map(([title, text], i) => `<li data-reveal><span>${String(i + 1).padStart(2, '0')}</span><h4>${escape(title)}</h4><p>${escape(text || '')}</p></li>`).join('')}</ol></div>` : ''}
+</div></section>
+${on('services') ? (() => { const list = s.services.filter(item => item.on); const icons = { buy: 'home', sell: 'key', consult: 'chat', docs: 'doc', loan: 'bank' };
+  return list.length ? `<section class="ch ch-services"><div class="wrap">${chapterHead('', 'Services', 'Real estate solutions, built around you.')}<div class="services">${list.map((item, i) => `<article class="service" data-reveal><span class="service-no">${String(i + 1).padStart(2, '0')}</span>${icon(icons[item.key])}<h3>${escape(item.title)}</h3><p>${escape(item.text)}</p><a class="text-link" href="${item.href}">${escape(item.button)} ${icon('arrow')}</a></article>`).join('')}</div></div></section>` : ''; })() : ''}
+${on('reviews') ? reviewSection(reviews) : ''}
+${on('faq') ? `<section class="ch ch-faq"><div class="wrap faq-grid">${chapterHead('', 'Questions', 'Frequently asked questions.')}<div class="faq-list">${faqs.map(([q, a]) => `<details class="faq" data-reveal><summary>${escape(q)}<span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>${escape(a)}</p></div></details>`).join('')}</div></div></section>` : ''}
+${on('videos') ? videoSection(s, real) : ''}
+${on('resources') ? `<section class="wrap section">${sectionHead('Know before you buy', 'Important Property Resources', 'Official Maharashtra land-record and registration portals, with a short guide to the documents you will hear about.', '<a class="text-link" href="/resources">Read the guide ' + icon('arrow') + '</a>')}
+<div class="resource-strip">${resources.slice(0, 6).map(item => `<a href="${item.url}" rel="noopener" target="_blank"><strong>${escape(item.title)}</strong><span>${escape(item.text)}</span></a>`).join('')}</div></section>` : ''}`;
+
+  // Chapter 5 — The grand closing
+  const ch5 = `${on('closing') ? `<section class="ch ch-closing" id="chapter-5"><img class="closing-bg" data-parallax src="${closingPhoto}" alt="" loading="lazy" decoding="async">
+<div class="wrap closing-inner">${chapterHead('05', 'Your next chapter', 'Your Next Chapter <em>Begins Here.</em>', 'Whether you are buying, selling or simply exploring, we are ready when you are.', '', true)}
+<div class="closing-actions" data-reveal><a class="closing-action" data-magnetic href="/buy"><small>01</small><strong>Find Your Property</strong>${icon('arrow')}</a><a class="closing-action" data-magnetic href="/sell"><small>02</small><strong>List Your Property</strong>${icon('arrow')}</a><a class="closing-action" data-magnetic href="#consult"><small>03</small><strong>Speak With Our Team</strong>${icon('arrow')}</a></div></div></section>` : ''}
+${on('consult') ? consultSection(s) : ''}`;
+
+  return layout('Homes, plots, farmhouses & land in Nagpur', ch1 + ch2 + ch3 + ch4 + ch5, s, {
+    path: '/', overlayHeader: true, image: s.hero || defaultHero,
+    description: s.intro || 'Property in Nagpur — flats, residential and NA plots, farmhouses, agricultural land and commercial property with Rivano Realty.',
     jsonld: { '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: 'Rivano Realty', email: s.email, ...(s.phone ? { telephone: s.phone } : {}),
-      areaServed: s.locations.map(l => l.name), ...(process.env.RIVANO_PUBLIC_URL ? { url: process.env.RIVANO_PUBLIC_URL, logo: process.env.RIVANO_PUBLIC_URL + '/images/rivano-logo.webp' } : {}) },
+      areaServed: s.locations.map(l => l.name), ...(process.env.RIVANO_PUBLIC_URL ? { url: process.env.RIVANO_PUBLIC_URL, logo: process.env.RIVANO_PUBLIC_URL + '/images/rivano-logo-full.webp' } : {}) },
   });
 }
 
@@ -397,7 +471,7 @@ function stars(n) {
 
 function reviewSection(reviews) {
   const initials = name => name.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
-  return `<section class="section section--tint"><div class="wrap">${sectionHead('Client stories', 'Happy Customers. Lasting Relationships.', 'Every property journey has a story. Discover the experiences of people who trusted Rivano Realty.',
+  return `<section class="section section--tint"><div class="wrap">${sectionHead('Client stories', 'Happy Customers, Happy Homes.', 'Every property journey has a story. Discover the experiences of people who trusted Rivano Realty.',
     '<a class="button button--ghost" href="/review">Share Your Experience</a>')}
 ${reviews.length ? `<div class="carousel" data-carousel><div class="carousel-track" tabindex="0" aria-label="Customer reviews">${reviews.map(r => `<figure class="testimonial">
 <div class="testimonial-top">${stars(r.rating)}${r.verified ? `<span class="verified">${icon('check')}Verified customer</span>` : ''}</div>
@@ -412,7 +486,11 @@ function consultSection(s, values = {}, error = '') {
 <div><p class="eyebrow">Consultation</p><h2>Let’s Find the Right Property for You.</h2>
 <p class="lede">Share your requirement and a Rivano Realty property advisor will contact you${s.freeConsult ? '. Initial consultations are free of charge' : ''}.</p>
 <div class="contact-actions">${s.phone ? `<a class="button button--light" href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}Call ${escape(s.phone)}</a>` : ''}${s.whatsapp ? `<a class="button button--ghost-light" href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}<a class="quiet-link" href="mailto:${escape(s.emails.sales)}">${escape(s.emails.sales)}</a></div></div>
-<form class="entry consult-form" method="post" action="/consult">${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}${honeypot()}
+${consultForm(s, values, error)}</div></section>`;
+}
+
+function consultForm(s, values = {}, error = '', button = 'Request a call back') {
+  return `<form class="entry consult-form" method="post" action="/consult">${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}${honeypot()}
 <div class="grid-2"><label>Full name<input name="name" required maxlength="120" autocomplete="name" value="${escape(values.name)}"></label>
 <label>Mobile number<input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" value="${escape(values.phone)}"></label></div>
 <label>Email <span class="optional">(optional)</span><input name="email" type="email" maxlength="254" autocomplete="email" value="${escape(values.email)}"></label>
@@ -423,7 +501,7 @@ function consultSection(s, values = {}, error = '') {
 <label>Budget<select name="budget">${options(['Under ₹20 Lakh', '₹20 Lakh – ₹50 Lakh', '₹50 Lakh – ₹1 Cr', '₹1 Cr – ₹5 Cr', 'Above ₹5 Cr', 'Not decided'], values.budget, 'Select budget')}</select></label>
 <label>Additional requirements<textarea name="message" rows="3" maxlength="2000">${escape(values.message)}</textarea></label>
 <label class="check"><input type="checkbox" name="consent" required> I agree to be contacted by Rivano Realty about my enquiry. See our <a href="/privacy">privacy policy</a>.</label>
-<button class="button">Request a call back</button></form></div></section>`;
+<button class="button">${escape(button)}</button></form>`;
 }
 
 export function consultPage(error, values = {}, settings = {}) {
@@ -498,7 +576,7 @@ ${media.slice(0, 5).map((m, i) => `<button type="button" class="gallery-item${i 
   const body = `
 <section class="wrap detail-top"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/buy">Properties</a><span>/</span><a href="/category/${categorySlug(item.category)}">${escape(item.category)}</a></nav>
 <div class="detail-title"><div><p class="eyebrow">${item.sample ? 'Sample listing · ' : ''}${escape(item.category)} · ${escape(ref)}</p><h1>${escape(item.name)}</h1><p class="location">${icon('pin')}${escape(place(item))}</p></div>
-<div class="title-badges">${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}</div></div>
+<div class="title-badges"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button>${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}</div></div>
 ${galleryHtml}</section>
 <div class="wrap detail-layout"><div class="detail-main">
 ${block('overview', 'Overview', overview)}
@@ -571,7 +649,7 @@ export function sell(error, values = {}, settings = {}, uploads = false) {
 <label>Supporting documents <span class="optional">(optional PDF such as 7/12 extract · kept private)</span><input name="documents" type="file" accept=".pdf" multiple></label>
 <p class="muted">Files are stored privately in Rivano Realty’s Google Drive. Documents are never shown on the public website.</p>` :
       '<p class="muted">Our team will request photographs and documents after reviewing your submission.</p>'],
-    ['Consent', `<label class="check"><input type="checkbox" name="consent" required${values.consent ? ' checked' : ''}> I confirm I am authorised to sell or represent this property and agree to be contacted by Rivano Realty. Submitted properties are reviewed before publication. See our <a href="/privacy">privacy policy</a>.</label>`],
+    ['Review & submit', `<p class="review-intro">Please check your details before submitting.</p><label class="check"><input type="checkbox" name="consent" required${values.consent ? ' checked' : ''}> I confirm I am authorised to sell or represent this property and agree to be contacted by Rivano Realty. Submitted properties are reviewed before publication. See our <a href="/privacy">privacy policy</a>.</label>`],
   ];
   return layout('Sell your property', `<section class="page-head page-head--split"><div class="wrap"><div><p class="eyebrow">For property owners</p><h1>Your Property Deserves the Right Buyer.</h1>
 <p class="lede">Submit your property in a few minutes. Our team reviews every submission before it is listed.</p></div>
@@ -627,7 +705,7 @@ export function legalPage(kind, settings = {}) {
 }
 
 export function confirmation(message, back, settings = {}) {
-  return layout(message, `<section class="wrap page confirm"><span class="confirm-mark">${icon('check')}</span><h1>${escape(message)}</h1><a class="button" href="${back}">Continue</a></section>`, settings);
+  return layout(message, `<section class="wrap page confirm">${brandMark('confirm-brand')}<h1>${escape(message)}</h1><a class="button" href="${back}">Continue</a></section>`, settings);
 }
 
 export function reviewPage(error, values = {}, settings = {}, uploads = false) {
