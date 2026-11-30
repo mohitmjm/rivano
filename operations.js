@@ -82,14 +82,15 @@ export function operations(records, { secure = false, fields, uploadFields }) {
   }
 
   function profileFields(role, data = {}) {
+    const vendor = role === 'vendor';
     return input('name', 'Full name', data.name) + input('phone', 'Phone', data.phone, 'tel') +
-      input('company', role === 'vendor' ? 'Business name' : 'Company or agency', data.company) +
-      input('location', 'Operating location', data.location) +
-      input('registration', 'Business or RERA registration number', data.registration, 'text', '') +
-      (role === 'broker' ? input('experience', 'Years of experience', data.experience, 'number', 'min="0" max="80"') +
-        input('specialisations', 'Areas of specialisation', data.specialisations, 'text', '') :
-        input('specialisations', 'Property types or developments', data.specialisations, 'text', '')) +
-      text('profile', 'Additional information', data.profile);
+      input('company', vendor ? 'Business name (optional)' : 'Company or agency', data.company, 'text', vendor ? '' : 'required') +
+      input('location', vendor ? 'Operating location (optional)' : 'Operating location', data.location, 'text', vendor ? '' : 'required') +
+      input('registration', 'Business or RERA registration number (optional)', data.registration, 'text', '') +
+      (vendor ? input('specialisations', 'Property types or developments (optional)', data.specialisations, 'text', '') :
+        input('experience', 'Years of experience', data.experience, 'number', 'min="0" max="80"') +
+        input('specialisations', 'Areas of specialisation', data.specialisations, 'text', '')) +
+      text('profile', 'Additional information (optional)', data.profile);
   }
 
   function loginPage(res, role, error = '') {
@@ -511,7 +512,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       };
     }
     function validProfile(profile) {
-      return profile.name && profile.company && profile.location && /^\+?[\d ()-]{7,30}$/.test(profile.phone) &&
+      return profile.name && (role === 'vendor' || (profile.company && profile.location)) && /^\+?[\d ()-]{7,30}$/.test(profile.phone) &&
         profile.phone.replace(/\D/g, '').length >= 7 &&
         (!profile.experience || (/^\d{1,2}$/.test(profile.experience) && Number(profile.experience) <= 80));
     }

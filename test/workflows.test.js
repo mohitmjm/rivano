@@ -92,7 +92,10 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/broker/dashboard', { cookie: pendingBroker.cookie })).status, 403);
     assert.equal((await request('/vendor/dashboard', { cookie: pendingBroker.cookie })).status, 403);
 
-    const signup = await request('/vendor/register', { data: { ...partner, email: 'vendor@example.test' } });
+    const vendorBasics = { name: 'Vendor', phone: partner.phone };
+    const signup = await request('/vendor/register', { data: {
+      ...vendorBasics, consent: 'on', password, email: 'vendor@example.test',
+    } });
     assert.equal(signup.status, 202);
     assert.match(signup.text, /Continue to Partner Login/);
     const sharedVendor = await login('partner', 'vendor@example.test');
@@ -235,8 +238,8 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/vendor/dashboard', { cookie: unrelated.cookie })).status, 403);
     assert.equal((await request('/broker/dashboard', { cookie: dualRoleBroker.cookie })).status, 200);
     const profile = await request('/vendor/profile', { cookie: vendor });
-    assert.equal((await request('/vendor/profile', { cookie: vendor, data: { ...partner, name: 'Updated Vendor',
-      csrf: csrf(profile), version: version(profile), registration: 'RERA-123' } })).status, 303);
+    assert.equal((await request('/vendor/profile', { cookie: vendor, data: { ...vendorBasics, name: 'Updated Vendor',
+      csrf: csrf(profile), version: version(profile) } })).status, 303);
     assert.match((await request('/vendor/profile', { cookie: vendor })).text, /Updated Vendor/);
 
     const secondEmail = 'second-broker@example.test';
