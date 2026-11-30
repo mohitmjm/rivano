@@ -319,7 +319,7 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.doesNotMatch(home, /reviewer@example\.test/);
 
     // New public pages render.
-    for (const path of ['/resources', '/locations', '/location/nagpur', '/privacy', '/terms', '/about', '/sell', '/review', '/category/na-plots']) {
+    for (const path of ['/resources', '/locations', '/location/nagpur', '/privacy', '/terms', '/about', '/review', '/category/na-plots']) {
       assert.equal((await request(path)).status, 200, path);
     }
 
@@ -333,15 +333,47 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.doesNotMatch(leadsAfter, /Bot Person/);
     assert.doesNotMatch((await request('/broker/leads', { cookie: broker })).text, /Consult Person/);
 
-    // Structured seller submission becomes a draft with location and details.
-    assert.equal((await request('/sell', { data: { name: 'Owner One', email: 'owner@example.test', phone: '9000000005', category: 'Farms & Agricultural Land',
-      title: 'Irrigated farm near Hingna', state: 'Maharashtra', district: 'Nagpur', taluka: 'Hingna', village: 'Gumgaon', areaValue: '5', areaUnit: 'acre',
-      price: '7500000', d_irrigation: 'Irrigated', d_waterSource: 'Borewell', consent: 'on' } })).status, 303);
-    const sellLeads = await request('/admin/leads?q=owner', { cookie: admin });
-    assert.match(sellLeads.text, /Irrigated farm near Hingna/);
-    assert.equal((await request('/admin/seller-draft', { cookie: admin, data: { csrf: csrf(sellLeads), id: id(sellLeads), version: version(sellLeads) } })).status, 303);
+    // Listing a property requires a partner account.
+    assert.equal((await request('/sell')).location, '/partner/register?next=/vendor/properties');
+    assert.equal((await request('/sell', { data: { name: 'Owner One', email: 'owner@example.test', phone: '9000000005', category: 'Villas',
+      title: 'Anonymous villa', village: 'Hingna', areaValue: '5', areaUnit: 'acre', price: '7500000', consent: 'on' } })).location, '/partner/register?next=/vendor/properties');
+    assert.doesNotMatch((await request('/admin/leads?q=owner', { cookie: admin })).text, /Anonymous villa/);
+    assert.equal((await request('/partner/register', { data: { name: 'Approval Partner', phone: '9000000077', consent: 'on', password, email: 'approval-partner@example.test' } })).status, 202);
+    const approvalPartner = await request('/partner/login', { data: { email: 'approval-partner@example.test', password, next: '/vendor/properties' } });
+    assert.equal(approvalPartner.location, '/vendor/properties');
+    const owner = approvalPartner.cookie;
+    assert.equal((await request('/sell', { cookie: owner })).location, '/vendor/properties');
+    assert.equal((await request('/partner/login?next=/vendor/properties')).text.includes('name="next" value="/vendor/properties"'), true);
+    assert.doesNotMatch((await request('/partner/login?next=https://evil.example')).text, /evil\.example/);
+
+    // Partner photos and properties wait for admin approval.
+    const ownProperties = await request('/vendor/properties', { cookie: owner });
+    assert.equal((await request('/vendor/property', { cookie: owner, data: { name: 'Approval Cottage', location: 'Hingna, Nagpur', area: '1200 sq ft',
+      category: 'Independent Houses', description: 'A cottage for review.', price: '9000000', status: 'Pending', csrf: csrf(ownProperties) } })).status, 303);
+    const withCottage = await request('/vendor/properties', { cookie: owner });
+    const cottageId = withCottage.text.match(/name="id" value="([^"]+)"[^]*?Approval Cottage/)?.[1] || [...withCottage.text.matchAll(/name="id" value="([^"]+)"/g)].map(m => m[1]).find(key => key !== propertyId);
+    const photo = new FormData();
+    photo.set('csrf', csrf(withCottage));
+    photo.set('id', cottageId);
+    photo.set('file', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'front.jpg', { type: 'image/jpeg' }));
+    assert.equal((await request('/vendor/media', { cookie: owner, data: photo })).status, 303);
+    assert.match((await request('/vendor/properties', { cookie: owner })).text, /Awaiting approval/);
+    const overview = await request('/admin/dashboard', { cookie: admin });
+    assert.match(overview.text, /Properties awaiting approval/);
+    assert.match(overview.text, /Approval Cottage/);
+    assert.match(overview.text, /Photos awaiting approval/);
+    assert.match(overview.text, /\/admin\/media\?id=[^"]+&amp;file=mock-document&amp;inline=1|\/admin\/media\?id=[^"]+&file=mock-document&inline=1/);
+    const cottageVersion = overview.text.match(new RegExp('name="id" value="' + cottageId + '"><input type="hidden" name="version" value="(\\d+)"'))?.[1];
+    assert.ok(cottageVersion);
+    assert.equal((await request('/media/' + cottageId + '/mock-document')).status, 404);
+    assert.equal((await request('/admin/listing-decision', { cookie: owner, data: { csrf: csrf(withCottage), id: cottageId, version: cottageVersion, decision: 'approve', photos: 'on' } })).status, 403);
+    assert.equal((await request('/admin/listing-decision', { cookie: admin, data: { csrf: csrf(overview), id: cottageId, version: cottageVersion, decision: 'approve', photos: 'on' } })).status, 303);
+    assert.match((await request('/property/' + cottageId)).text, /Approval Cottage/);
+    assert.equal((await request('/media/' + cottageId + '/mock-document')).status, 200);
+    assert.match((await request('/admin/dashboard', { cookie: admin })).text, /Properties awaiting approval<\/h2><span class="count">0</);
+    const afterApproval = await request('/admin/dashboard', { cookie: admin });
+    assert.match(afterApproval.text, /No photos are waiting for approval/);
     const drafts = await request('/admin/properties', { cookie: admin });
-    assert.match(drafts.text, /Gumgaon/);
 
     // Admin publishes a structured listing; filters and detail page use it.
     const farm = { name: 'Gumgaon Farm', location: 'Gumgaon, Hingna', district: 'Nagpur', taluka: 'Hingna', village: 'Gumgaon', areaValue: '5', areaUnit: 'acre',
