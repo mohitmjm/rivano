@@ -15,7 +15,7 @@ test('database outage keeps the homepage available and never confirms unsaved su
     const homepage = await fetch(base);
     assert.equal(homepage.status, 200);
     const html = await homepage.text();
-    assert.match(html, /Your Vision\./);
+    assert.match(html, /Beyond Properties\./);
     assert.match(html, /Listings are temporarily unavailable/);
     assert.doesNotMatch(html, /The Courtyard Villa/);
     assert.equal((await fetch(base + '/buy')).status, 503);

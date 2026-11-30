@@ -75,11 +75,14 @@ export const statDefinitions = [
   ['active', 'Active Property Listings', true], ['locations', 'Locations Served', true], ['years', 'Years of Experience', false],
 ];
 
+// Homepage blocks. Their order is fixed by the five chapters; untick to hide a block.
 export const homeSections = [
-  ['stats', 'Business statistics'], ['search', 'Property search (in the hero)'], ['categories', 'Browse by property type'],
-  ['featured', 'Featured properties'], ['services', 'Real estate solutions'], ['sellcta', 'Sell your property band'], ['latest', 'Latest properties'], ['advantage', 'The Rivano Advantage'],
-  ['locations', 'Explore by location'], ['videos', 'Property videos'], ['reviews', 'Customer stories'],
-  ['resources', 'Property resources'], ['consult', 'Consultation form'],
+  ['search', 'Chapter 1 · Hero property search'], ['categories', 'Chapter 2 · Property categories'],
+  ['featured', 'Chapter 3 · Featured properties'], ['latest', 'Chapter 3 · Latest properties'], ['locations', 'Chapter 3 · By location tab'],
+  ['journey', 'Chapter 4 · Journey timeline'], ['stats', 'Chapter 4 · Business statistics'], ['advantage', 'Chapter 4 · The Rivano Advantage'],
+  ['services', 'Chapter 4 · Services'], ['reviews', 'Chapter 4 · Customer stories'], ['faq', 'Chapter 4 · FAQ'],
+  ['videos', 'Chapter 4 · Property videos'], ['resources', 'Chapter 4 · Property resources'],
+  ['closing', 'Chapter 5 · Closing banner'], ['consult', 'Chapter 5 · Consultation form'],
 ];
 
 // Structured property fields, by category kind. [key, label, kinds, options?]

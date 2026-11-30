@@ -290,7 +290,18 @@ async function handle(request, response, records, serveAsset, portal) {
   if (listingRead.failed && (propertyPage || categoryPage || locationRoute || ['/buy', '/sitemap.xml'].includes(pathname))) {
     return send(response, confirmation('Listings are temporarily unavailable. Please try again.', '/', settings), 503);
   }
+  if (pathname === '/buy' && searchParams.get('intent') === 'sell') {
+    const next = new URLSearchParams([...searchParams].filter(([key, value]) => ['category', 'village'].includes(key) && value));
+    response.writeHead(303, { Location: '/sell' + (next.size ? '?' + next : '') }).end();
+    return;
+  }
   if (pathname === '/buy') return send(response, browse(searchParams, inventory, settings));
+  if (pathname === '/robots.txt') {
+    const origin = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.RIVANO_PUBLIC_URL || '') ? process.env.RIVANO_PUBLIC_URL : '';
+    response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    return response.end(['User-agent: *', 'Allow: /', 'Disallow: /admin', 'Disallow: /broker', 'Disallow: /vendor', 'Disallow: /partner',
+      'Disallow: /thanks', 'Disallow: /media/', 'Disallow: /review-photo/', origin ? 'Sitemap: ' + origin + '/sitemap.xml' : ''].filter(Boolean).join('\n') + '\n');
+  }
   if (categoryPage) {
     const category = categories.find(item => '/category/' + categorySlug(item) === pathname);
     if (!category) return send(response, confirmation('Category not found.', '/buy', settings), 404);
@@ -315,7 +326,10 @@ async function handle(request, response, records, serveAsset, portal) {
     response.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     return response.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join('') + '</urlset>');
   }
-  if (pathname === '/sell') return send(response, sell(undefined, {}, settings, uploads));
+  if (pathname === '/sell') {
+    const prefill = { category: categories.includes(searchParams.get('category')) ? searchParams.get('category') : '', village: (searchParams.get('village') || '').slice(0, 160) };
+    return send(response, sell(undefined, prefill, settings, uploads));
+  }
   if (pathname === '/contact') return send(response, contact(undefined, {}, settings));
   if (pathname === '/about') return send(response, about(settings));
   if (pathname === '/resources') return send(response, resourcesPage(settings));
