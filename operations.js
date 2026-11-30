@@ -28,6 +28,14 @@ const partnerTabs = [
   { key: 'properties', role: 'vendor', label: 'My Properties', glyph: 'home' },
   { key: 'leads', role: 'broker', label: 'My Leads', glyph: 'mail' },
 ];
+// Unified partner workspace: the same tabs for every partner. Pages keep their
+// server-side role checks; a tab the account cannot use yet shows an approval note.
+const partnerMenu = [
+  ['dashboard', 'partner', 'Dashboard'], ['properties', 'vendor', 'My Properties'], ['buyer-interest', 'vendor', 'Buyer Interest'],
+  ['performance', 'vendor', 'Performance'], ['leads', 'broker', 'Leads'], ['lead-pool', 'broker', 'Lead Pool'],
+  ['site-visits', 'broker', 'Site Visits'], ['follow-ups', 'broker', 'Follow-ups'], ['commissions', 'broker', 'Commissions'],
+  ['profile', 'partner', 'Profile'],
+];
 const verifiedDocsLimit = 5;
 const partnerPasswordMinimum = 8;
 const partnerPasswordHint = 'at least ' + partnerPasswordMinimum + ' characters';
@@ -67,14 +75,33 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     return roleStatus(user, role) === 'Active';
   }
 
+  // One shared partner workspace: a suspension on either side closes it.
   function partnerAccess(user) {
-    return partnerTabs.some(({ role }) => ['Active', 'Pending'].includes(roleStatus(user, role)));
+    const statuses = partnerTabs.map(({ role }) => roleStatus(user, role));
+    return !statuses.includes('Suspended') && statuses.some(status => ['Active', 'Pending'].includes(status));
   }
 
-  function partnerNavigation(user, active) {
-    const tabs = partnerTabs.filter(({ role }) => canAccess(user, role));
-    return '<nav class="ops-nav partner-tabs" aria-label="Partner dashboard">' + tabs.map(({ key, label, glyph }) =>
-      `<a href="/partner/dashboard?tab=${key}"${active === key ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</a>`).join('') + '</nav>';
+  function profileRole(user) {
+    return user?.data.roles.includes('broker') ? 'broker' : 'vendor';
+  }
+
+  function partnerNavigation(user, active, csrf) {
+    const href = (key, role) => key === 'dashboard' ? '/partner/dashboard' : '/' + (role === 'partner' ? profileRole(user) : role) + '/' + key;
+    return '<div class="ops-tools"><nav class="ops-nav partner-tabs" aria-label="Partner workspace">' + partnerMenu.map(([key, role, label]) =>
+      `<a href="${href(key, role)}"${active === key ? ' aria-current="page"' : ''}>${icon(workspaceIcons[key])}${label}${role !== 'partner' && !canAccess(user, role) ? '<small class="tab-lock">Pending</small>' : ''}</a>`).join('') +
+      '</nav>' + form('/partner/logout', '', 'Sign out', csrf) + '</div>';
+  }
+
+  function lockedTab(res, user, csrf, role, page) {
+    const leads = role === 'broker';
+    const status = roleStatus(user, role);
+    response(res, 200, 'Partner workspace', partnerNavigation(user, page, csrf) + '<div class="ops-body">' +
+      card(leads ? 'Lead tools are awaiting approval' : 'Property tools are not enabled yet',
+        info(leads ? 'Customer leads include private contact details, so Rivano opens these tools after verifying your partner account.' :
+          'Rivano has not enabled property tools for this account yet.') +
+        info(status === 'Suspended' || status === 'Rejected' ? 'This part of your account is ' + status.toLowerCase() + '. Contact Rivano for help.' :
+          'Add your details and verification documents in your profile to speed up approval.') +
+        `<a class="button" href="/${profileRole(user)}/profile">Complete your profile</a>`) + '</div>');
   }
 
   async function userFor(req) {
@@ -85,7 +112,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
   }
 
   function profileFields(role, data = {}) {
-    const vendor = role === 'vendor';
+    const vendor = role !== 'broker';
     return input('name', 'Full name', data.name) + input('phone', 'Phone', data.phone, 'tel') +
       input('company', vendor ? 'Business name (optional)' : 'Company or agency', data.company, 'text', vendor ? '' : 'required') +
       input('location', vendor ? 'Operating location (optional)' : 'Operating location', data.location, 'text', vendor ? '' : 'required') +
@@ -100,24 +127,23 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     const signIn = (error ? '<p class="error" role="alert">' + escape(error) + '</p>' : '') +
       form('/' + role + '/login', input('email', 'Email', '', 'email', 'required autocomplete="username"') +
         input('password', 'Password', '', 'password', 'required autocomplete="current-password"'), 'Sign in');
-    const signUp = role === 'partner' ? `<div class="partner-signup">
-      <a class="button button--ghost" href="/vendor/register">Vendor Sign Up</a>
-      <a class="text-link" href="/broker/register">Apply as a broker</a>
-    </div>` : role === 'admin' ? '' : `<p><a href="/${role}/register">Apply for access</a></p>`;
+    const signUp = role === 'admin' ? '' : `<div class="partner-signup">
+      <span>New to Rivano?</span><a class="button button--ghost" href="/partner/register">Become a Partner</a>
+    </div>`;
     const content = signIn + signUp;
     response(res, error ? 401 : 200, role === 'partner' ? 'Partner Login' : role + ' sign in',
       role === 'partner' ? '<div class="partner-signin">' + content + '</div>' : content);
   }
 
   function applyPage(res, role) {
-    const vendor = role === 'vendor';
-    response(res, 200, vendor ? 'Vendor Sign Up' : 'Broker application',
-      (vendor ? info('You can sign in as soon as you register. Rivano reviews your listings before they appear on the website.') : '') +
+    const vendor = role !== 'broker';
+    response(res, 200, 'Become a Rivano Partner',
+      info('One partner account for brokers, owners, developers and agencies. List properties as soon as you sign up; buyer leads open after Rivano verifies your account.') +
       form('/' + role + '/register',
         input('email', 'Email', '', 'email', 'required autocomplete="email"') + profileFields(role) +
         input('password', 'Password (' + partnerPasswordHint + ')', '', 'password', newPasswordAttributes) +
         '<label><span><input name="consent" type="checkbox" required> I agree that Rivano may use my application details to verify my account and manage portal access.</span></label>',
-        vendor ? 'Create vendor account' : 'Submit application') +
+        'Create partner account') +
       '<p><a href="/partner/login">Back to Partner Login</a></p>');
   }
 
@@ -249,18 +275,33 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         '<a class="text-link" href="/contact">Contact Rivano ↗</a>');
   }
 
-  async function partnerDashboard(res, user, csrf, search) {
-    const accessible = partnerTabs.filter(({ role }) => canAccess(user, role));
-    const selected = accessible.find(({ key }) => key === search.get('tab')) || accessible[0];
-    const pending = partnerTabs.filter(({ role }) => roleStatus(user, role) === 'Pending');
-    const status = pending.length ? card('Approval pending',
-      info('Rivano will review your application before opening the related tools.') +
-      '<ul>' + pending.map(({ role }) => `<li><a href="/${role}/profile">Review ${role} application</a></li>`).join('') + '</ul>') : '';
-    if (!selected) {
-      response(res, 200, 'Partner dashboard', form('/partner/logout', '', 'Sign out', csrf) + '<div class="ops-body">' + status + '</div>');
-      return;
-    }
-    await dashboard(res, selected.role, user, csrf, selected.key, search, { tab: selected.key, status });
+  async function partnerDashboard(res, user, csrf) {
+    const properties = canAccess(user, 'vendor');
+    const leadsOpen = canAccess(user, 'broker');
+    const [listings, leads] = await Promise.all([
+      properties ? records.all('listing', { field: 'owner', value: user.key }) : [],
+      leadsOpen ? records.all('lead', { field: 'assigned', value: user.key }) : [],
+    ]);
+    const stat = (label, value, href) => `<a class="ops-card stat-card" href="${href}"><h3>${escape(label)}</h3><p>${value}</p></a>`;
+    const pending = [];
+    if (!properties) pending.push('property tools');
+    if (!leadsOpen) pending.push('lead tools');
+    const body = (pending.length ? card('Approval pending', info('Rivano is reviewing your account before opening ' + pending.join(' and ') + '.') +
+        `<a class="text-link" href="/${profileRole(user)}/profile">Complete your profile ↗</a>`) : '') +
+      '<div class="ops-grid">' + [
+        stat('My properties', properties ? listings.length : '—', '/vendor/properties'),
+        stat('Published', properties ? listings.filter(row => row.data.status === 'Published').length : '—', '/vendor/properties'),
+        stat('Awaiting review', properties ? listings.filter(row => ['Pending', 'Corrections requested'].includes(row.data.status)).length : '—', '/vendor/properties'),
+        stat('Assigned leads', leadsOpen ? leads.length : '—', '/broker/leads'),
+        stat('Site visits', leadsOpen ? leads.filter(row => row.data.visit).length : '—', '/broker/site-visits'),
+        stat('Follow-ups', leadsOpen ? leads.filter(row => row.data.followUp).length : '—', '/broker/follow-ups'),
+        stat('Converted', leadsOpen ? leads.filter(row => row.data.status === 'Converted').length : '—', '/broker/commissions'),
+      ].join('') + '</div>' +
+      '<div class="ops-grid partner-actions">' +
+      card('List a property', info('Submit a new property for review.') + '<a class="button" href="/vendor/properties">Add a property</a>') +
+      card('Buyer interest', info('Enquiries and visit requests for your properties.') + '<a class="button button--ghost" href="/vendor/buyer-interest">View buyer interest</a>') +
+      card('Lead pool', info('Claim open opportunities that match your area.') + '<a class="button button--ghost" href="/broker/lead-pool">Open lead pool</a>') + '</div>';
+    response(res, 200, 'Partner workspace', partnerNavigation(user, 'dashboard', csrf) + '<div class="ops-body">' + body + '</div>');
   }
 
   async function dashboard(res, role, user, csrf, page, search, partner = null) {
@@ -268,10 +309,10 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     const vendor = role === 'vendor';
     const links = roleStatus(user, role) === 'Pending' ? ['profile'] : partnerPages[role];
     const partnerLink = !admin && !partner ? '<a href="/partner/dashboard">' + icon('board') + 'Partner dashboard</a>' : '';
-    const nav = (!admin ? partnerNavigation(user, partner?.tab) : '') +
+    const nav = !admin ? partnerNavigation(user, page, csrf) :
       '<div class="ops-tools"><nav class="ops-nav" aria-label="Workspace">' + partnerLink + links.map(item =>
       `<a href="/${role}/${item}"${page === item ? ' aria-current="page"' : ''}>${icon(workspaceIcons[item])}${item.replace('-', ' ')}</a>`).join('') +
-      '</nav>' + form('/' + (admin ? 'admin' : 'partner') + '/logout', '', 'Sign out', csrf) + '</div>';
+      '</nav>' + form('/admin/logout', '', 'Sign out', csrf) + '</div>';
     const leadPage = ['dashboard', 'leads', 'site-visits', 'follow-ups', 'commissions'].includes(page);
     const listingPage = ['dashboard', 'properties', 'performance', 'buyer-interest'].includes(page);
     const [leadRows, itemRows, accounts, assignedListings] = await Promise.all([
@@ -453,12 +494,12 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         (admin ? card('Most-viewed properties', mostViewed.map(item => info((itemRows.find(row => row.key === item.key)?.data.name || item.key) + ' · ' + item.data.count + ' views')).join('') || info('No recorded property views.')) +
           card('Lead conversion rate', info((leadRows.length ? (100 * leadRows.filter(row => row.data.status === 'Converted').length / leadRows.length).toFixed(1) : '0') + '%')) : '');
     }
-    response(res, 200, partner ? 'Partner dashboard' : role + ' ' + page.replace('-', ' '),
+    response(res, 200, admin ? role + ' ' + page.replace('-', ' ') : 'Partner workspace',
       nav + '<div class="ops-body">' + (partner?.status || '') + body + '</div>');
   }
 
   return async function handleOperations(req, res, pathname, search) {
-    const [, role, page = 'dashboard', trailing] = pathname.split('/');
+    let [, role, page = 'dashboard', trailing] = pathname.split('/');
     if (!roles.includes(role) && role !== 'partner') return false;
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     if (trailing !== undefined) return response(res, 404, 'Page not found', ''), true;
@@ -471,27 +512,23 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     }
     const [session, user] = await userFor(req);
     if (role === 'partner' && page !== 'login') {
-      if (page === 'register' && !isPost) {
-        response(res, 200, 'Apply for partner access',
-          info('Choose how you plan to work with Rivano. If you already have an account, ask Rivano to add the other role.') +
-          '<div class="ops-grid partner-apply">' +
-          card('List your properties', info('Sign up to start submitting and managing listings.') +
-            '<a class="button" href="/vendor/register">Vendor Sign Up</a>') +
-          card('Work with buyers', info('For brokers who work with enquiries and site visits.') +
-            '<a class="button" href="/broker/register">Apply as a broker</a>') + '</div>');
-        return true;
+      if (page === 'register') {
+        if (!isPost) return applyPage(res, 'partner'), true;
+        role = 'partner';
       }
       if (page === 'logout' && isPost) {
         const form = await fields(req);
         if (!session || form?.get('csrf') !== session.csrf) return response(res, 403, 'Session check failed', ''), true;
         return redirect(res, '/partner/login', { 'Set-Cookie': auth.cookie() }), true;
       }
-      if (page !== 'dashboard' || isPost) return response(res, 404, 'Page not found', ''), true;
-      if (!user) return redirect(res, '/partner/login'), true;
-      if (!partnerAccess(user)) return response(res, 403, 'Partner access unavailable',
-        '<a href="/partner/login">Return to Partner Login</a>'), true;
-      await partnerDashboard(res, user, session.csrf, search);
-      return true;
+      if (page !== 'register') {
+        if (page !== 'dashboard' || isPost) return response(res, 404, 'Page not found', ''), true;
+        if (!user) return redirect(res, '/partner/login'), true;
+        if (!partnerAccess(user)) return response(res, 403, 'Partner access unavailable',
+          '<a href="/partner/login">Return to Partner Login</a>'), true;
+        await partnerDashboard(res, user, session.csrf);
+        return true;
+      }
     }
     const audit = (action, target = '') => role === 'admin' && user
       ? records.add('audit', { actor: user.key, action, target: String(target).slice(0, 254), at: new Date().toISOString() }).catch(() => null) : null;
@@ -499,6 +536,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     const pendingAccess = ownPending && ['profile', 'password', 'verification', 'logout'].includes(page);
     const publicAccess = page === 'login' || (page === 'register' && role !== 'admin');
     if (!publicAccess && !pendingAccess && !canAccess(user, role)) {
+      if (user && !isPost && role !== 'admin' && partnerAccess(user) && partnerPages[role]?.includes(page)) return lockedTab(res, user, session.csrf, role, page), true;
       if (user) response(res, 403, 'Access denied', '');
       else redirect(res, role === 'admin' ? '/admin/login' : '/partner/login');
       return true;
@@ -515,7 +553,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       };
     }
     function validProfile(profile) {
-      return profile.name && (role === 'vendor' || (profile.company && profile.location)) && /^\+?[\d ()-]{7,30}$/.test(profile.phone) &&
+      return profile.name && (role !== 'broker' || page === 'register' || (profile.company && profile.location)) && /^\+?[\d ()-]{7,30}$/.test(profile.phone) &&
         profile.phone.replace(/\D/g, '').length >= 7 &&
         (!profile.experience || (/^\d{1,2}$/.test(profile.experience) && Number(profile.experience) <= 80));
     }
@@ -542,7 +580,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     }
 
     if (page === 'register' && role !== 'admin') {
-      if (!isPost) return applyPage(res, role), true;
+      if (!isPost) return redirect(res, '/partner/register'), true;
       const email = get('email', 254).toLowerCase();
       const password = body.get('password') || '';
       const details = profileData();
@@ -550,19 +588,20 @@ export function operations(records, { secure = false, fields, uploadFields }) {
           !body.has('consent') || email === adminEmail) {
         return fail('Check your application details'), true;
       }
-      const vendor = role === 'vendor';
+      // Every partner gets the same workspace: property tools open immediately,
+      // lead tools (customer contact data) open after Rivano approves the account.
+      const vendor = true;
       const registered = await records.add('account', {
         ...details, consentAt: new Date().toISOString(), password: await hashPassword(password),
-        roles: [role], status: vendor ? 'Active' : 'Pending',
+        roles: ['broker', 'vendor'], status: 'Pending', vendorStatus: vendor ? 'Active' : 'Pending',
       }, email);
       if (registered) await notifyStaff({
-        subject: (vendor ? 'New vendor account' : 'New broker application') + ' — ' + details.name,
-        path: vendor ? '/admin/vendors' : '/admin/accounts', replyTo: email,
+        subject: 'New partner sign-up — ' + details.name,
+        path: '/admin/accounts', replyTo: email,
         rows: [['Name', details.name], ['Email', email], ['Phone', details.phone], ['Business', details.company], ['Location', details.location]],
       });
-      response(res, 202, vendor ? 'Continue to Partner Login' : 'Application received',
-        info(vendor ? 'Sign in with your vendor email and password to manage your listings.' :
-          'Sign in to check approval status or upload verification documents.') +
+      response(res, 202, 'Welcome to Rivano Partners',
+        info('Sign in with your email and password. You can list properties straight away; lead tools open once Rivano approves your account.') +
         '<p><a class="button" href="/partner/login">Partner Login</a></p>');
       return true;
     }
@@ -829,6 +868,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       const permissions = ['broker', 'vendor'].filter(item => body.has(item));
       if (!row || row.data.roles.includes('admin') || !['Pending', 'Active', 'Suspended', 'Rejected'].includes(status) || !permissions.length) return fail('Check the account details'), true;
       value = { ...row.data, status, roles: permissions };
+      // Single-role accounts are governed by one status field.
+      if (!permissions.includes('broker')) delete value.vendorStatus;
       if (!permissions.includes('vendor') || status !== row.data.status) delete value.vendorStatus;
     } else if (role === 'admin' && page === 'review') {
       bucket = 'review';
