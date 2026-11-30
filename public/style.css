@@ -1214,3 +1214,12 @@ html.lite [data-parallax] { transform: none !important; }
 .reveal-wait.reveal-go, .reveal-wait.reveal-mask.reveal-go { opacity: 1; transform: none; clip-path: inset(0); }
 .ch-closing::before { background: linear-gradient(90deg, #102820e0 0%, #10282099 45%, #10282026 100%), linear-gradient(0deg, #102820b3, transparent 45%); }
 @media (max-width: 680px) { .ch-hero .hero-actions .button { white-space: normal; text-align: center; flex: 1 1 140px; } }
+/* Unified partner workspace */
+.partner-tabs a { gap: .4rem; }
+.tab-lock { padding: .1rem .4rem; border-radius: 999px; background: var(--sand); color: var(--gold-deep); font-size: .62rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.partner-tabs a[aria-current="page"] .tab-lock { background: #ffffff26; color: var(--ivory); }
+.stat-card { display: block; text-decoration: none; color: inherit; transition: border-color .25s, transform .25s var(--ease-out); }
+.stat-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+.stat-card h3 { font: 600 .74rem/1.3 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.stat-card p { margin: .5rem 0 0; font: 500 2.2rem/1 var(--serif); color: var(--green-deep); }
+.partner-signup { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: 1rem; color: var(--muted); }
