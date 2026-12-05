@@ -385,7 +385,7 @@ function redirect(response, location) {
 }
 
 export function createRequestHandler(records, serveAsset, secure = false) {
-  const portal = operations(records, { fields, uploadFields, secure });
+  const portal = operations(records, { fields, uploadFields, anyFields, secure });
   return async (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');

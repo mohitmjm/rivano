@@ -8,6 +8,9 @@ import { notifyStaff } from './notify.js';
 
 const roles = ['admin', 'broker', 'vendor'];
 const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Negotiation', 'Converted', 'Lost', 'Closed'];
+const listingPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const listingPhotoLimit = 6;
+const listingPhotoBytes = 3_000_000;
 const listingStatuses = ['Draft', 'Pending', 'Published', 'Corrections requested', 'Rejected', 'Sold', 'Archived'];
 const partnerPages = {
   admin: ['dashboard', 'leads', 'properties', 'vendors', 'accounts', 'reviews', 'content', 'activity'],
@@ -52,8 +55,8 @@ const input = (name, title, value = '', type = 'text', attributes = 'required') 
 const options = (name, title, values, selected) =>
   `<label>${title}<select name="${name}">${values.map(value => `<option${value === selected ? ' selected' : ''}>${escape(value)}</option>`).join('')}</select></label>`;
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
-const form = (path, body, button, csrf) =>
-  `<form class="entry" method="post" action="${path}">${csrf ? hidden('csrf', csrf) : ''}${body}<button class="button">${button}</button></form>`;
+const form = (path, body, button, csrf, multipart = false) =>
+  `<form class="entry" method="post" action="${path}"${multipart ? ' enctype="multipart/form-data"' : ''}>${csrf ? hidden('csrf', csrf) : ''}${body}<button class="button">${button}</button></form>`;
 const text = (name, title, value = '') =>
   `<label>${title}<textarea name="${name}" maxlength="2000" rows="3">${escape(value)}</textarea></label>`;
 const card = (title, body) => `<article class="ops-card"><h3>${escape(title)}</h3>${body}</article>`;
@@ -62,7 +65,7 @@ const info = value => '<p>' + escape(value || '—') + '</p>';
 const versionField = row => hidden('version', row.version);
 const slug = value => /^[a-z0-9-]{1,100}$/.test(value);
 
-export function operations(records, { secure = false, fields, uploadFields }) {
+export function operations(records, { secure = false, fields, uploadFields, anyFields }) {
   const secret = process.env.RIVANO_SESSION_SECRET;
   const auth = authFor(secret, secure);
   const adminEmail = process.env.RIVANO_ADMIN_EMAIL?.trim().toLowerCase();
@@ -157,6 +160,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     const districts = Object.keys(regions.Maharashtra);
     const talukas = Object.values(regions.Maharashtra).flat();
     const kind = categoryKind[item.category];
+    const uploads = mediaEnabled();
     const specs = detailFields.map(([key, label, kinds, list]) =>
       `<div class="spec" data-kinds="${kinds.join(' ')}"${kind && !kinds.includes('*') && !kinds.includes(kind) ? ' hidden' : ''}>` +
       (list ? options('d_' + key, label, ['', ...list], d[key]) : input('d_' + key, label, d[key], 'text', 'maxlength="160"')) + '</div>').join('');
@@ -176,7 +180,12 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       '<fieldset><legend>Highlights &amp; investment</legend>' + text('highlights', 'Highlights (one per line)', d.highlights) +
       text('connectivity', 'Distances &amp; connectivity (one per line)', d.connectivity) + text('uses', 'Suitable uses (one per line)', d.uses) +
       text('investment', 'Investment details', d.investment) + '</fieldset>' +
-      '<fieldset><legend>Media</legend><p class="muted">Optional links from Cloudinary or another HTTPS host.</p>' + input('photo', 'Cover photo link', item.photo, 'url', '') +
+      '<fieldset><legend>Media</legend>' +
+      (uploads ? '<label class="listing-photo-upload">Upload property photos (optional)' +
+        '<input type="file" name="photos" accept="' + listingPhotoTypes.join(',') + '" multiple>' +
+        '<span class="muted">Choose up to ' + listingPhotoLimit + ' JPEG, PNG or WebP photos from your device, up to 3 MB total per save.' +
+        (role === 'vendor' ? ' New photos require approval before they appear publicly.' : '') + '</span></label>' : '') +
+      input('photo', 'Cover photo URL (optional)', item.photo, 'url', '') +
       input('videoUrl', 'Video walkthrough link', d.videoUrl, 'url', '') +
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
       options('status', 'Status', editable, item.status) +
@@ -185,7 +194,7 @@ export function operations(records, { secure = false, fields, uploadFields }) {
         text('feedback', 'Private review feedback for vendor', item.feedback) + input('order', 'Display order', item.order ?? 100, 'number', 'required min="0"') +
         '<label><span><input type="checkbox" name="featured"' + (item.featured ? ' checked' : '') + '> Featured</span></label>' +
         '<label><span><input type="checkbox" name="verified"' + (item.verified ? ' checked' : '') + '> Verified</span></label>' : ''),
-      row ? 'Save changes' : 'Add property', csrf);
+      row ? 'Save changes' : 'Add property', csrf, uploads);
   }
 
   function mediaForm(role, csrf, row) {
@@ -620,7 +629,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       else redirect(res, role === 'admin' ? '/admin/login' : '/partner/login');
       return true;
     }
-    const body = isPost ? await (['media', 'verification'].includes(page) || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
+    const body = isPost ? await (page === 'property' ? anyFields(req) : ['media', 'verification'].includes(page) || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
     if (isPost && !body) return response(res, 413, 'Request too large', ''), true;
     const get = (name, limit = 2000) => String(body.get(name) || '').trim().slice(0, limit);
     const fail = (message, status = 422) => response(res, status, message, `<a href="/${role}/dashboard">Return to workspace</a>`);
@@ -924,7 +933,31 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const details = Object.fromEntries([
         ...detailFields.map(([key, , , list]) => [key, get('d_' + key, 160)]).filter(([key, v]) => v && (!detailFields.find(f => f[0] === key)[3] || detailFields.find(f => f[0] === key)[3].includes(v))),
         ...['highlights', 'connectivity', 'uses', 'investment'].map(key => [key, get(key)]).filter(([, v]) => v), ...urls.filter(([, v]) => v)]);
-      value = { media: row?.data.media || [], name: get('name', 160), location: get('location', 160), category: get('category'), price,
+      if (row && get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
+      const media = [...(row?.data.media || [])];
+      const files = body.getAll('photos').filter(file => file instanceof File && file.size);
+      if (files.length) {
+        if (!mediaEnabled()) return fail('Photo uploads are unavailable', 503), true;
+        if (files.length > listingPhotoLimit || files.length + media.length > 20 ||
+            files.reduce((total, file) => total + file.size, 0) > listingPhotoBytes) {
+          return fail('Choose up to ' + listingPhotoLimit + ' photos totaling 3 MB per save. A listing may contain up to 20 files.'), true;
+        }
+        const images = await Promise.all(files.map(async file => {
+          const bytes = Buffer.from(await file.arrayBuffer());
+          return { bytes, type: detectFile(bytes), name: file.name.slice(0, 150) };
+        }));
+        if (images.some(image => !listingPhotoTypes.includes(image.type))) return fail('Choose JPEG, PNG or WebP photos'), true;
+        const review = role === 'admin' ? 'Approved' : 'Pending';
+        const uploadedAt = new Date().toISOString();
+        try {
+          for (const { bytes, type, name } of images) {
+            media.push({ ...(await uploadMedia(bytes, type)), name, review, uploadedBy: user.key, uploadedAt });
+          }
+        } catch {
+          return fail('Media storage could not save the photos', 503), true;
+        }
+      }
+      value = { media, name: get('name', 160), location: get('location', 160), category: get('category'), price,
         area: get('area', 80) || (areaValue ? areaValue.toLocaleString('en-IN') + ' ' + get('areaUnit') : ''),
         areaValue, areaUnit: areaUnits.includes(get('areaUnit')) ? get('areaUnit') : 'sq ft', state: 'Maharashtra', district,
         taluka: district && regions.Maharashtra[district].includes(get('taluka')) ? get('taluka') : '', village: get('village', 160), details,

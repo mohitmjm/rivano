@@ -353,15 +353,20 @@ test('public, admin, broker and vendor workflows', async () => {
 
     // Partner photos and properties wait for admin approval.
     const ownProperties = await request('/vendor/properties', { cookie: owner });
-    assert.equal((await request('/vendor/property', { cookie: owner, data: { name: 'Approval Cottage', location: 'Hingna, Nagpur', area: '1200 sq ft',
-      category: 'Independent Houses', description: 'A cottage for review.', price: '9000000', status: 'Pending', csrf: csrf(ownProperties) } })).status, 303);
+    assert.match(ownProperties.text, /action="\/vendor\/property" enctype="multipart\/form-data"/);
+    assert.match(ownProperties.text, /type="file" name="photos"[^>]*multiple/);
+    const listing = new FormData();
+    for (const [key, value] of Object.entries({ name: 'Approval Cottage', location: 'Hingna, Nagpur', area: '1200 sq ft',
+      category: 'Independent Houses', description: 'A cottage for review.', price: '9000000', status: 'Pending', csrf: csrf(ownProperties) })) {
+      listing.set(key, value);
+    }
+    listing.set('photos', new File(['%PDF-test'], 'front.jpg', { type: 'image/jpeg' }));
+    assert.equal((await request('/vendor/property', { cookie: owner, data: listing })).status, 422);
+    assert.doesNotMatch((await request('/vendor/properties', { cookie: owner })).text, /Approval Cottage/);
+    listing.set('photos', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'front.jpg', { type: 'image/jpeg' }));
+    assert.equal((await request('/vendor/property', { cookie: owner, data: listing })).status, 303);
     const withCottage = await request('/vendor/properties', { cookie: owner });
     const cottageId = withCottage.text.match(/name="id" value="([^"]+)"[^]*?Approval Cottage/)?.[1] || [...withCottage.text.matchAll(/name="id" value="([^"]+)"/g)].map(m => m[1]).find(key => key !== propertyId);
-    const photo = new FormData();
-    photo.set('csrf', csrf(withCottage));
-    photo.set('id', cottageId);
-    photo.set('file', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'front.jpg', { type: 'image/jpeg' }));
-    assert.equal((await request('/vendor/media', { cookie: owner, data: photo })).status, 303);
     assert.match((await request('/vendor/properties', { cookie: owner })).text, /Awaiting approval/);
     const overview = await request('/admin/dashboard', { cookie: admin });
     assert.match(overview.text, /Properties awaiting approval/);
