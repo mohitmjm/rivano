@@ -538,6 +538,10 @@ legend { padding: 0; margin-bottom: .75rem; font: 500 1.45rem/1.2 var(--serif); 
 .ops-nav a { display: inline-flex; align-items: center; gap: .4rem; min-height: 42px; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
 .ops-nav a[aria-current="page"] { background: var(--green); border-color: var(--green); color: white; }
 .ops-status { display: inline-block; margin-top: .65rem; padding: .2rem .55rem; border-radius: 6px; background: #eceee5; color: var(--green); font-size: .85rem; }
+.property-record-header { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; }
+.property-record-header h3, .property-record-header .ops-status { margin: 0; }
+.property-record:target { border-color: var(--gold-deep); }
+.property-save-notice { padding: .55rem .75rem; border-radius: var(--radius); background: #eceee5; color: var(--green-deep); }
 .ops-details { margin-top: .8rem; }
 .ops-details > summary { cursor: pointer; padding-block: .3rem; color: var(--green); font-weight: 650; }
 @media (max-width: 650px) {

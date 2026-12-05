@@ -412,24 +412,37 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         return;
       }
     } else if (page === 'properties' || page === 'performance') {
-      const metrics = admin || vendor ? await Promise.all(itemRows.map(async row => {
+      const metrics = admin || vendor ? await Promise.allSettled(itemRows.map(async row => {
         const [views, enquiries] = await Promise.all([records.one('views', row.key),
           records.count('lead', { field: 'property_id', value: row.key })]);
-        return info(enquiries + (vendor ? ' buyer requests · ' : ' enquiries · ') + (views?.data.count || 0) + ' views');
+        return enquiries + (vendor ? ' buyer requests · ' : ' enquiries · ') + (views?.data.count || 0) + ' views';
       })) : [];
+      if (metrics.some(metric => metric.status === 'rejected')) console.warn('Property activity metrics unavailable');
       const properties = itemRows.concat(assignedListings.filter(row => row.data.status !== 'Published'));
+      const editable = page === 'properties' && (admin || vendor);
+      const uploads = editable && mediaEnabled();
+      const savedKey = search.get('saved');
+      const mediaKey = search.get('media');
       const rows = properties.map((row, index) => {
         const item = row.data;
-        const published = item.status === 'Published' ? `<a class="text-link" href="/property/${row.key}">View public listing ↗</a>` : '';
-        const editor = page === 'properties' && (admin || vendor) ? '<details class="ops-details"><summary>Edit property</summary>' +
-          listingForm(role, csrf, row) + mediaForm(role, csrf, row) + '</details>' : '';
+        const key = escape(row.key);
+        const published = item.status === 'Published' ? `<a class="text-link" href="/property/${key}">View public listing ↗</a>` : '';
+        const editor = editable ? '<details class="ops-details"><summary>Edit property</summary>' +
+          listingForm(role, csrf, row) + '</details>' : '';
+        const media = uploads ? `<details class="ops-details"${mediaKey === row.key ? ' open' : ''}><summary>Photos and files (${item.media?.length || 0})</summary>` +
+          mediaForm(role, csrf, row) + '</details>' : '';
         const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
-        const saved = search.get('saved') === row.key ? '<p role="status">Property saved.</p>' : '';
-        return card(item.name, saved + `<span class="ops-status">${escape(item.status)}</span>` + info(item.location) +
-          (metrics[index] || '') + (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
-          assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') + editor);
+        const notice = savedKey === row.key ? 'Property saved.' : mediaKey === row.key ? 'File attached.' : '';
+        const metric = metrics[index];
+        const status = item.status === 'Pending' ? 'Pending review' : item.status;
+        return `<article class="ops-card property-record" id="listing-${key}"><div class="property-record-header"><h3>${escape(item.name)}</h3><span class="ops-status">${escape(status)}</span></div>` +
+          (notice ? `<p class="property-save-notice" role="status">${notice}</p>` : '') + info(item.location) +
+          (metric ? `<p class="muted">${escape(metric.status === 'fulfilled' ? metric.value : 'Activity counts temporarily unavailable')}</p>` : '') +
+          (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
+          assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') +
+          editor + media + '</article>';
       });
-      body = (page === 'properties' && (admin || vendor) ? '<details class="ops-card ops-details" open><summary>Add a property</summary>' +
+      body = (editable ? '<details class="ops-card ops-details"' + (rows.length ? '' : ' open') + '><summary>Add a property</summary>' +
         listingForm(role, csrf) + '</details>' : '') + (rows.join('') || info('No properties yet.'));
     } else if (page === 'lead-pool') {
       const pool = (await records.all('lead', { field: 'poolOpen', value: 'yes' }))
@@ -747,10 +760,16 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       if (!isPost) {
         const file = item.data.media?.find(entry => entry.id === search.get('file'));
         if (!canReadMedia(file)) return fail('File not found', 404), true;
-        const resource = await readMedia(file);
+        let bytes;
+        try {
+          bytes = Buffer.from(await (await readMedia(file)).arrayBuffer());
+        } catch (error) {
+          console.error('Property media read failed:', error.message);
+          return fail('This file is temporarily unavailable. Try again shortly.', 503), true;
+        }
         const inline = search.get('inline') === '1' && file.type.startsWith('image/');
         res.writeHead(200, { 'Content-Type': file.type, 'Content-Disposition': inline ? 'inline' : 'attachment', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
-        res.end(Buffer.from(await resource.arrayBuffer()));
+        res.end(bytes);
         return true;
       }
       const file = body.get('file');
@@ -772,7 +791,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       await audit('Uploaded property file', itemId);
       if (review === 'Pending') await notifyStaff({ subject: 'New property photo awaiting approval — ' + item.data.name, path: '/admin/dashboard#approvals',
         rows: [['Property', item.data.name], ['Uploaded by', user.key], ['File', file.name.slice(0, 150)]] });
-      return redirect(res, '/' + role + '/properties'), true;
+      return redirect(res, '/' + role + '/properties?media=' + itemId + '#listing-' + itemId), true;
     }
     if (role === 'admin' && page === 'asset' && isPost) {
       if (!mediaEnabled()) return fail('Media uploads are unavailable', 503), true;
@@ -931,7 +950,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       if (!row && /^[a-f0-9-]{36}$/.test(submission)) {
         newListingKey = createHash('sha256').update(JSON.stringify([role, user.key, submission])).digest('hex');
         if (await records.one(bucket, newListingKey)) {
-          return redirect(res, '/' + role + '/properties?saved=' + newListingKey), true;
+          return redirect(res, '/' + role + '/properties?saved=' + newListingKey + '#listing-' + newListingKey), true;
         }
       }
       propertyForm = () => {
@@ -1118,7 +1137,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     if (!result) fail('This record changed. Reload and try again.', 409);
     else {
       await audit('Saved ' + bucket, bucket === 'settings' ? 'website' : row?.key || result.key || '');
-      const saved = page === 'property' ? '?saved=' + encodeURIComponent(row?.key || result.key) : '';
+      const saved = page === 'property' ? '?saved=' + encodeURIComponent(row?.key || result.key) + '#listing-' + encodeURIComponent(row?.key || result.key) : '';
       redirect(res, '/' + role + '/' + next + saved);
     }
     return true;

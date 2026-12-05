@@ -391,6 +391,10 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal(retried.location, savedListing.location);
     const withCottage = await request(savedListing.location, { cookie: owner });
     assert.match(withCottage.text, /Property saved/);
+    const savedUrl = new URL(savedListing.location, base);
+    assert.equal(savedUrl.hash, '#listing-' + savedUrl.searchParams.get('saved'));
+    assert.match(withCottage.text, /Photos and files \(1\)/);
+    assert.match(withCottage.text, /Pending review/);
     const cottageId = withCottage.text.match(/name="id" value="([^"]+)"[^]*?Approval Cottage/)?.[1] || [...withCottage.text.matchAll(/name="id" value="([^"]+)"/g)].map(m => m[1]).find(key => key !== propertyId);
     assert.match((await request('/vendor/properties', { cookie: owner })).text, /Awaiting approval/);
     const overview = await request('/admin/dashboard', { cookie: admin });
