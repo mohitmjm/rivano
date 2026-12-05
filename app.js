@@ -188,6 +188,10 @@ async function handle(request, response, records, serveAsset, portal) {
     return send(response, confirmation('Thank you. Your review was submitted for moderation.', '/', settings));
   }
 
+  if (request.method === 'GET' && pathname === '/consult') {
+    return send(response, consultPage(undefined, { intent: searchParams.get('topic') === 'finance' ? 'Finance' : 'Consultation' }, settings));
+  }
+
   if (request.method === 'POST' && pathname === '/consult') {
     const form = await fields(request);
     if (!form) return send(response, confirmation('The submission was too large.', '/', settings), 413);
@@ -196,7 +200,7 @@ async function handle(request, response, records, serveAsset, portal) {
     const name = get('name');
     const phone = get('phone');
     const email = get('email');
-    const intent = ['Buy', 'Sell', 'Consultation'].includes(get('intent')) ? get('intent') : 'Consultation';
+    const intent = ['Buy', 'Sell', 'Consultation', 'Finance'].includes(get('intent')) ? get('intent') : 'Consultation';
     const extra = ['category', 'district', 'location', 'budget'].map(key => [key, get(key).slice(0, 160)]);
     if (!name || name.length > 120 || !validPhone(phone) || (email && (email.length > 254 || !validEmail(email))) || get('message').length > 2000 || !form.has('consent')) {
       return send(response, consultPage('Enter your name, a valid mobile number and your consent to be contacted.', Object.fromEntries(form), settings), 422);
@@ -205,14 +209,14 @@ async function handle(request, response, records, serveAsset, portal) {
     try {
       if (!records) throw new Error('Storage unavailable');
       const kind = intent === 'Buy' ? 'enquire' : intent === 'Sell' ? 'sell' : 'consult';
-      const saved = await records.add('lead', { kind, source: 'consultation', name, email, phone, property_id: null, message, status: 'New',
+      const saved = await records.add('lead', { kind, source: intent === 'Finance' ? 'home loan assistance' : 'consultation', name, email, phone, property_id: null, message, status: 'New',
         requirement: Object.fromEntries(extra), consent: true });
       if (!saved) throw new Error('Submission insert did not return a record');
     } catch (error) {
       console.error('Consultation storage failed:', error.code || error.message);
       return send(response, confirmation('Submissions are temporarily unavailable. We could not confirm receipt of your message.', '/', settings), 503);
     }
-    await notifyStaff({ subject: 'New consultation request — ' + intent, path: '/admin/leads', replyTo: email,
+    await notifyStaff({ subject: intent === 'Finance' ? 'New home loan enquiry' : 'New consultation request — ' + intent, path: '/admin/leads', replyTo: email,
       rows: [['Name', name], ['Phone', phone], ['Email', email], ['Interested in', intent], ...extra.map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]), ['Requirements', get('message')]] }, settings.contact);
     return redirect(response, '/thanks?kind=consult');
   }

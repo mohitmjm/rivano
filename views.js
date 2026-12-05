@@ -416,6 +416,7 @@ ${on('advantage') ? `<div class="exp-advantage"><h3 class="exp-sub" data-reveal>
 </div></section>
 ${on('services') ? (() => { const list = s.services.filter(item => item.on); const icons = { buy: 'home', sell: 'key', consult: 'chat', docs: 'doc', loan: 'bank' };
   return list.length ? `<section class="ch ch-services"><div class="wrap">${chapterHead('', 'Services', 'Real estate solutions, built around you.')}<div class="services">${list.map((item, i) => `<article class="service" data-reveal><span class="service-no">${String(i + 1).padStart(2, '0')}</span>${icon(icons[item.key])}<h3>${escape(item.title)}</h3><p>${escape(item.text)}</p><a class="text-link" href="${item.href}">${escape(item.button)} ${icon('arrow')}</a></article>`).join('')}</div></div></section>` : ''; })() : ''}
+${s.services.some(item => item.key === 'loan' && item.on) ? financeSection() : ''}
 ${on('reviews') ? reviewSection(reviews) : ''}
 ${on('faq') ? `<section class="ch ch-faq"><div class="wrap faq-grid">${chapterHead('', 'Questions', 'Frequently asked questions.')}<div class="faq-list">${faqs.map(([q, a]) => `<details class="faq" data-reveal><summary>${escape(q)}<span class="faq-icon" aria-hidden="true"></span></summary><div class="faq-body"><p>${escape(a)}</p></div></details>`).join('')}</div></div></section>` : ''}
 ${on('videos') ? videoSection(s, real) : ''}
@@ -480,6 +481,17 @@ ${reviews.length ? `<div class="carousel" data-carousel><div class="carousel-tra
     : '<p class="muted">Reviews from our customers will appear here once they have been shared and approved.</p>'}</div></section>`;
 }
 
+function financeSection(link = '/consult?topic=finance') {
+  return `<section class="section section--tint" id="home-loans"><div class="wrap finance-section">
+    <div><p class="eyebrow">Home loan assistance</p><h2>Compare financing options with confidence.</h2>
+    <p class="lede">Buying a home in Nagpur? Rivano can help you explore options from banks and housing finance companies and understand what to prepare before applying.</p>
+    <a class="button" href="${link}">Enquire about a home loan ${icon('arrow')}</a></div>
+    <div><ul class="finance-steps"><li>Compare interest rates, fees, EMIs and tenure.</li>
+    <li>Get guidance on lender document requirements.</li><li>Ask about the application and next steps.</li></ul>
+    <p class="muted">Availability, eligibility, rates and approval depend on the lender and your application.</p></div>
+  </div></section>`;
+}
+
 function consultSection(s, values = {}, error = '') {
   return `<section class="section consult" id="consult"><div class="wrap consult-grid">
 <div><p class="eyebrow">Consultation</p><h2>Let’s Find the Right Property for You.</h2>
@@ -493,7 +505,7 @@ function consultForm(s, values = {}, error = '', button = 'Request a call back')
 <div class="grid-2"><label>Full name<input name="name" required maxlength="120" autocomplete="name" value="${escape(values.name)}"></label>
 <label>Mobile number<input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" value="${escape(values.phone)}"></label></div>
 <label>Email <span class="optional">(optional)</span><input name="email" type="email" maxlength="254" autocomplete="email" value="${escape(values.email)}"></label>
-<div class="grid-2"><label>I am interested in<select name="intent" required>${options([['Buy', 'Buying'], ['Sell', 'Selling'], ['Consultation', 'A consultation']], values.intent)}</select></label>
+<div class="grid-2"><label>I am interested in<select name="intent" required>${options([['Buy', 'Buying'], ['Sell', 'Selling'], ['Consultation', 'A consultation'], ['Finance', 'Home loan assistance']], values.intent)}</select></label>
 <label>Property category<select name="category">${options(categories, values.category, 'Any category')}</select></label></div>
 <div class="grid-2"><label>Preferred district<select name="district">${options(activeDistricts, values.district, 'Any district')}</select></label>
 <label>Preferred location<input name="location" maxlength="160" value="${escape(values.location)}"></label></div>
@@ -505,6 +517,12 @@ function consultForm(s, values = {}, error = '', button = 'Request a call back')
 
 export function consultPage(error, values = {}, settings = {}) {
   const s = siteSettings(settings);
+  if (values.intent === 'Finance') {
+    return layout('Home loan assistance', financeSection('#finance-enquiry') + `<section class="section consult" id="finance-enquiry"><div class="wrap consult-grid">
+      <div><p class="eyebrow">Financing enquiry</p><h2>Tell us what you need help with.</h2>
+      <p class="lede">Share your preferred location and approximate budget. Rivano’s team can help you understand the financing process.</p></div>
+      ${consultForm(s, values, error, 'Send financing enquiry')}</div></section>`, s, { path: '/consult' });
+  }
   return layout('Request a consultation', consultSection(s, values, error), s, { path: '/consult' });
 }
 

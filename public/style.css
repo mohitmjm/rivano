@@ -1302,3 +1302,9 @@ html.lite [data-parallax] { transform: none !important; }
 .chat-message--pending p { color: var(--muted); font-style: italic; animation: chat-pulse 1.2s ease-in-out infinite; }
 @keyframes chat-pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .chat-message--pending p { animation: none; } }
+
+.finance-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); align-items: center; gap: clamp(1rem, 4vw, 3rem); }
+.finance-section h2 { margin-bottom: .8rem; }
+.finance-steps { margin: 0 0 1rem; padding-inline-start: 1.25rem; }
+.finance-steps li { margin-block: .55rem; }
+@media (max-width: 720px) { .finance-section { grid-template-columns: minmax(0, 1fr); } }

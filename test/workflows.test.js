@@ -308,6 +308,14 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/vendor/profile', { cookie: vendor })).status, 303);
     assert.equal((await request('/vendor/profile', { cookie: changed.cookie })).status, 200);
 
+    const finance = await request('/consult?topic=finance');
+    assert.equal(finance.status, 200);
+    assert.match(finance.text, /<option value="Finance" selected>/);
+    assert.equal((await request('/consult', { data: {
+      name: 'Financing Enquiry', phone: '9000000012', intent: 'Finance', consent: 'on', message: 'Need help with loan options',
+    } })).status, 303);
+    const financeLead = await request('/admin/leads?q=Financing+Enquiry', { cookie: admin });
+    assert.match(financeLead.text, /Source: home loan assistance/);
     assert.equal((await request('/review', { data: { name: 'No Consent', contact: 'x@example.test', rating: '5', message: 'Missing consent' } })).status, 422);
     assert.equal((await request('/review', { data: { name: 'Reviewer', city: 'Wardha', contact: 'reviewer@example.test', rating: '5', message: 'Helpful process', service: 'Bought a property', consent: 'on' } })).status, 200);
     assert.doesNotMatch((await request('/')).text, /Helpful process/);

@@ -23,7 +23,7 @@ export const services = [
   { key: 'sell', title: 'Sell Property', text: 'Submit your property for review and connect with interested buyers through Rivano Realty.', button: 'List Your Property', href: '/sell', on: true },
   { key: 'consult', title: 'Property Consultation', text: 'Understand the options available to you and make informed property decisions.', button: 'Request Consultation', href: '/#consult', on: true },
   { key: 'docs', title: 'Documentation Assistance', text: 'Guidance on the documents typically involved in a property transaction.', button: 'Explore Assistance', href: '/resources', on: false },
-  { key: 'loan', title: 'Loan Assistance', text: 'Introductions to authorised lending partners for property finance.', button: 'Get Assistance', href: '/#consult', on: false },
+  { key: 'loan', title: 'Home Loan Assistance', text: 'Get help comparing bank and housing finance options, preparing your documents and understanding the application process.', button: 'Explore loan assistance', href: '/consult?topic=finance', on: true },
 ];
 
 export const advantages = [
