@@ -1,5 +1,6 @@
 import { authFor, checkPassword, hashPassword } from './auth.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
+import { canReadMedia, mediaEnabled, readMedia, uploadMedia } from './media.js';
 import { areaUnits, categories, categoryKind, categorySlug } from './listings.js';
 import { detailFields, emailDefinitions, homeSections, regions, services, statDefinitions } from './site-data.js';
 import { escape, icon, layout } from './views.js';
@@ -175,8 +176,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
       '<fieldset><legend>Highlights &amp; investment</legend>' + text('highlights', 'Highlights (one per line)', d.highlights) +
       text('connectivity', 'Distances &amp; connectivity (one per line)', d.connectivity) + text('uses', 'Suitable uses (one per line)', d.uses) +
       text('investment', 'Investment details', d.investment) + '</fieldset>' +
-      '<fieldset><legend>Media</legend>' + input('photo', 'Cover photo HTTPS URL (optional if photos are uploaded)', item.photo, 'url', '') +
-      input('videoUrl', 'Video walkthrough link (YouTube, Instagram or Drive)', d.videoUrl, 'url', '') +
+      '<fieldset><legend>Media</legend><p class="muted">Optional links from Cloudinary or another HTTPS host.</p>' + input('photo', 'Cover photo link', item.photo, 'url', '') +
+      input('videoUrl', 'Video walkthrough link', d.videoUrl, 'url', '') +
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
       options('status', 'Status', editable, item.status) +
       (role === 'admin' ? input('owner', 'Vendor account email', item.owner, 'email', '') +
@@ -188,7 +189,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
   }
 
   function mediaForm(role, csrf, row) {
-    if (!driveEnabled()) return '';
+    if (!mediaEnabled()) return '';
+    const documents = driveEnabled();
     const files = (row.data.media || []).map(file => {
       const src = `/${role}/media?id=${row.key}&file=${encodeURIComponent(file.id)}`;
       const state = file.private ? 'Private document' : file.review || 'Approved';
@@ -197,8 +199,8 @@ export function operations(records, { secure = false, fields, uploadFields }) {
     }).join('');
     return `${files ? '<ul class="media-list">' + files + '</ul>' : ''}${role === 'admin' ? '' : '<p class="muted">New photos appear on the website after Rivano approves them.</p>'}<form class="entry" method="post" enctype="multipart/form-data" action="/${role}/media">
       ${hidden('csrf', csrf)}${hidden('id', row.key)}
-      <label>Upload JPEG, PNG, WebP or PDF (up to 3 MB)<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" required></label>
-      <button class="button">Upload to Drive</button></form>`;
+      <label>Upload JPEG, PNG, WebP${documents ? ' or PDF' : ''} (up to 3 MB)<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp${documents ? ',.pdf' : ''}" required></label>
+      <button class="button">Upload file</button></form>`;
   }
 
   function verificationForm(role, csrf, account) {
@@ -500,7 +502,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const check = (name, label, on) => `<label class="check"><input type="checkbox" name="${name}"${on ? ' checked' : ''}> ${label}</label>`;
       const group = (title, html, open = false) => `<details class="admin-group"${open ? ' open' : ''}><summary>${title}</summary><div class="admin-group-body">${html}</div></details>`;
       const assets = content.assets || [];
-      body = (driveEnabled() ? card('Website images', info('Upload a logo, hero or location photograph to Google Drive, then paste its address into a field below.') +
+      body = (mediaEnabled() ? card('Website images', info('Upload a logo, hero or location photograph, then paste its address into a field below.') +
         (assets.length ? '<ul class="asset-list">' + assets.map(a => `<li><img src="/asset/${escape(a.id)}" alt="" loading="lazy"><code>/asset/${escape(a.id)}</code> ${escape(a.name)}</li>`).join('') + '</ul>' : '') +
         `<form class="entry" method="post" enctype="multipart/form-data" action="/admin/asset">${hidden('csrf', csrf)}<label>Image (JPEG, PNG or WebP up to 3 MB)<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp" required></label><button class="button">Upload image</button></form>`) : '') +
         form('/admin/content', (settings ? versionField(settings) : '') +
@@ -716,15 +718,15 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     }
 
     if (page === 'media' && role !== 'broker') {
-      if (!driveEnabled()) return fail('Google Drive is unavailable', 503), true;
+      if (!mediaEnabled()) return fail('Media uploads are unavailable', 503), true;
       if (isPost && get('csrf') !== session.csrf) return fail('Session check failed', 403), true;
       const itemId = isPost ? get('id', 100) : search.get('id') || '';
       const item = slug(itemId) && await records.one('listing', itemId);
       if (!item || (role === 'vendor' && item.data.owner !== user.key)) return fail('Property not found', 404), true;
       if (!isPost) {
         const file = item.data.media?.find(entry => entry.id === search.get('file'));
-        if (!file) return fail('File not found', 404), true;
-        const resource = await readDriveFile(file.id);
+        if (!canReadMedia(file)) return fail('File not found', 404), true;
+        const resource = await readMedia(file);
         const inline = search.get('inline') === '1' && file.type.startsWith('image/');
         res.writeHead(200, { 'Content-Type': file.type, 'Content-Disposition': inline ? 'inline' : 'attachment', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
         res.end(Buffer.from(await resource.arrayBuffer()));
@@ -735,23 +737,24 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const bytes = Buffer.from(await file.arrayBuffer());
       const type = detectFile(bytes);
       if (!type) return fail('Choose a JPEG, PNG, WebP or PDF'), true;
+      if (type === 'application/pdf' && !driveEnabled()) return fail('PDF uploads require Google Drive', 503), true;
       let uploaded;
       try {
-        uploaded = await uploadToDrive(bytes, type);
+        uploaded = await uploadMedia(bytes, type);
       } catch {
-        return fail('Drive could not save the file', 503), true;
+        return fail('Media storage could not save the file', 503), true;
       }
       const status = role === 'vendor' && item.data.status === 'Published' ? 'Pending' : item.data.status;
       const review = role === 'admin' ? 'Approved' : 'Pending';
       const attached = await records.update(item, { ...item.data, status, media: [...(item.data.media || []), { ...uploaded, name: file.name.slice(0, 150), review, uploadedBy: user.key, uploadedAt: new Date().toISOString() }] });
-      if (!attached) return fail('The file was uploaded to Drive, but the listing changed before it could be attached.', 409), true;
+      if (!attached) return fail('The file was uploaded, but the listing changed before it could be attached.', 409), true;
       await audit('Uploaded property file', itemId);
       if (review === 'Pending') await notifyStaff({ subject: 'New property photo awaiting approval — ' + item.data.name, path: '/admin/dashboard#approvals',
         rows: [['Property', item.data.name], ['Uploaded by', user.key], ['File', file.name.slice(0, 150)]] });
       return redirect(res, '/' + role + '/properties'), true;
     }
     if (role === 'admin' && page === 'asset' && isPost) {
-      if (!driveEnabled()) return fail('Google Drive is unavailable', 503), true;
+      if (!mediaEnabled()) return fail('Media uploads are unavailable', 503), true;
       if (get('csrf') !== session.csrf) return fail('Session check failed', 403), true;
       const file = body.get('file');
       if (!(file instanceof File) || !file.size || file.size > 3_000_000) return fail('Choose an image up to 3 MB'), true;
@@ -759,7 +762,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const type = detectFile(bytes);
       if (!type?.startsWith('image/')) return fail('Choose a JPEG, PNG or WebP image'), true;
       let uploaded;
-      try { uploaded = await uploadToDrive(bytes, type); } catch { return fail('Drive could not save the file', 503), true; }
+      try { uploaded = await uploadMedia(bytes, type); } catch { return fail('Media storage could not save the file', 503), true; }
       const settings = await records.one('settings', 'website');
       const next = { ...(settings?.data || {}), assets: [...(settings?.data.assets || []), { ...uploaded, name: file.name.slice(0, 150) }] };
       const saved = settings ? await records.update(settings, next) : await records.add('settings', next, 'website');
@@ -769,8 +772,8 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     }
     if (role === 'admin' && page === 'review-photo' && !isPost) {
       const review = slug(search.get('id') || '') && await records.one('review', search.get('id'));
-      if (!review?.data.photoFile || !driveEnabled()) return fail('Photograph not found', 404), true;
-      const resource = await readDriveFile(review.data.photoFile.id);
+      if (!canReadMedia(review?.data.photoFile)) return fail('Photograph not found', 404), true;
+      const resource = await readMedia(review.data.photoFile);
       res.writeHead(200, { 'Content-Type': review.data.photoFile.type, 'Content-Disposition': 'attachment', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       res.end(Buffer.from(await resource.arrayBuffer()));
       return true;

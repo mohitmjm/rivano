@@ -646,7 +646,7 @@ export function sell(error, values = {}, settings = {}, uploads = false) {
 <label>About the property <span class="optional">(optional)</span><textarea name="message" rows="4" maxlength="2000">${escape(values.message)}</textarea></label>`],
     ['Photos & documents', uploads ? `<label>Property photographs <span class="optional">(JPEG, PNG or WebP · up to 6 files, 3 MB in total)</span><input name="photos" type="file" accept=".jpg,.jpeg,.png,.webp" multiple></label>
 <label>Supporting documents <span class="optional">(optional PDF such as 7/12 extract · kept private)</span><input name="documents" type="file" accept=".pdf" multiple></label>
-<p class="muted">Files are stored privately in Rivano Realty’s Google Drive. Documents are never shown on the public website.</p>` :
+<p class="muted">Photos and documents are stored privately before review. Documents are never shown on the public website.</p>` :
       '<p class="muted">Our team will request photographs and documents after reviewing your submission.</p>'],
     ['Review & submit', `<p class="review-intro">Please check your details before submitting.</p><label class="check"><input type="checkbox" name="consent" required${values.consent ? ' checked' : ''}> I confirm I am authorised to sell or represent this property and agree to be contacted by Rivano Realty. Submitted properties are reviewed before publication. See our <a href="/privacy">privacy policy</a>.</label>`],
   ];

@@ -125,6 +125,16 @@ served through the app only while the listing is published. PDFs are available
 only through authorized property workspaces. The current upload limit is 3 MB
 and 20 attachments per property. Verify a real upload and download on staging.
 
+### Cloudinary photos
+
+Set the server-only `CLOUDINARY_URL` in Vercel and redeploy to enable Cloudinary
+for JPEG, PNG and WebP uploads. Rivano prefers Cloudinary when configured and
+keeps the existing approval checks for listing and review photos. Google Drive
+continues to serve existing Drive files and remains required for private PDFs
+and account verification documents. Video walkthrough and drone video fields
+accept public HTTPS links. The existing 3 MB upload limit applies to photo
+uploads through Rivano.
+
 ## Data and backups
 
 ```mermaid

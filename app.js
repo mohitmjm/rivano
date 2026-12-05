@@ -1,5 +1,6 @@
 import { areaUnits, categories, listings, categorySlug } from './listings.js';
-import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
+import { detectFile } from './drive.js';
+import { canReadMedia, mediaEnabled, readMedia, uploadMedia } from './media.js';
 import { operations } from './operations.js';
 import { notifyStaff } from './notify.js';
 import { answerChat } from './ai-chat.js';
@@ -77,7 +78,7 @@ async function storeFiles(files, accept, maxCount) {
     const bytes = Buffer.from(await file.arrayBuffer());
     const type = detectFile(bytes);
     if (!type || !accept.includes(type)) throw Object.assign(new Error('Unsupported file'), { user: true });
-    stored.push({ ...(await uploadToDrive(bytes, type)), name: file.name.slice(0, 150) });
+    stored.push({ ...(await uploadMedia(bytes, type)), name: file.name.slice(0, 150) });
   }
   return stored;
 }
@@ -95,19 +96,19 @@ async function handle(request, response, records, serveAsset, portal) {
       const row = records && await records.one('review', parts[2]);
       file = row?.data.status === 'Published' && row.data.photoFile?.type.startsWith('image/') && row.data.photoFile;
     }
-    if (!file || !driveEnabled()) return send(response, confirmation('Image unavailable.', '/buy'), 404);
-    const drive = await readDriveFile(file.id);
+    if (!canReadMedia(file)) return send(response, confirmation('Image unavailable.', '/buy'), 404);
+    const media = await readMedia(file);
     // Short shared-cache lifetime so unpublished media drops out of the CDN quickly.
     response.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=600', 'X-Content-Type-Options': 'nosniff' });
-    return response.end(Buffer.from(await drive.arrayBuffer()));
+    return response.end(Buffer.from(await media.arrayBuffer()));
   }
   if (request.method === 'GET' && /^\/asset\/[A-Za-z0-9_-]+$/.test(pathname)) {
     const settingsRow = records && await records.one('settings', 'website');
     const file = settingsRow?.data.assets?.find(item => item.id === pathname.slice(7) && item.type.startsWith('image/'));
-    if (!file || !driveEnabled()) return send(response, confirmation('Image unavailable.', '/'), 404);
-    const drive = await readDriveFile(file.id);
+    if (!canReadMedia(file)) return send(response, confirmation('Image unavailable.', '/'), 404);
+    const media = await readMedia(file);
     response.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=3600, s-maxage=86400', 'X-Content-Type-Options': 'nosniff' });
-    return response.end(Buffer.from(await drive.arrayBuffer()));
+    return response.end(Buffer.from(await media.arrayBuffer()));
   }
   if (await portal(request, response, pathname, searchParams)) return;
   const configured = Boolean(records);
@@ -128,7 +129,7 @@ async function handle(request, response, records, serveAsset, portal) {
     listings.map(item => ({ ...item, sample: true, featured: true }));
   const settings = settingsRead.data?.data || {};
   const s = siteSettings(settings);
-  const uploads = driveEnabled();
+  const uploads = mediaEnabled();
 
   if (request.method === 'POST' && request.headers['sec-fetch-site'] === 'cross-site') {
     return send(response, confirmation('Request blocked.', '/', settings), 403);
