@@ -168,13 +168,13 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
       '<fieldset><legend>Basics</legend>' +
       input('name', 'Property name', item.name) + options('category', 'Category', categories, item.category).replace('<select', '<select data-category') +
       input('price', 'Total asking price in INR', item.price, 'number', 'required min="1"') +
-      text('description', 'About the property', item.description) + input('specs', 'Short summary (e.g. 3 beds · 2 baths)', item.specs, 'text', '') +
+      text('description', 'About the property', item.description).replace('<textarea', '<textarea required') + input('specs', 'Short summary (e.g. 3 beds · 2 baths)', item.specs, 'text', '') +
       input('rera', 'RERA registration number, where applicable', item.rera, 'text', '') + '</fieldset>' +
       '<fieldset><legend>Location</legend>' + input('location', 'Display location (e.g. Hingna, Nagpur)', item.location) +
       options('state', 'State', Object.keys(regions), item.state || 'Maharashtra') + options('district', 'District', ['', ...districts], item.district) +
       options('taluka', 'Taluka', ['', ...talukas], item.taluka) + input('village', 'Village or locality', item.village, 'text', 'maxlength="160"') +
       input('mapUrl', 'Google Maps link (HTTPS)', d.mapUrl, 'url', '') + '</fieldset>' +
-      '<fieldset><legend>Area</legend>' + input('areaValue', 'Total area (number)', item.areaValue, 'number', 'step="any" min="0"') +
+      '<fieldset><legend>Area</legend>' + input('areaValue', 'Total area (required unless entered below)', item.areaValue, 'number', 'step="any" min="0"') +
       options('areaUnit', 'Area unit', areaUnits, item.areaUnit || 'sq ft') + input('area', 'Area as displayed (optional when the number is given)', item.area, 'text', '') + '</fieldset>' +
       '<fieldset><legend>Category details — only relevant fields are shown</legend>' + specs + '</fieldset>' +
       '<fieldset><legend>Highlights &amp; investment</legend>' + text('highlights', 'Highlights (one per line)', d.highlights) +
@@ -423,7 +423,8 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         const editor = page === 'properties' && (admin || vendor) ? '<details class="ops-details"><summary>Edit property</summary>' +
           listingForm(role, csrf, row) + mediaForm(role, csrf, row) + '</details>' : '';
         const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
-        return card(item.name, `<span class="ops-status">${escape(item.status)}</span>` + info(item.location) +
+        const saved = search.get('saved') === row.key ? '<p role="status">Property saved.</p>' : '';
+        return card(item.name, saved + `<span class="ops-status">${escape(item.status)}</span>` + info(item.location) +
           (metrics[index] || '') + (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
           assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') + editor);
       });
@@ -630,9 +631,16 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       return true;
     }
     const body = isPost ? await (page === 'property' ? anyFields(req) : ['media', 'verification'].includes(page) || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
-    if (isPost && !body) return response(res, 413, 'Request too large', ''), true;
+    if (isPost && !body) {
+      if (page === 'property') {
+        return response(res, 413, 'Property could not be saved', '<p>Go back to the form and check that your photos total 3 MB or less. You can also save the property first and add photos from My Properties.</p>'), true;
+      }
+      return response(res, 413, 'Request too large', ''), true;
+    }
     const get = (name, limit = 2000) => String(body.get(name) || '').trim().slice(0, limit);
-    const fail = (message, status = 422) => response(res, status, message, `<a href="/${role}/dashboard">Return to workspace</a>`);
+    const fail = (message, status = 422) => response(res, status, message, page === 'property'
+      ? `<p>Go back to correct the form, or <a href="/${role}/properties">return to Properties</a>.</p>`
+      : `<a href="/${role}/dashboard">Return to workspace</a>`);
     function profileData() {
       return {
         name: get('name', 120), phone: get('phone', 30), company: get('company', 160), location: get('location', 160),
@@ -924,9 +932,10 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         return fail('Choose an active broker'), true;
       }
       if (status === 'Corrections requested' && !feedback) return fail('Enter the corrections the vendor needs to make'), true;
-      if (!get('name') || !get('location') || (!get('area') && !areaValue) || !get('description') ||
-          !Number.isSafeInteger(price) || price < 1 || !categories.includes(get('category')) ||
-          (areaValue !== null && !(areaValue > 0 && areaValue < 1e9)) || urls.some(([, url]) => url && !validHttps(url)) ||
+      if (!get('name') || !get('location') || !get('description')) return fail('Enter a property name, location and description'), true;
+      if ((!get('area') && !areaValue) || (areaValue !== null && !(areaValue > 0 && areaValue < 1e9))) return fail('Enter a valid property area'), true;
+      if (!Number.isSafeInteger(price) || price < 1) return fail('Enter a positive asking price in whole rupees'), true;
+      if (!categories.includes(get('category')) || urls.some(([, url]) => url && !validHttps(url)) ||
           !listingStatuses.includes(status) || (role === 'vendor' && !['Draft', 'Pending', 'Sold'].includes(status)) ||
           (photo && !validHttps(photo))) return fail('Check the property details'), true;
       const district = regions.Maharashtra[get('district')] ? get('district') : '';
@@ -953,8 +962,9 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           for (const { bytes, type, name } of images) {
             media.push({ ...(await uploadMedia(bytes, type)), name, review, uploadedBy: user.key, uploadedAt });
           }
-        } catch {
-          return fail('Media storage could not save the photos', 503), true;
+        } catch (error) {
+          console.error('Property photo upload failed:', error.name, error.message);
+          return fail('Photo upload failed. Save the property without photos and try the upload again from My Properties.', 503), true;
         }
       }
       value = { media, name: get('name', 160), location: get('location', 160), category: get('category'), price,
@@ -1072,11 +1082,19 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           (value.contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.contact))) return fail('Check the contact details, social links and image addresses'), true;
     } else return fail('Page not found', 404), true;
     if (row && get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
-    const result = row ? await records.update(row, value) : await records.add(bucket, value, bucket === 'settings' ? 'website' : undefined);
+    let result;
+    try {
+      result = row ? await records.update(row, value) : await records.add(bucket, value, bucket === 'settings' ? 'website' : undefined);
+    } catch (error) {
+      if (page !== 'property') throw error;
+      console.error('Property save failed:', error.message);
+      return fail('The property could not be saved. Please try again.', 503), true;
+    }
     if (!result) fail('This record changed. Reload and try again.', 409);
     else {
       await audit('Saved ' + bucket, bucket === 'settings' ? 'website' : row?.key || result.key || '');
-      redirect(res, '/' + role + '/' + next);
+      const saved = page === 'property' ? '?saved=' + encodeURIComponent(row?.key || result.key) : '';
+      redirect(res, '/' + role + '/' + next + saved);
     }
     return true;
   };

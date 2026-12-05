@@ -372,8 +372,15 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/vendor/property', { cookie: owner, data: listing })).status, 422);
     assert.doesNotMatch((await request('/vendor/properties', { cookie: owner })).text, /Approval Cottage/);
     listing.set('photos', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'front.jpg', { type: 'image/jpeg' }));
-    assert.equal((await request('/vendor/property', { cookie: owner, data: listing })).status, 303);
-    const withCottage = await request('/vendor/properties', { cookie: owner });
+    listing.delete('area');
+    const missingArea = await request('/vendor/property', { cookie: owner, data: listing });
+    assert.equal(missingArea.status, 422);
+    assert.match(missingArea.text, /Enter a valid property area/);
+    listing.set('area', '1200 sq ft');
+    const savedListing = await request('/vendor/property', { cookie: owner, data: listing });
+    assert.equal(savedListing.status, 303);
+    const withCottage = await request(savedListing.location, { cookie: owner });
+    assert.match(withCottage.text, /Property saved/);
     const cottageId = withCottage.text.match(/name="id" value="([^"]+)"[^]*?Approval Cottage/)?.[1] || [...withCottage.text.matchAll(/name="id" value="([^"]+)"/g)].map(m => m[1]).find(key => key !== propertyId);
     assert.match((await request('/vendor/properties', { cookie: owner })).text, /Awaiting approval/);
     const overview = await request('/admin/dashboard', { cookie: admin });
