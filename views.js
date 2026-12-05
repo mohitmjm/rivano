@@ -136,8 +136,7 @@ function footer(s) {
 ${s.socials.length ? `<div class="socials">${s.socials.map(([name, url]) => `<a href="${escape(url)}" rel="noopener" target="_blank">${escape(name)}</a>`).join('')}</div>` : ''}</div>
 <div><h2>Properties</h2>${categories.map(category => `<a href="/category/${categorySlug(category)}">${escape(category)}</a>`).join('')}</div>
 <div><h2>Services</h2>${s.services.filter(item => item.on).map(item => `<a href="${item.href}">${escape(item.title)}</a>`).join('')}<a href="/review">Share your experience</a></div>
-<div><h2>Government resources</h2>${resources.filter(item => govResources.includes(item.title)).map(item => `<a href="${item.url}" rel="noopener" target="_blank">${escape(item.title)}</a>`).join('')}<a href="/resources">All resources</a>
-${locations.length ? `<h2 class="footer-sub">Locations</h2>${locations.map(item => `<a href="/location/${item.slug}">${escape(item.name)}</a>`).join('')}` : ''}</div>
+${locations.length ? `<div><h2>Locations</h2>${locations.map(item => `<a href="/location/${item.slug}">${escape(item.name)}</a>`).join('')}</div>` : ''}
 <div><h2>Contact</h2>${s.phone ? `<a href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${escape(s.phone)}</a>` : ''}<a href="mailto:${escape(s.email)}">${escape(s.email)}</a>
 <a href="mailto:${escape(s.emails.sales)}"><small class="footer-label">Buying</small>${escape(s.emails.sales)}</a><a href="mailto:${escape(s.emails.listings)}"><small class="footer-label">Selling</small>${escape(s.emails.listings)}</a>
 ${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">WhatsApp</a>` : ''}${s.address ? `<p class="preserve-lines">${escape(s.address)}</p>` : ''}
