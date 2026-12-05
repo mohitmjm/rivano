@@ -1,5 +1,5 @@
 import { areaUnits, categories, categoryKind, categorySlug, categoryTabs, toSqft, unitPrice } from './listings.js';
-import { brandIntro, brandMark } from './brand.js';
+import { brandMark } from './brand.js';
 import { activeDistricts, advantages, defaultLocations, emailDefinitions, detailFields, glossary, homeSections, regions, resources, services, statDefinitions } from './site-data.js';
 
 // Changes on every deploy so browsers fetch fresh CSS and JS.
@@ -73,13 +73,12 @@ ${megaGroups.map(([title, list]) => `<div class="mega-col"><p class="mega-title"
 function navigation(s) {
   const propertyItems = [['All properties', '/buy'], ...categories.map(category => [category, '/category/' + categorySlug(category)])];
   const serviceItems = s.services.filter(item => item.on).map(item => [item.title, item.href]);
-  const linkItems = [...resources.slice(0, 6).map(item => [item.title, item.url]), ['All property resources', '/resources']];
-  return { propertyItems, serviceItems, linkItems };
+  return { propertyItems, serviceItems };
 }
 
 export function layout(title, body, settings = {}, meta = {}) {
   const s = settings.services && Array.isArray(settings.services) ? settings : siteSettings(settings);
-  const { propertyItems, serviceItems, linkItems } = navigation(s);
+  const { propertyItems, serviceItems } = navigation(s);
   const origin = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.RIVANO_PUBLIC_URL || '') ? process.env.RIVANO_PUBLIC_URL : '';
   const description = meta.description || 'Homes, plots, farmhouses, agricultural land and commercial property with Rivano Realty.';
   const image = meta.image ? (meta.image.startsWith('/') ? origin + meta.image : meta.image) : origin + '/images/hero.jpg';
@@ -89,10 +88,10 @@ export function layout(title, body, settings = {}, meta = {}) {
 <title>${escape(title)} | Rivano Realty</title><meta name="description" content="${escape(description)}">
 ${origin && meta.path ? `<link rel="canonical" href="${escape(origin + meta.path)}">` : ''}
 <meta property="og:site_name" content="Rivano Realty"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${meta.type || 'website'}">${image.startsWith('http') ? `<meta property="og:image" content="${escape(image)}"><meta name="twitter:card" content="summary_large_image">` : ''}
-<meta name="theme-color" content="#102820"><script src="/intro.js?v=${assetVersion}"></script><link rel="preconnect" href="https://images.unsplash.com"><link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
+<meta name="theme-color" content="#102820"><link rel="preconnect" href="https://images.unsplash.com"><link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css?v=${assetVersion}"><link rel="icon" type="image/png" href="/images/rivano-icon.png">
 ${meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 <script src="/site.js?v=${assetVersion}" defer></script><script src="/experience.js?v=${assetVersion}" defer></script><script src="/language.js?v=${assetVersion}" defer></script>${meta.chat === false ? '' : `<script src="/chat.js?v=${assetVersion}" defer></script>`}</head>
-<body class="${[meta.bodyClass, meta.overlayHeader && !s.banner ? 'overlay-header' : ''].filter(Boolean).join(' ')}">${brandIntro()}<a class="skip" href="#main">Skip to content</a>
+<body class="${[meta.bodyClass, meta.overlayHeader && !s.banner ? 'overlay-header' : ''].filter(Boolean).join(' ')}"><a class="skip" href="#main">Skip to content</a>
 ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <header class="header"><div class="wrap nav">${brand('header', s)}
 <nav class="desktop-nav" aria-label="Main"><a href="/">Home</a>${megaMenu()}<a href="/buy">Buy</a><a href="/sell">Sell</a>${serviceItems.length ? menu('Services', serviceItems) : ''}<a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact</a></nav>
@@ -110,9 +109,9 @@ ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <p class="mobile-kicker">Menu</p><a href="/">Home</a><a href="/buy">Buy</a><a href="/sell">Sell</a><details><summary>Properties</summary>${propertyItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>
 ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>` : ''}
 <a href="/resources">Important Links</a><a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact</a>
-<a class="mobile-partner" href="/partner/login">Partner Login</a><a class="button button--gold" href="/sell">List Your Property</a></div></details></div></div></header>
+<a class="button button--gold" href="/sell">List Your Property</a></div></details></div></div></header>
 <main id="main">${body}</main>
-${footer(s)}
+${footer(s, origin)}
 ${meta.bodyClass?.includes('has-actionbar') ? '' : `<nav class="phone-nav" aria-label="Quick links"><a href="/">${icon('home')}<span>Home</span></a><a href="/buy">${icon('search')}<span>Buy</span></a><a href="/sell">${icon('key')}<span>Sell</span></a><a href="${call}">${icon(s.phone ? 'phone' : 'mail')}<span>${s.phone ? 'Call' : 'Contact'}</span></a></nav>`}
 ${meta.chat === false ? '' : chatWidget()}
 </body></html>`;
@@ -129,7 +128,7 @@ function chatWidget() {
 </dialog></aside>`;
 }
 
-function footer(s) {
+function footer(s, origin) {
   const locations = s.locations.slice(0, 6);
   return `<footer class="site-footer"><div class="wrap footer-grid">
 <div class="footer-brand">${brand('footer', s)}<p>${escape(s.footer || 'Rivano Realty helps families and investors discover, buy and sell homes, plots, farmhouses and land.')}</p>
@@ -141,7 +140,7 @@ ${locations.length ? `<div><h2>Locations</h2>${locations.map(item => `<a href="/
 <a href="mailto:${escape(s.emails.sales)}"><small class="footer-label">Buying</small>${escape(s.emails.sales)}</a><a href="mailto:${escape(s.emails.listings)}"><small class="footer-label">Selling</small>${escape(s.emails.listings)}</a>
 ${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">WhatsApp</a>` : ''}${s.address ? `<p class="preserve-lines">${escape(s.address)}</p>` : ''}
 <h2 class="footer-sub">Partners</h2><a href="/partner/login">Partner Login</a><a href="mailto:${escape(s.emails.partners)}">${escape(s.emails.partners)}</a></div>
-</div><div class="wrap footer-wordmark" aria-hidden="true"><span>Rivano</span><small>Properties · People · Possibilities</small></div><div class="wrap footer-legal"><p>© ${new Date().getFullYear()} Rivano Realty.${s.disclosures ? ' ' + escape(s.disclosures) : ''}</p><div><a href="mailto:${escape(s.emails.support)}?subject=${encodeURIComponent('Website issue on rivanorealty.in')}">Report a website issue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a><a href="/sitemap.xml">Sitemap</a></div></div></footer>`;
+</div><div class="wrap footer-wordmark" aria-hidden="true"><span>Rivano</span><small>Properties · People · Possibilities</small></div><div class="wrap footer-legal"><p>© ${new Date().getFullYear()} Rivano Realty.${s.disclosures ? ' ' + escape(s.disclosures) : ''}</p><div><a href="mailto:${escape(s.emails.support)}?subject=${encodeURIComponent('Website issue on rivanorealty.in')}">Report a website issue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a> ${origin ? '<a href="/sitemap.xml">Sitemap</a>' : ''}</div></div></footer>`;
 }
 
 /* ---------- Shared pieces ---------- */

@@ -50,7 +50,7 @@
     }
     const category = form.querySelector('[data-category]');
     if (category) {
-      const sync = () => {
+      const sync = event => {
         const kind = kinds[category.value] || '';
         $$('[data-kind]', form).forEach(group => {
           group.hidden = group.dataset.kind !== kind;
@@ -61,12 +61,21 @@
           spec.hidden = Boolean(kind) && !list.includes('*') && !list.includes(kind);
         });
         const unit = form.querySelector('select[name="unit"], select[name="areaUnit"]');
-        if (unit && !unit.dataset.touched) unit.value = kind === 'agri' ? 'acre' : 'sq ft';
+        if (event && unit && !unit.dataset.touched) unit.value = kind === 'agri' ? 'acre' : 'sq ft';
       };
       form.querySelector('select[name="unit"], select[name="areaUnit"]')?.addEventListener('change', event => { event.target.dataset.touched = '1'; });
       category.addEventListener('change', sync);
       sync();
     }
+    const photos = form.querySelector('[data-photo-limit]');
+    if (photos) photos.addEventListener('change', () => {
+      const files = [...photos.files];
+      const total = files.reduce((bytes, file) => bytes + file.size, 0);
+      const limit = Number(photos.dataset.photoLimit);
+      photos.setCustomValidity(files.length > limit || total > Number(photos.dataset.photoBytes)
+        ? 'Choose up to ' + limit + ' photos totaling 3 MB or less.' : '');
+      if (!photos.validity.valid) photos.reportValidity();
+    });
     // Drop empty query parameters from search URLs.
     if (form.matches('[data-search]')) form.addEventListener('submit', () => {
       $$('input, select', form).forEach(field => { if (!field.value) field.disabled = true; });

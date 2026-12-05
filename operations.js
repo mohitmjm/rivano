@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from 'node:crypto';
 import { authFor, checkPassword, hashPassword } from './auth.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
 import { canReadMedia, mediaEnabled, readMedia, uploadMedia } from './media.js';
@@ -57,8 +58,8 @@ const options = (name, title, values, selected) =>
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
 const form = (path, body, button, csrf, multipart = false) =>
   `<form class="entry" method="post" action="${path}"${multipart ? ' enctype="multipart/form-data"' : ''}>${csrf ? hidden('csrf', csrf) : ''}${body}<button class="button">${button}</button></form>`;
-const text = (name, title, value = '') =>
-  `<label>${title}<textarea name="${name}" maxlength="2000" rows="3">${escape(value)}</textarea></label>`;
+const text = (name, title, value = '', required = false) =>
+  `<label>${title}<textarea name="${name}" maxlength="2000" rows="3"${required ? ' required' : ''}>${escape(value)}</textarea></label>`;
 const card = (title, body) => `<article class="ops-card"><h3>${escape(title)}</h3>${body}</article>`;
 const dateInput = (name, label, value = '') => input(name, label, value, 'datetime-local', '');
 const info = value => '<p>' + escape(value || '—') + '</p>';
@@ -153,8 +154,7 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
       '<p><a href="/partner/login">Back to Partner Login</a></p>');
   }
 
-  function listingForm(role, csrf, row) {
-    const item = row?.data || {};
+  function listingForm(role, csrf, row, item = row?.data || {}, submission = randomUUID()) {
     const d = item.details || {};
     const editable = role === 'admin' ? listingStatuses : ['Draft', 'Pending', 'Sold'];
     const districts = Object.keys(regions.Maharashtra);
@@ -164,11 +164,11 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
     const specs = detailFields.map(([key, label, kinds, list]) =>
       `<div class="spec" data-kinds="${kinds.join(' ')}"${kind && !kinds.includes('*') && !kinds.includes(kind) ? ' hidden' : ''}>` +
       (list ? options('d_' + key, label, ['', ...list], d[key]) : input('d_' + key, label, d[key], 'text', 'maxlength="160"')) + '</div>').join('');
-    return form('/' + role + '/property', (row ? hidden('id', row.key) + versionField(row) : '') +
+    return form('/' + role + '/property', (row ? hidden('id', row.key) + versionField(row) : hidden('submission', submission)) +
       '<fieldset><legend>Basics</legend>' +
       input('name', 'Property name', item.name) + options('category', 'Category', categories, item.category).replace('<select', '<select data-category') +
       input('price', 'Total asking price in INR', item.price, 'number', 'required min="1"') +
-      text('description', 'About the property', item.description).replace('<textarea', '<textarea required') + input('specs', 'Short summary (e.g. 3 beds · 2 baths)', item.specs, 'text', '') +
+      text('description', 'About the property', item.description, true) + input('specs', 'Short summary (e.g. 3 beds · 2 baths)', item.specs, 'text', '') +
       input('rera', 'RERA registration number, where applicable', item.rera, 'text', '') + '</fieldset>' +
       '<fieldset><legend>Location</legend>' + input('location', 'Display location (e.g. Hingna, Nagpur)', item.location) +
       options('state', 'State', Object.keys(regions), item.state || 'Maharashtra') + options('district', 'District', ['', ...districts], item.district) +
@@ -182,7 +182,8 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
       text('investment', 'Investment details', d.investment) + '</fieldset>' +
       '<fieldset><legend>Media</legend>' +
       (uploads ? '<label class="listing-photo-upload">Upload property photos (optional)' +
-        '<input type="file" name="photos" accept="' + listingPhotoTypes.join(',') + '" multiple>' +
+        '<input type="file" name="photos" accept="' + listingPhotoTypes.join(',') +
+        '" data-photo-limit="' + listingPhotoLimit + '" data-photo-bytes="' + listingPhotoBytes + '" multiple>' +
         '<span class="muted">Choose up to ' + listingPhotoLimit + ' JPEG, PNG or WebP photos from your device, up to 3 MB total per save.' +
         (role === 'vendor' ? ' New photos require approval before they appear publicly.' : '') + '</span></label>' : '') +
       input('photo', 'Cover photo URL (optional)', item.photo, 'url', '') +
@@ -638,7 +639,10 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       return response(res, 413, 'Request too large', ''), true;
     }
     const get = (name, limit = 2000) => String(body.get(name) || '').trim().slice(0, limit);
-    const fail = (message, status = 422) => response(res, status, message, page === 'property'
+    let propertyForm;
+    const fail = (message, status = 422) => response(res, status, message, propertyForm && [422, 503].includes(status)
+      ? '<p>Review the form below and try again. If you selected photos, choose them again before retrying.</p>' + propertyForm()
+      : page === 'property'
       ? `<p>Go back to correct the form, or <a href="/${role}/properties">return to Properties</a>.</p>`
       : `<a href="/${role}/dashboard">Return to workspace</a>`);
     function profileData() {
@@ -916,11 +920,32 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     let next;
     const id = get('id', 100);
     if (id && !slug(id)) return fail('Invalid record'), true;
+    let newListingKey;
     if (page === 'property' && role !== 'broker') {
       bucket = 'listing';
       next = 'properties';
       row = id ? await records.one(bucket, id) : null;
       if (id && (!row || (role === 'vendor' && row.data.owner !== user.key))) return fail('Property not found', 404), true;
+      if (row && get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
+      const submission = get('submission', 64);
+      if (!row && /^[a-f0-9-]{36}$/.test(submission)) {
+        newListingKey = createHash('sha256').update(JSON.stringify([role, user.key, submission])).digest('hex');
+        if (await records.one(bucket, newListingKey)) {
+          return redirect(res, '/' + role + '/properties?saved=' + newListingKey), true;
+        }
+      }
+      propertyForm = () => {
+        const names = ['name', 'location', 'category', 'price', 'area', 'areaValue', 'areaUnit', 'state', 'district', 'taluka', 'village',
+          'specs', 'description', 'feedback', 'broker', 'rera', 'photo', 'status', 'owner', 'order'];
+        const item = Object.fromEntries(names.map(name => [name, get(name)]));
+        item.details = Object.fromEntries([
+          ...detailFields.map(([key]) => [key, get('d_' + key)]),
+          ...['mapUrl', 'videoUrl', 'droneUrl', 'highlights', 'connectivity', 'uses', 'investment'].map(key => [key, get(key)]),
+        ]);
+        item.featured = body.has('featured');
+        item.verified = body.has('verified');
+        return listingForm(role, session.csrf, row, item, submission || undefined);
+      };
       const status = get('status');
       const price = Number(get('price'));
       const photo = get('photo');
@@ -942,7 +967,6 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const details = Object.fromEntries([
         ...detailFields.map(([key, , , list]) => [key, get('d_' + key, 160)]).filter(([key, v]) => v && (!detailFields.find(f => f[0] === key)[3] || detailFields.find(f => f[0] === key)[3].includes(v))),
         ...['highlights', 'connectivity', 'uses', 'investment'].map(key => [key, get(key)]).filter(([, v]) => v), ...urls.filter(([, v]) => v)]);
-      if (row && get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
       const media = [...(row?.data.media || [])];
       const files = body.getAll('photos').filter(file => file instanceof File && file.size);
       if (files.length) {
@@ -1084,7 +1108,8 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     if (row && get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
     let result;
     try {
-      result = row ? await records.update(row, value) : await records.add(bucket, value, bucket === 'settings' ? 'website' : undefined);
+      result = row ? await records.update(row, value) : await records.add(bucket, value, bucket === 'settings' ? 'website' : newListingKey);
+      if (!result && newListingKey) result = await records.one(bucket, newListingKey);
     } catch (error) {
       if (page !== 'property') throw error;
       console.error('Property save failed:', error.message);

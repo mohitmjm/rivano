@@ -886,39 +886,8 @@ html, body { overflow-x: clip; }
   --ease-io: cubic-bezier(.65, 0, .35, 1);
   background: var(--ivory);
 }
-@view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
-.brand--header { view-transition-name: rivano-brand; }
 
-/* ---------- Signature intro: From Blueprint to Reality ---------- */
-.brand-intro { display: none; }
-html.intro .brand-intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--ivory); cursor: pointer; animation: intro-out .22s 1.62s var(--ease-io) forwards; }
-html.intro body { overflow: hidden; }
-.brand-intro.is-leaving { opacity: 0; transition: opacity .2s; }
-.brand-intro-mark { width: min(80vw, 640px); transform-origin: center; }
-.brand-intro svg { display: block; width: 100%; height: auto; overflow: visible; }
-.blueprint path, .blueprint circle { fill: none; stroke: #b69a65; stroke-width: 1.2; opacity: .45; stroke-dasharray: 1400; stroke-dashoffset: 1400;
-  animation: draw .3s var(--ease-out) forwards, fade-out .3s .75s forwards; }
-.blueprint .diag { stroke-dasharray: 8 10; }
-.construction .bp { fill: none; stroke: #183d32; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1500; stroke-dashoffset: 1500;
-  animation: draw .38s .3s var(--ease-io) forwards, fade-out .3s .72s forwards; }
-.construction .gold { stroke: #b08c4e; }
-.construction .bp-window, .construction .bp-leaf { stroke-width: 5; }
-.intro-logo { opacity: 0; animation: fade-in .34s .66s var(--ease-out) forwards; }
-.intro-sweep { opacity: 0; animation: sweep .32s 1s var(--ease-io) forwards; }
-.brand-intro .wm { font: 500 150px var(--serif); fill: #183d32; opacity: 0; animation: letter-in .26s var(--ease-out) forwards; }
-.brand-intro .wm-sub { font: 600 46px var(--sans); fill: #a8884f; opacity: 0; animation: letter-in .24s var(--ease-out) forwards; }
-.brand-intro .wm-rule { fill: none; stroke: #b08c4e; stroke-width: 3; stroke-dasharray: 140; stroke-dashoffset: 140; animation: draw .3s 1.45s var(--ease-out) forwards; }
-.brand-intro .l0 { animation-delay: 1.3s; } .brand-intro .l1 { animation-delay: 1.34s; } .brand-intro .l2 { animation-delay: 1.38s; }
-.brand-intro .l3 { animation-delay: 1.42s; } .brand-intro .l4 { animation-delay: 1.46s; } .brand-intro .l5 { animation-delay: 1.5s; }
-.brand-intro .wm-sub.l0 { animation-delay: 1.42s; } .brand-intro .wm-sub.l1 { animation-delay: 1.45s; } .brand-intro .wm-sub.l2 { animation-delay: 1.48s; }
-.brand-intro .wm-sub.l3 { animation-delay: 1.51s; } .brand-intro .wm-sub.l4 { animation-delay: 1.54s; } .brand-intro .wm-sub.l5 { animation-delay: 1.57s; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes fade-out { to { opacity: 0; } }
-@keyframes fade-in { to { opacity: 1; } }
-@keyframes sweep { 0% { opacity: 1; transform: translateX(0); } 100% { opacity: 1; transform: translateX(560px); } }
-@keyframes letter-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes intro-out { to { opacity: 0; visibility: hidden; } }
 
 /* Compact brand mark (success pages) */
 .brand-mark { width: 120px; height: auto; overflow: visible; }
@@ -967,16 +936,7 @@ html.intro body { overflow: hidden; }
   .mobile-kicker { margin: 0 0 1rem; color: var(--gold); font: 600 .72rem var(--sans); letter-spacing: .2em; text-transform: uppercase; }
   .mobile-panel > a, .mobile-panel summary { color: var(--ivory); border-color: #f6f3eb1f; font-size: 1.6rem; }
   .mobile-panel details a { color: #f6f3ebb3; }
-  .mobile-partner { font-size: 1.05rem !important; font-family: var(--sans) !important; color: var(--gold) !important; }
-  @media (prefers-reduced-motion: no-preference) {
-    .mobile-menu[open] .mobile-panel { animation: panel-in .38s var(--ease-out); }
-    .mobile-menu[open] .mobile-panel > * { animation: rise-in .5s var(--ease-out) both; }
-    .mobile-menu[open] .mobile-panel > :nth-child(2) { animation-delay: .04s; } .mobile-menu[open] .mobile-panel > :nth-child(3) { animation-delay: .08s; }
-    .mobile-menu[open] .mobile-panel > :nth-child(4) { animation-delay: .12s; } .mobile-menu[open] .mobile-panel > :nth-child(5) { animation-delay: .16s; }
-    .mobile-menu[open] .mobile-panel > :nth-child(n+6) { animation-delay: .2s; }
-  }
 }
-@keyframes panel-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- Chapters ---------- */
@@ -1021,11 +981,9 @@ html.intro body { overflow: hidden; }
 .scroll-cue i { display: block; width: 1px; height: 34px; background: linear-gradient(var(--gold), transparent); transform-origin: top; }
 @media (prefers-reduced-motion: no-preference) {
   .scroll-cue i { animation: cue 2.2s var(--ease-io) 3; }
-  html:not(.intro) .ch-hero .hero-bg { animation: hero-reveal 1.4s var(--ease-out) both; }
-  html:not(.intro) .hero-title .hl-in { animation: line-up .9s var(--ease-out) both; }
-  html:not(.intro) .hero-title .hl:nth-child(2) .hl-in { animation-delay: .12s; }
-  html:not(.intro) .ch-hero .eyebrow, html:not(.intro) .ch-hero .lede, html:not(.intro) .ch-hero .hero-actions { animation: rise-in .8s .2s var(--ease-out) both; }
-  html:not(.intro) .ch-hero .hero-search { animation: rise-in .9s .35s var(--ease-out) both; }
+  .ch-hero .hero-bg { animation: hero-reveal 1.4s var(--ease-out) both; }
+  .hero-title .hl-in { animation: line-up .9s var(--ease-out) both; }
+  .hero-title .hl:nth-child(2) .hl-in { animation-delay: .12s; }
 }
 @keyframes cue { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 @keyframes hero-reveal { from { clip-path: inset(8% 8% 8% 8%); transform: scale(1.12); } to { clip-path: inset(0); transform: scale(1); } }
@@ -1161,11 +1119,11 @@ html.intro body { overflow: hidden; }
 .confirm-brand { width: 140px; margin-bottom: .5rem; }
 
 /* ---------- Motion system ---------- */
-.reveal-wait { opacity: 0; transform: translateY(26px); }
-.reveal-wait.reveal-mask { opacity: 1; transform: none; clip-path: inset(0 0 100% 0); }
-.reveal-go { opacity: 1; transform: none; clip-path: inset(0); transition: opacity .9s var(--ease-out), transform .9s var(--ease-out), clip-path 1.1s var(--ease-out); }
-html.lite [data-parallax] { transform: none !important; }
-@media (prefers-reduced-motion: reduce) { .reveal-wait { opacity: 1; transform: none; clip-path: none; } [data-parallax] { transform: none !important; } }
+@keyframes detail-reveal { from { opacity: .82; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-go { animation: detail-reveal .24s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { [data-parallax] { transform: none !important; } }
 .site-footer { position: relative; }
 
 /* ---------- Responsive ---------- */
@@ -1211,9 +1169,7 @@ html.lite [data-parallax] { transform: none !important; }
 .review-summary dt { color: var(--muted); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; }
 .review-summary dd { margin: .15rem 0 0; font-weight: 500; overflow-wrap: anywhere; }
 .review-intro { margin: 0 0 .5rem; color: var(--muted); }
-.intro-logo { mix-blend-mode: multiply; }
 .overlay-header .header:not(.is-solid) .language-menu > summary { background: transparent; border-color: #f6f3eb55; color: var(--ivory); }
-.reveal-wait.reveal-go, .reveal-wait.reveal-mask.reveal-go { opacity: 1; transform: none; clip-path: inset(0); }
 .ch-closing::before { background: linear-gradient(90deg, #102820e0 0%, #10282099 45%, #10282026 100%), linear-gradient(0deg, #102820b3, transparent 45%); }
 @media (max-width: 680px) { .ch-hero .hero-actions .button { white-space: normal; text-align: center; flex: 1 1 140px; } }
 /* Unified partner workspace */

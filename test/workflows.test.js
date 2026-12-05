@@ -25,6 +25,7 @@ test('public, admin, broker and vendor workflows', async () => {
   const env = { ...process.env, HOST: '127.0.0.1', PORT: String(port),
     RIVANO_SESSION_SECRET: 'test-only-session-secret-that-is-long',
     RIVANO_ADMIN_EMAIL: 'admin@example.test', RIVANO_ADMIN_PASSWORD: adminPassword };
+  delete env.RIVANO_PUBLIC_URL;
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } });
   env.GOOGLE_DRIVE_FOLDER_ID = 'mock-folder';
@@ -62,6 +63,7 @@ test('public, admin, broker and vendor workflows', async () => {
     const landing = await request('/');
     assert.equal(landing.status, 200);
     assert.match(landing.text, /href="\/partner\/login"/);
+    assert.doesNotMatch(landing.text, /href="\/sitemap\.xml"/);
     assert.doesNotMatch(landing.text, /href="\/(broker|vendor)\/login"/);
     assert.equal((await request('/partner/dashboard')).location, '/partner/login');
     assert.equal((await request('/vendor/login')).location, '/partner/login');
@@ -364,6 +366,9 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match(ownProperties.text, /action="\/vendor\/property" enctype="multipart\/form-data"/);
     assert.match(ownProperties.text, /type="file" name="photos"[^>]*multiple/);
     const listing = new FormData();
+    const submission = ownProperties.text.match(/name="submission" value="([^"]+)"/)?.[1];
+    assert.ok(submission);
+    listing.set('submission', submission);
     for (const [key, value] of Object.entries({ name: 'Approval Cottage', location: 'Hingna, Nagpur', area: '1200 sq ft',
       category: 'Independent Houses', description: 'A cottage for review.', price: '9000000', status: 'Pending', csrf: csrf(ownProperties) })) {
       listing.set(key, value);
@@ -376,9 +381,14 @@ test('public, admin, broker and vendor workflows', async () => {
     const missingArea = await request('/vendor/property', { cookie: owner, data: listing });
     assert.equal(missingArea.status, 422);
     assert.match(missingArea.text, /Enter a valid property area/);
+    assert.match(missingArea.text, /name="name"[^>]+value="Approval Cottage"/);
+    assert.match(missingArea.text, new RegExp('name="submission" value="' + submission + '"'));
     listing.set('area', '1200 sq ft');
     const savedListing = await request('/vendor/property', { cookie: owner, data: listing });
     assert.equal(savedListing.status, 303);
+    const retried = await request('/vendor/property', { cookie: owner, data: listing });
+    assert.equal(retried.status, 303);
+    assert.equal(retried.location, savedListing.location);
     const withCottage = await request(savedListing.location, { cookie: owner });
     assert.match(withCottage.text, /Property saved/);
     const cottageId = withCottage.text.match(/name="id" value="([^"]+)"[^]*?Approval Cottage/)?.[1] || [...withCottage.text.matchAll(/name="id" value="([^"]+)"/g)].map(m => m[1]).find(key => key !== propertyId);

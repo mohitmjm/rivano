@@ -41,11 +41,8 @@
       entry.target.classList.add('reveal-go', 'is-in');
       io.unobserve(entry.target);
     }), { rootMargin: '0px 0px -10% 0px' });
-    $$('[data-reveal]').forEach((el, i) => {
+    $$('[data-reveal]').forEach(el => {
       if (el.getBoundingClientRect().top < innerHeight) { el.classList.add('is-in'); return; }
-      el.classList.add('reveal-wait');
-      if (el.matches('.cat-rail')) el.classList.add('reveal-mask');
-      el.style.transitionDelay = (el.parentElement?.children.length > 1 ? Math.min([...el.parentElement.children].indexOf(el), 5) * 70 : 0) + 'ms';
       io.observe(el);
     });
   } else {
