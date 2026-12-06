@@ -72,6 +72,10 @@ test('public, admin, broker and vendor workflows', async () => {
     const landing = await request('/');
     assert.equal(landing.status, 200);
     assert.match(landing.text, /href="\/partner\/login"/);
+    const header = landing.text.match(/<header class="header">[^]*?<\/header>/)?.[0];
+    assert.ok(header);
+    assert.doesNotMatch(header, /Government resources|Mahabhulekh|Important Links/);
+    assert.match(header, /All properties/);
     const publicContact = (await request('/contact')).text;
     const publicAddresses = [...new Set([...publicContact.matchAll(/href="mailto:([^"?]+)/g)].map(([, address]) => address))];
     assert.deepEqual(publicAddresses.sort(), ['admin@rivanorealty.in', 'contact@rivanorealty.in', 'partners@rivanorealty.in']);

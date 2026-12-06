@@ -59,13 +59,11 @@ const megaGroups = [
   ['Land & farms', ['Farmhouses', 'Farms & Agricultural Land']],
   ['Commercial', ['Commercial Properties', 'Industrial Properties']],
 ];
-const govResources = ['Mahabhulekh', 'Digital Satbara (Mahabhumi)', 'MahaRERA', 'IGR Maharashtra'];
 
 function megaMenu() {
   const link = category => `<a href="/category/${categorySlug(category)}">${escape(category)}</a>`;
   return `<details class="menu menu--mega"><summary>Properties<span class="caret" aria-hidden="true"></span></summary><div class="menu-panel mega-panel">
 ${megaGroups.map(([title, list]) => `<div class="mega-col"><p class="mega-title">${escape(title)}</p>${list.map(link).join('')}</div>`).join('')}
-<div class="mega-col"><p class="mega-title">Government resources</p>${resources.filter(r => govResources.includes(r.title)).map(r => `<a href="${r.url}" rel="noopener" target="_blank">${escape(r.title)}</a>`).join('')}<a href="/resources">All property resources</a></div>
 <a class="mega-feature" href="/buy"><span class="mega-feature-img"><img src="/images/villa.jpg" alt="" loading="lazy" width="850" height="615"></span><span class="mega-feature-text"><small>Browse</small><strong>All properties</strong></span></a>
 </div></details>`;
 }
@@ -108,7 +106,7 @@ ${s.banner ? `<p class="site-banner">${escape(s.banner)}</p>` : ''}
 <details class="mobile-menu"><summary aria-label="Open menu"><span></span><span></span><span></span></summary><div class="mobile-panel">
 <p class="mobile-kicker">Menu</p><a href="/">Home</a><a href="/buy">Buy</a><a href="/sell">Sell</a><details><summary>Properties</summary>${propertyItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>
 ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(([t, h]) => `<a href="${h}">${escape(t)}</a>`).join('')}</details>` : ''}
-<a href="/resources">Important Links</a><a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact</a>
+<a href="/locations">Locations</a><a href="/about">About Us</a><a href="/contact">Contact</a>
 <a class="button button--gold" href="/sell">List Your Property</a></div></details></div></div></header>
 <main id="main">${body}</main>
 ${footer(s, origin)}

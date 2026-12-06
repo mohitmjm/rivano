@@ -911,7 +911,7 @@ html, body { overflow-x: clip; }
 .desktop-nav { gap: clamp(.8rem, 1.5vw, 1.6rem); }
 .menu--mega { position: static; }
 .header .wrap.nav { position: relative; }
-.mega-panel { left: 0; right: 0; top: calc(100% - 4px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 1.25fr; gap: 1.5rem; padding: 1.75rem; border-radius: 0 0 var(--radius) var(--radius); }
+.mega-panel { left: 0; right: 0; top: calc(100% - 4px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 1.25fr; gap: 1.5rem; padding: 1.75rem; border-radius: 0 0 var(--radius) var(--radius); }
 .mega-col { display: grid; align-content: start; gap: .1rem; }
 .mega-title { margin: 0 0 .5rem; padding: 0 .75rem; color: var(--gold-deep); font: 600 .7rem/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; }
 .mega-feature { position: relative; display: block !important; min-height: 190px; padding: 0 !important; overflow: hidden; border-radius: var(--radius); }
