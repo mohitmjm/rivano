@@ -8,7 +8,7 @@ import { escape, icon, layout } from './views.js';
 import { notifyStaff } from './notify.js';
 
 const roles = ['admin', 'broker', 'vendor'];
-const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Negotiation', 'Converted', 'Lost', 'Closed'];
+const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Site Visit Completed', 'Negotiation', 'Converted', 'Lost', 'Closed'];
 const listingPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const listingPhotoLimit = 6;
 const listingPhotoBytes = 3_000_000;
@@ -248,12 +248,13 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
     } catch {}
     const kindLabel = { enquire: 'Buyer enquiry', visit: 'Site visit request', sell: 'Seller submission', contact: 'Contact', consult: 'Consultation' }[lead.kind] || lead.kind;
     return card(kindLabel + ' · ' + lead.status, info(contacts) + `<p class="preserve-lines">${escape(message || '—')}</p>` +
-      (lead.source ? info('Source: ' + lead.source) : '') + (lead.visitType ? info('Visit type: ' + lead.visitType) : '') +
+      (lead.source ? info('Source: ' + lead.source) : '') + (lead.campaign ? info('Campaign: ' + lead.campaign) : '') +
+      (lead.locality ? info('Locality: ' + lead.locality) : '') + (lead.visitType ? info('Visit type: ' + lead.visitType) : '') +
       (duplicate ? info('Possible duplicate based on contact details.') : '') +
       (role === 'admin' && lead.kind === 'sell' && !lead.listing
         ? form('/admin/seller-draft', hidden('id', row.key) + versionField(row), 'Create property draft', csrf) : '') +
       (lead.listing ? info('Draft property ID: ' + lead.listing) : '') +
-      (lead.property_id ? info('Property: ' + lead.property_id) : '') +
+      (lead.property_id ? info('Property: ' + (lead.propertyName || lead.property_id)) : '') +
       (lead.requestedVisit ? info('Requested visit: ' + lead.requestedVisit.replace('T', ' ') + ' IST') : '') +
       (lead.visit ? info('Visit: ' + lead.visit.replace('T', ' ') + ' IST') : '') +
       ((lead.activity || []).map(entry => info([entry.at, entry.status, entry.note].filter(Boolean).join(' · '))).join('')) +
@@ -434,13 +435,18 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
         const notice = savedKey === row.key ? 'Property saved.' : mediaKey === row.key ? 'File attached.' : '';
         const metric = metrics[index];
+        const lastCheck = item.availabilityCheckedAt;
+        const stale = !lastCheck || Date.now() - Date.parse(lastCheck) >= 30 * 86_400_000;
+        const availability = editable && item.status === 'Published' ? '<div class="property-availability">' +
+          info(stale ? 'Availability needs review' : 'Availability confirmed on ' + lastCheck.slice(0, 10)) +
+          form('/' + role + '/property-availability', hidden('id', row.key) + versionField(row), 'Confirm still available', csrf) + '</div>' : '';
         const status = item.status === 'Pending' ? 'Pending review' : item.status;
         return `<article class="ops-card property-record" id="listing-${key}"><div class="property-record-header"><h3>${escape(item.name)}</h3><span class="ops-status">${escape(status)}</span></div>` +
           (notice ? `<p class="property-save-notice" role="status">${notice}</p>` : '') + info(item.location) +
           (metric ? `<p class="muted">${escape(metric.status === 'fulfilled' ? metric.value : 'Activity counts temporarily unavailable')}</p>` : '') +
           (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
           assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') +
-          editor + media + '</article>';
+          availability + editor + media + '</article>';
       });
       body = (editable ? '<details class="ops-card ops-details"' + (rows.length ? '' : ' open') + '><summary>Add a property</summary>' +
         listingForm(role, csrf) + '</details>' : '') + (rows.join('') || info('No properties yet.'));
@@ -574,6 +580,18 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           'Change password', csrf));
     } else if (admin) {
       body = await adminOverview(itemRows, leadRows, accounts, csrf);
+      try {
+        const [clicks, homeViews, searchViews, listingViews] = await Promise.all(['whatsapp', 'mobile-home', 'mobile-search', 'mobile-listing']
+          .map(value => records.count('sales-event', { field: 'kind', value })));
+        const mobilePropertyLeads = leadRows.filter(({ data }) => data.device === 'mobile' && data.property_id && ['enquire', 'visit'].includes(data.kind)).length;
+        body += card('Website leads', info(leadRows.filter(row => ['visit', 'enquire'].includes(row.data.kind)).length + ' property and shortlist requests') +
+          info(leadRows.filter(row => row.data.kind === 'visit').length + ' site visit requests') +
+          info(leadRows.filter(({ data }) => data.status === 'Site Visit Completed' || data.activity?.some(entry => entry.status === 'Site Visit Completed')).length + ' completed visits') + info(clicks + ' WhatsApp clicks') +
+          info('Mobile traffic since tracking began: ' + homeViews + ' homepage views, ' + searchViews + ' search views, ' + listingViews + ' listing views') +
+          info(mobilePropertyLeads + ' mobile property enquiries and visit requests'));
+      } catch (error) {
+        console.warn('Website sales counts unavailable:', error.message);
+      }
     } else {
       const viewCounts = admin ? await records.all('views') : [];
       const mostViewed = viewCounts.toSorted((a, b) => b.data.count - a.data.count).slice(0, 5);
@@ -820,7 +838,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     }
     if (!isPost && page === 'export' && role === 'admin') {
       const cell = value => '"' + String(value ?? '').replace(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/, match => "'" + match).replaceAll('"', '""') + '"';
-      const columns = ['kind', 'source', 'name', 'email', 'phone', 'property_id', 'message', 'requestedVisit', 'visitType', 'status', 'assigned'];
+      const columns = ['kind', 'source', 'campaign', 'name', 'email', 'phone', 'property_id', 'propertyName', 'locality', 'message', 'requestedVisit', 'visitType', 'status', 'assigned', 'followUp'];
       const rows = await records.all('lead');
       await audit('Exported leads CSV');
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="rivano-leads.csv"', 'Cache-Control': 'no-store' });
@@ -939,6 +957,16 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     let next;
     const id = get('id', 100);
     if (id && !slug(id)) return fail('Invalid record'), true;
+    if (page === 'property-availability' && role !== 'broker') {
+      const listing = id && await records.one('listing', id);
+      if (!listing || (role === 'vendor' && listing.data.owner !== user.key)) return fail('Property not found', 404), true;
+      if (listing.data.status !== 'Published' || get('version') !== String(listing.version) ||
+          !await records.update(listing, { ...listing.data, availabilityCheckedAt: new Date().toISOString() })) {
+        return fail('This property changed. Reload and try again.', 409), true;
+      }
+      await audit('Confirmed property availability', id);
+      return redirect(res, '/' + role + '/properties#listing-' + id), true;
+    }
     let newListingKey;
     if (page === 'property' && role !== 'broker') {
       bucket = 'listing';
@@ -1010,7 +1038,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           return fail('Photo upload failed. Save the property without photos and try the upload again from My Properties.', 503), true;
         }
       }
-      value = { media, name: get('name', 160), location: get('location', 160), category: get('category'), price,
+      value = { media, availabilityCheckedAt: row?.data.availabilityCheckedAt, name: get('name', 160), location: get('location', 160), category: get('category'), price,
         area: get('area', 80) || (areaValue ? areaValue.toLocaleString('en-IN') + ' ' + get('areaUnit') : ''),
         areaValue, areaUnit: areaUnits.includes(get('areaUnit')) ? get('areaUnit') : 'sq ft', state: 'Maharashtra', district,
         taluka: district && regions.Maharashtra[district].includes(get('taluka')) ? get('taluka') : '', village: get('village', 160), details,

@@ -86,7 +86,7 @@
       const selling = form.elements.intent.value === 'sell';
       form.classList.toggle('is-sell', selling);
       form.action = selling ? '/sell' : '/buy';
-      label.textContent = selling ? 'Start listing' : 'Search';
+      label.textContent = selling ? 'Start listing' : 'Find properties';
     };
     form.addEventListener('change', sync);
     form.addEventListener('submit', () => {

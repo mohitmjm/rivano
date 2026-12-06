@@ -82,7 +82,7 @@ export function layout(title, body, settings = {}, meta = {}) {
   const origin = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.RIVANO_PUBLIC_URL || '') ? process.env.RIVANO_PUBLIC_URL : '';
   const description = meta.description || 'Homes, plots, farmhouses, agricultural land and commercial property with Rivano Realty.';
   const image = meta.image ? (meta.image.startsWith('/') ? origin + meta.image : meta.image) : origin + '/images/hero.jpg';
-  const call = s.phone ? `tel:${escape(s.phone.replace(/[^\d+]/g, ''))}` : '/contact';
+
   return `<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${escape(title)} | Rivano Realty</title><meta name="description" content="${escape(description)}">
@@ -112,7 +112,7 @@ ${serviceItems.length ? `<details><summary>Services</summary>${serviceItems.map(
 <a class="button button--gold" href="/sell">List Your Property</a></div></details></div></div></header>
 <main id="main">${body}</main>
 ${footer(s, origin)}
-${meta.bodyClass?.includes('has-actionbar') ? '' : `<nav class="phone-nav" aria-label="Quick links"><a href="/">${icon('home')}<span>Home</span></a><a href="/buy">${icon('search')}<span>Buy</span></a><a href="/sell">${icon('key')}<span>Sell</span></a><a href="${call}">${icon(s.phone ? 'phone' : 'mail')}<span>${s.phone ? 'Call' : 'Contact'}</span></a></nav>`}
+${meta.bodyClass?.includes('has-actionbar') ? '' : `<nav class="phone-nav" aria-label="Quick links"><a href="/">${icon('home')}<span>Home</span></a><a href="/buy">${icon('search')}<span>Buy</span></a><a href="/sell">${icon('key')}<span>Sell</span></a><a href="/contact">${icon('mail')}<span>Contact</span></a></nav>`}
 ${meta.chat === false ? '' : chatWidget()}
 </body></html>`;
 }
@@ -182,9 +182,6 @@ function photos(item) {
   return list;
 }
 
-function waLink(s, text) {
-  return s.whatsapp ? `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}` : '';
-}
 
 const place = item => [item.village || item.locality, item.taluka, item.district].filter(Boolean).join(', ') || item.location || '';
 const areaLabel = item => item.areaValue && item.areaUnit ? Number(item.areaValue).toLocaleString('en-IN') + ' ' + item.areaUnit : item.area || '';
@@ -197,21 +194,21 @@ function cards(items, s, empty = true) {
 
 function card(item, s) {
   const cover = photos(item)[0];
-  const wa = waLink(s, `Hello Rivano Realty, I’m interested in ${item.name} (${propertyRef(item)}) in ${place(item)}.`);
+  const wa = s.whatsapp && !item.sample && '/property-whatsapp/' + item.id;
   return `<article class="card" data-category="${escape(item.category)}">
 <a href="/property/${escape(item.id)}" class="card-photo" tabindex="-1" aria-hidden="true">${cover ? `<img src="${escape(cover)}" alt="" loading="lazy" decoding="async" width="768" height="540">` : '<span class="card-photo-empty"></span>'}
 <span class="badges"><span class="badge">${escape(item.category)}</span>${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}${item.sample ? '<span class="badge badge--muted">Sample</span>' : ''}</span></a>
 <span class="card-tools"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button></span>
 <div class="card-content"><p class="card-meta"><span>${escape(propertyRef(item))}</span>${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}</p>
 <h3><a href="/property/${escape(item.id)}">${escape(item.name)}</a></h3><p class="location">${icon('pin')}${escape(place(item))}</p>
-<dl class="card-facts"><div><dt>Area</dt><dd>${escape(areaLabel(item) || '—')}</dd></div>${unitLabel(item) ? `<div><dt>Rate</dt><dd>${unitLabel(item)}</dd></div>` : ''}${item.details?.availability ? `<div><dt>Status</dt><dd>${escape(item.details.availability)}</dd></div>` : ''}${item.details?.bhk ? `<div><dt>BHK</dt><dd>${escape(item.details.bhk)}</dd></div>` : ''}${item.details?.irrigation ? `<div><dt>Water</dt><dd>${escape(item.details.irrigation)}</dd></div>` : ''}</dl>
+<dl class="card-facts"><div><dt>Area</dt><dd>${escape(areaLabel(item) || '—')}</dd></div>${unitLabel(item) ? `<div><dt>Rate</dt><dd>${unitLabel(item)}</dd></div>` : ''}${item.details?.availability ? `<div><dt>Status</dt><dd>${escape(item.details.availability)}</dd></div>` : ''}${item.details?.bhk ? `<div><dt>BHK</dt><dd>${escape(item.details.bhk)}</dd></div>` : item.details?.landUse ? `<div><dt>Land use</dt><dd>${escape(item.details.landUse)}</dd></div>` : ''}${item.details?.irrigation ? `<div><dt>Water</dt><dd>${escape(item.details.irrigation)}</dd></div>` : ''}</dl>
 <div class="card-bottom"><strong class="card-price">${price(item.price)}</strong><span class="card-actions">${wa ? `<a class="icon-link" href="${escape(wa)}" rel="noopener" target="_blank" aria-label="WhatsApp enquiry about ${escape(item.name)}">${icon('wa')}</a>` : ''}<a class="text-link" href="/property/${escape(item.id)}">View details</a></span></div>
-<div class="card-cta"><a href="/property/${escape(item.id)}#enquire">Request details</a>${item.sample ? '' : `<a href="/property/${escape(item.id)}#visit">Schedule a site visit</a>`}</div></div></article>`;
+</div></article>`;
 }
 
-function emptyState(s, text = 'No properties match yet.', clear = true) {
+function emptyState(s, text = 'No properties match yet.', clear = true, shortlist = '/consult?topic=shortlist') {
   return `<div class="empty"><h3>${escape(text)}</h3><p>Tell us what you are looking for and our team will get in touch when a suitable property becomes available.</p>
-<div class="actions"><a class="button" href="/#consult">Share your requirement</a>${s.whatsapp ? `<a class="button button--ghost" href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">WhatsApp us</a>` : ''}${clear ? '<a class="text-link" href="/buy">Clear filters</a>' : ''}</div></div>`;
+<div class="actions"><a class="button" href="${escape(shortlist)}">Get a shortlist</a>${s.whatsapp ? `<a class="button button--ghost" href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">WhatsApp us</a>` : ''}${clear ? '<a class="text-link" href="/buy">Clear filters</a>' : ''}</div></div>`;
 }
 
 function sectionHead(eyebrow, title, text = '', action = '') {
@@ -253,19 +250,23 @@ function kindFilters(q, kind) {
 export function searchForm(q = new URLSearchParams(), villages = [], compact = false) {
   const category = q.get('category') || '';
   const kind = categoryKind[category] || '';
-  return `<form class="search${compact ? ' search--compact' : ''}" action="/buy" data-search>
+  const band = /^(\d+)-(\d*)$/.exec(q.get('budget') || '');
+  return `<div class="browse-tools"><button type="button" class="button button--ghost" data-open-filters hidden>${icon('sliders')}Filters</button>
+<label>Sort by<select name="sort" form="property-search">${options([['', 'Recommended'], ['new', 'Newest'], ['price-low', 'Price: low to high'], ['price-high', 'Price: high to low']], q.get('sort') || '')}</select></label>
+<button type="submit" class="button button--ghost" form="property-search">Apply sort</button></div>
+<dialog class="filter-sheet" aria-labelledby="filter-title"><div class="filter-heading"><h2 id="filter-title">Filters</h2><button type="button" class="button button--ghost" data-close-filters>Close</button></div></dialog>
+<form id="property-search" class="search${compact ? ' search--compact' : ''}" action="/buy" data-search>
 <div class="search-main">
 <label>Property category<select name="category" data-category>${options(categories, category, 'All categories')}</select></label>
 ${locationSelects(q)}
 <label>Village or locality<input name="village" list="village-list" placeholder="Any" value="${escape(q.get('village') || q.get('location') || '')}"><datalist id="village-list">${villages.map(v => `<option value="${escape(v)}">`).join('')}</datalist></label>
 </div>
 <details class="search-more"${['min', 'max', 'amin', 'amax', 'sort', 'irrigation', 'roadAccess', 'electricity', 'bhk', 'furnishing', 'parking', 'carpet', 'landUse', 'dimensions'].some(key => q.get(key)) || (!compact && categoryKind[category]) ? ' open' : ''}><summary>${icon('sliders')}Budget, area &amp; more filters</summary><div class="search-extra">
-<label>Min budget<select name="min">${options(budgets, q.get('min'), 'No minimum')}</select></label>
-<label>Max budget<select name="max">${options(budgets, q.get('max'), 'No maximum')}</select></label>
+<label>Min budget<select name="min">${options(budgets, q.get('min') || band?.[1], 'No minimum')}</select></label>
+<label>Max budget<select name="max">${options(budgets, q.get('max') || band?.[2], 'No maximum')}</select></label>
 <label>Min area<input name="amin" type="number" min="0" step="any" inputmode="decimal" placeholder="Any" value="${escape(q.get('amin') || '')}"></label>
 <label>Max area<input name="amax" type="number" min="0" step="any" inputmode="decimal" placeholder="Any" value="${escape(q.get('amax') || '')}"></label>
 <label>Area unit<select name="unit">${options(['sq ft', 'acre', 'guntha', 'sq m'], q.get('unit') || (kind === 'agri' ? 'acre' : 'sq ft'))}</select></label>
-<label>Sort by<select name="sort">${options([['', 'Recommended'], ['new', 'Newest'], ['price-low', 'Price: low to high'], ['price-high', 'Price: high to low']], q.get('sort') || '')}</select></label>
 ${kindFilters(q, kind)}</div></details>
 <button class="button search-submit">${icon('search')}Search properties</button></form>`;
 }
@@ -334,22 +335,26 @@ const defaultFaqs = [
 
 const chapterHead = (no, eyebrow, title, text = '', action = '', light = false) => `<div class="ch-head${light ? ' ch-head--light' : ''}" data-reveal><div><p class="ch-kicker"><span class="ch-no">${no}</span><span>${escape(eyebrow)}</span></p><h2>${title}</h2>${text ? `<p class="lede">${escape(text)}</p>` : ''}</div>${action}</div>`;
 
+const qLocation = q => [q.get('village') || q.get('location'), q.get('taluka'), q.get('district')].filter(Boolean).join(', ');
+
+const budgetBands = [['', 'Any budget'], ['0-2000000', 'Under ₹20 Lakh'], ['2000000-5000000', '₹20 Lakh – ₹50 Lakh'], ['5000000-10000000', '₹50 Lakh – ₹1 Cr'], ['10000000-50000000', '₹1 Cr – ₹5 Cr'], ['50000000-', 'Above ₹5 Cr']];
+
 function quickSearch(s, items) {
   const places = [...new Set([...activeDistricts, ...activeDistricts.flatMap(d => regions.Maharashtra[d] || []), ...villagesOf(items)])];
-  const bands = [['', 'Any budget'], ['0-2000000', 'Under ₹20 Lakh'], ['2000000-5000000', '₹20 Lakh – ₹50 Lakh'], ['5000000-10000000', '₹50 Lakh – ₹1 Cr'], ['10000000-50000000', '₹1 Cr – ₹5 Cr'], ['50000000-', 'Above ₹5 Cr']];
+
   return `<form class="quick-search" action="/buy" data-quick-search>
 <fieldset class="qs-intent"><legend class="sr">I want to</legend><label><input type="radio" name="intent" value="buy" checked><span>Buy</span></label><label><input type="radio" name="intent" value="sell"><span>Sell</span></label></fieldset>
 <label class="qs-field">Property category<select name="category">${options(categories, '', 'All categories')}</select></label>
 <label class="qs-field">Location<input name="village" list="qs-places" placeholder="District, taluka or locality" autocomplete="off"><datalist id="qs-places">${places.map(v => `<option value="${escape(v)}">`).join('')}</datalist></label>
-<label class="qs-field" data-buy-only>Budget<select name="budget">${options(bands, '')}</select></label>
-<button class="button button--gold qs-submit">${icon('search')}<span data-qs-label>Search</span></button></form>`;
+<label class="qs-field" data-buy-only>Budget<select name="budget">${options(budgetBands, '')}</select></label>
+<button class="button button--gold qs-submit">${icon('search')}<span data-qs-label>Find properties</span></button></form>`;
 }
 
 export function home(items, rawSettings = {}, reviews = [], listingsUnavailable = false, stats = {}) {
   const s = siteSettings(rawSettings);
   const on = key => s.sections.find(section => section.key === key)?.on !== false;
   const real = items.filter(item => !item.sample);
-  const featured = items.filter(item => item.featured).slice(0, 6);
+  const featured = real.filter(item => item.verified).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))).slice(0, 6);
   const latest = real.toSorted((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 9);
   const investment = items.filter(item => ['Farms & Agricultural Land', 'Farmhouses', 'NA Plots', 'Commercial Properties', 'Industrial Properties'].includes(item.category)).slice(0, 6);
   const regionLabels = (s.regionLabels ? s.regionLabels.split(',') : s.locations.map(l => l.name)).map(x => x.trim()).filter(Boolean).slice(0, 6);
@@ -500,7 +505,7 @@ ${consultForm(s, values, error)}</div></section>`;
 }
 
 function consultForm(s, values = {}, error = '', button = 'Request a call back') {
-  return `<form class="entry consult-form" method="post" action="/consult">${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}${honeypot()}
+  return `<form class="entry consult-form" method="post" action="/consult">${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}${honeypot()}${values.property ? `<input type="hidden" name="property" value="${escape(values.property)}">` : ''}
 <div class="grid-2"><label>Full name<input name="name" required maxlength="120" autocomplete="name" value="${escape(values.name)}"></label>
 <label>Mobile number<input name="phone" type="tel" required maxlength="22" autocomplete="tel" inputmode="tel" value="${escape(values.phone)}"></label></div>
 <label>Email <span class="optional">(optional)</span><input name="email" type="email" maxlength="254" autocomplete="email" value="${escape(values.email)}"></label>
@@ -516,10 +521,27 @@ function consultForm(s, values = {}, error = '', button = 'Request a call back')
 
 export function consultPage(error, values = {}, settings = {}) {
   const s = siteSettings(settings);
+  if (values.intent === 'Shortlist') {
+    const criteria = [values.location, values.category, values.budget].filter(Boolean).join(' · ');
+    return layout('Get a shortlist', `<section class="wrap page sales-request"><h1>Get a shortlist</h1>
+      <p>Share your number and a Rivano advisor will help you find suitable properties.</p>
+      ${criteria ? `<p class="sales-facts">${escape(criteria)}</p>` : '<p>Add a preferred location, property type or budget to help us narrow your search.</p>'}
+      <form class="entry" method="post" action="/consult">${honeypot()}
+      ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
+      <input type="hidden" name="intent" value="Shortlist">
+      ${criteria ? ['location','category','budget'].map(key => `<input type="hidden" name="${key}" value="${escape(values[key])}">`).join('') :
+        `<label>Preferred location<input name="location" maxlength="160"></label>
+        <label>Property category<select name="category">${options(categories, '', 'Any category')}</select></label>
+        <label>Budget<select name="budget">${options(budgetBands.map(([, label]) => label), 'Any budget')}</select></label>`}
+      <label>Full name<input name="name" required maxlength="120" autocomplete="name" value="${escape(values.name)}"></label>
+      <label>Mobile number<input name="phone" type="tel" required maxlength="22" autocomplete="tel" value="${escape(values.phone)}"></label>
+      ${buyerConsent(values)}<button class="button">Request shortlist</button></form>
+      <p><a href="/buy">Browse properties</a></p></section>`, s);
+  }
   if (values.intent === 'Finance') {
     return layout('Home loan assistance', financeSection('#finance-enquiry') + `<section class="section consult" id="finance-enquiry"><div class="wrap consult-grid">
       <div><p class="eyebrow">Financing enquiry</p><h2>Tell us what you need help with.</h2>
-      <p class="lede">Share your preferred location and approximate budget. Rivano’s team can help you understand the financing process.</p></div>
+      ${values.propertyName ? `<p class="sales-facts">${escape(values.propertyName)}</p>` : ''}<p class="lede">Share your preferred location and approximate budget. Rivano’s team can help you understand the financing process.</p></div>
       ${consultForm(s, values, error, 'Send financing enquiry')}</div></section>`, s, { path: '/consult' });
   }
   return layout('Request a consultation', consultSection(s, values, error), s, { path: '/consult' });
@@ -535,8 +557,18 @@ export function browse(query, items, settings = {}, heading) {
   const category = query.get('category') || '';
   const intro = s.categories?.[categorySlug(category)];
   const title = heading?.title || (categories.includes(category) ? category : 'Properties for sale');
+  const shortlist = new URLSearchParams({ topic: 'shortlist' });
+  const location = qLocation(query);
+  if (location) shortlist.set('location', location);
+  if (category) shortlist.set('category', category);
+  const band = budgetBands.find(([key]) => key && key === query.get('budget'));
+  const priceLabel = (bound) => budgets.find(([n]) => String(n) === query.get(bound))?.[1];
+  const min = priceLabel('min');
+  const max = priceLabel('max');
+  if (band || min || max) shortlist.set('budget', band?.[1] || (min && max ? min + ' – ' + max : min ? 'From ' + min : 'Up to ' + max));
+
   return layout(title, `<section class="page-head"><div class="wrap"><p class="eyebrow">${escape(heading?.eyebrow || 'Properties')}</p><h1>${escape(title)}</h1>${intro || heading?.text ? `<p class="lede preserve-lines">${escape(heading?.text || intro)}</p>` : ''}</div></section>
-<section class="wrap section section--tight">${searchForm(query, villagesOf(items))}<p class="results" role="status">${results.length} ${results.length === 1 ? 'property' : 'properties'} found</p>${cards(results, s)}</section>`, s,
+<section class="wrap section section--tight">${searchForm(query, villagesOf(items))}<p class="results" role="status">${results.length} ${results.length === 1 ? 'property' : 'properties'} found</p>${results.length ? cards(results, s) : emptyState(s, 'No properties match these filters.', true, '/consult?' + shortlist)}</section>`, s,
   { path: heading?.path || (categories.includes(category) ? '/category/' + categorySlug(category) : '/buy'), description: (heading?.text || intro || `${title} with Rivano Realty — browse verified listings with price, area and location details.`).slice(0, 160) });
 }
 
@@ -575,7 +607,7 @@ export function detail(item, error, values = {}, settings = {}, similar = []) {
   const gallery = photos(item);
   const ref = propertyRef(item);
   const call = s.phone ? `tel:${s.phone.replace(/[^\d+]/g, '')}` : '';
-  const wa = waLink(s, `Hello Rivano Realty, I’m interested in ${item.name} (${ref}).`);
+  const wa = s.whatsapp && !item.sample && '/property-whatsapp/' + item.id;
   const specFields = detailFields.filter(([key, , kinds]) => key !== 'availability' && (kinds.includes('*') || kinds.includes(kind)));
   const kindTitle = { agri: 'Agricultural land details', farmhouse: 'Farmhouse details', flat: 'Apartment details', plot: 'Plot details', house: 'Home details', commercial: 'Property details' }[kind] || 'Specifications';
   const media = gallery.map((src, i) => ({ src, alt: `${item.name} — photo ${i + 1}` }));
@@ -587,13 +619,15 @@ ${media.slice(0, 5).map((m, i) => `<button type="button" class="gallery-item${i 
 <button type="button" class="button button--light gallery-all" data-open="0">${icon('expand')}View all ${media.length} photo${media.length === 1 ? '' : 's'}</button></div>` : '<div class="gallery gallery--empty"><p>Photographs available on request.</p></div>';
 
   const overview = detailRows([['Property ID', ref], ['Category', item.category], ['District', item.district], ['Taluka', item.taluka], ['Village / locality', item.village || item.locality || (!item.district ? item.location : '')],
-    ['Total area', areaLabel(item)], ['Asking price', price(item.price)], ['Price per unit', unitLabel(item)], ['Availability', d.availability || (item.status === 'Sold' ? 'Sold' : 'Available')],
+    ['Total area', areaLabel(item)], ['Asking price', price(item.price)], ['Price per unit', unitLabel(item)], ['Availability', d.availability || 'Confirm with Rivano'],
     ['Verification', item.verified ? 'Verified by Rivano Realty' : ''], ['RERA', item.rera]]);
   const body = `
 <section class="wrap detail-top"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/buy">Properties</a><span>/</span><a href="/category/${categorySlug(item.category)}">${escape(item.category)}</a></nav>
 <div class="detail-title"><div><p class="eyebrow">${item.sample ? 'Sample listing · ' : ''}${escape(item.category)} · ${escape(ref)}</p><h1>${escape(item.name)}</h1><p class="location">${icon('pin')}${escape(place(item))}</p></div>
 <div class="title-badges"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button>${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}</div></div>
-${galleryHtml}</section>
+${galleryHtml}<div class="sales-summary"><div><p class="eyebrow">Asking price</p><strong>${price(item.price)}</strong></div>
+${detailRows([['Area', areaLabel(item)], ['Availability', d.availability || 'Confirm with Rivano'], ['Possession', d.possession], ['Price includes', d.priceIncludes], ['Document status', d.documentStatus]])}
+${item.sample ? '' : `<a class="text-link" href="/consult?topic=finance&amp;property=${escape(item.id)}">Home loan assistance</a>`}</div></section>
 <div class="wrap detail-layout"><div class="detail-main">
 ${block('overview', 'Overview', overview)}
 ${block('about', 'About the property', item.description ? `<p class="preserve-lines">${escape(item.description)}</p>${item.specs ? `<p class="muted">${escape(item.specs)}</p>` : ''}` : '')}
@@ -606,17 +640,17 @@ ${block('location', 'Location', `<p>${escape(place(item))}${item.state ? ', ' + 
 ${block('videos', 'Video walkthrough', videos.length ? `<div class="videos videos--detail">${videos.map(([title, url]) => videoTile({ title, url })).join('')}</div>` : '')}
 <section class="detail-block" id="enquire"><h2>Enquire about this property</h2>
 ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
-<div class="enquiry-forms">${leadForm('/enquire', item, values, 'Request information', 'Send enquiry')}
-${!item.sample ? leadForm('/visit', item, values, 'Schedule a site visit', 'Request visit',
+<div class="enquiry-forms">${!item.sample ? leadForm('/visit', item, values, 'Book a site visit', 'Request visit',
     `<div class="grid-2"><label>Preferred date &amp; time (IST)<input name="visit" type="datetime-local" required value="${escape(values.visit)}"></label>
-<label>Visit type<select name="visitType">${options(['In person', 'Virtual (video call)'], values.visitType)}</select></label></div>`, 'visit') : ''}</div></section>
+<label>Visit type<select name="visitType">${options(['In person', 'Virtual (video call)'], values.visitType)}</select></label></div>`, 'visit') : ''}${leadForm('/enquire', item, values, 'Request information', 'Send enquiry')}</div></section>
 </div>
 <aside class="detail-aside"><div class="sticky-card"><p class="eyebrow">Asking price</p><p class="aside-price">${price(item.price)}</p>${unitLabel(item) ? `<p class="muted">${unitLabel(item)}</p>` : ''}
 <dl class="aside-facts"><div><dt>Area</dt><dd>${escape(areaLabel(item) || '—')}</dd></div><div><dt>ID</dt><dd>${escape(ref)}</dd></div></dl>
 <a class="button" href="#enquire">Request Information</a>${!item.sample ? '<a class="button button--ghost" href="#visit">Schedule Site Visit</a>' : ''}
 <div class="aside-row">${call ? `<a class="button button--quiet" href="${escape(call)}">${icon('phone')}Call now</a>` : ''}${wa ? `<a class="button button--quiet" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}</div><a class="aside-mail" href="mailto:${escape(s.emails.sales)}?subject=${encodeURIComponent(item.name + ' (' + ref + ')')}">${icon('chat')}Email ${escape(s.emails.sales)}</a></div></aside></div>
 ${similar.length ? `<section class="wrap section">${sectionHead('You may also like', 'Similar properties')}${cards(similar, s, false)}</section>` : ''}
-<div class="action-bar"><div><strong>${price(item.price)}</strong><small>${escape(areaLabel(item))}</small></div>${call ? `<a class="round" href="${escape(call)}" aria-label="Call now">${icon('phone')}</a>` : ''}${wa ? `<a class="round" href="${escape(wa)}" rel="noopener" target="_blank" aria-label="WhatsApp enquiry">${icon('wa')}</a>` : ''}<a class="button" href="#enquire">Enquire</a></div>
+<div class="action-bar sales-action-bar"><a class="button" href="${item.sample ? '#enquire' : '#visit'}">${item.sample ? 'Enquire' : 'Book a site visit'}</a>
+${wa ? `<a class="button button--ghost" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : '<a class="button button--ghost" href="#enquire">Request details</a>'}</div>
 <dialog class="lightbox" aria-label="Property photos"><div class="lightbox-bar"><span data-counter></span><button type="button" class="round" data-close aria-label="Close">${icon('close')}</button></div>
 <div class="lightbox-stage"><button type="button" class="round lightbox-prev" data-prev aria-label="Previous photo">${icon('previous')}</button><div class="lightbox-frame"><img alt=""></div><button type="button" class="round lightbox-next" data-next aria-label="Next photo">${icon('next')}</button></div></dialog>`;
   const origin = process.env.RIVANO_PUBLIC_URL || '';
@@ -630,13 +664,16 @@ ${similar.length ? `<section class="wrap section">${sectionHead('You may also li
   });
 }
 
+function buyerConsent(values) {
+  return `<label class="check"><input type="checkbox" name="consent" required${values.consent ? ' checked' : ''}> I agree to be contacted about this request.</label>`;
+}
+
 function leadForm(action, item, values, title, button, extra = '', id = '') {
   return `<form class="entry" method="post" action="${action}"${id ? ` id="${id}"` : ''}><h3>${title}</h3><input type="hidden" name="property" value="${escape(item.id)}">${honeypot()}
 <label>Full name<input name="name" required maxlength="120" autocomplete="name" value="${escape(values.name)}"></label>
-<div class="grid-2"><label>Phone<input name="phone" type="tel" required maxlength="22" autocomplete="tel" value="${escape(values.phone)}"></label>
-<label>Email<input name="email" type="email" required maxlength="254" autocomplete="email" value="${escape(values.email)}"></label></div>${extra}
-<label>Message<textarea name="message" rows="3" required maxlength="2000">${escape(values.message || (action === '/visit' ? 'I would like to visit this property.' : `I’m interested in ${item.name}. Please share more details.`))}</textarea></label>
-<button class="button">${button}</button></form>`;
+<label>Mobile number<input name="phone" type="tel" required maxlength="22" autocomplete="tel" value="${escape(values.phone)}"></label>${extra}
+${action === '/visit' ? '' : `<label>Message (optional)<textarea name="message" rows="2" maxlength="2000">${escape(values.message)}</textarea></label>`}
+${buyerConsent(values)}<button class="button">${button}</button></form>`;
 }
 
 /* ---------- Sell ---------- */

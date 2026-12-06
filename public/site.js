@@ -76,11 +76,27 @@
         ? 'Choose up to ' + limit + ' photos totaling 3 MB or less.' : '');
       if (!photos.validity.valid) photos.reportValidity();
     });
-    // Drop empty query parameters from search URLs.
-    if (form.matches('[data-search]')) form.addEventListener('submit', () => {
-      $$('input, select', form).forEach(field => { if (!field.value) field.disabled = true; });
-    });
+
   });
+
+  const search = document.querySelector('#property-search');
+  const filterSheet = document.querySelector('.filter-sheet');
+  const filterButton = document.querySelector('[data-open-filters]');
+  if (search && filterSheet?.showModal && filterButton) {
+    const narrow = matchMedia('(max-width: 680px)');
+    const placeSearch = () => {
+      if (narrow.matches) filterSheet.append(search);
+      else {
+        if (filterSheet.open) filterSheet.close();
+        filterSheet.after(search);
+      }
+      filterButton.hidden = !narrow.matches;
+    };
+    narrow.addEventListener('change', placeSearch);
+    filterButton.addEventListener('click', () => filterSheet.showModal());
+    filterSheet.querySelector('[data-close-filters]').addEventListener('click', () => filterSheet.close());
+    placeSearch();
+  }
 
   // Animate content on entry without hiding it while waiting for JavaScript or scroll.
   if ('IntersectionObserver' in window && motion.matches) {

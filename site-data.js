@@ -88,6 +88,9 @@ export const homeSections = [
 // Structured property fields, by category kind. [key, label, kinds, options?]
 export const detailFields = [
   ['availability', 'Availability', ['*'], ['Available', 'Under negotiation', 'Booked']],
+  ['possession', 'Possession or handover', ['*']],
+  ['priceIncludes', 'What the price includes', ['*']],
+  ['documentStatus', 'Document status', ['*']],
   ['bhk', 'BHK', ['flat'], ['1 RK', '1 BHK', '2 BHK', '3 BHK', '4 BHK', '5+ BHK']],
   ['carpetArea', 'Carpet area (sq ft)', ['flat']],
   ['floor', 'Floor', ['flat']],

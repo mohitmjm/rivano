@@ -4,6 +4,22 @@
   if (!switcher) return;
 
   const phrases = new Map(`
+Find properties|प्रॉपर्टी खोजें|Property Khojein
+Filters|फ़िल्टर|Filters
+Apply sort|क्रम लागू करें|Sort Lagayein
+Get a shortlist|चुनी हुई प्रॉपर्टी की सूची पाएं|Shortlist Paayein
+Request shortlist|सूची का अनुरोध भेजें|Shortlist Maangein
+Book a site visit|प्रॉपर्टी देखने का समय लें|Site Visit Book Karein
+Preferred date & time (IST)|पसंदीदा तारीख और समय (IST)|Pasand ki Tareekh aur Samay (IST)
+I agree to be contacted about this request.|मैं इस अनुरोध के बारे में संपर्क की सहमति देता हूँ।|Is request ke liye contact karne ki meri sahmati hai.
+Message (optional)|संदेश (वैकल्पिक)|Message (optional)
+Price includes|कीमत में शामिल|Keemat Mein Shaamil
+Document status|दस्तावेज़ की स्थिति|Documents ka Status
+Confirm with Rivano|रिवानो से पुष्टि करें|Rivano Se Confirm Karein
+Choose a future date and time for your visit.|दौरे के लिए आगे की तारीख और समय चुनें।|Visit ke liye aane wali tareekh aur samay chunein.
+No properties match these filters.|इन फ़िल्टर से कोई प्रॉपर्टी नहीं मिली।|In filters se koi property nahi mili.
+Visit request received. Your visit is awaiting confirmation. The Rivano team will contact you to confirm the time.|दौरे का अनुरोध मिला। रिवानो की टीम समय की पुष्टि के लिए आपसे संपर्क करेगी।|Visit request mil gayi hai. Time confirm karne ke liye Rivano team aapse contact karegi.
+Shortlist request received. A Rivano advisor will contact you to discuss suitable properties.|सूची का अनुरोध मिला। रिवानो सलाहकार उपयुक्त प्रॉपर्टी पर चर्चा के लिए संपर्क करेंगे।|Shortlist request mil gayi hai. Rivano advisor suitable properties par baat karne ke liye contact karenge.
 Home|मुखपृष्ठ|Home
 Properties|प्रॉपर्टी|Properties
 Property|प्रॉपर्टी|Property
@@ -757,6 +773,22 @@ Whether you are buying, selling or simply exploring, we are ready when you are.|
 Find Your Property|तुमची मालमत्ता शोधा
 Speak With Our Team|आमच्या टीमशी बोला
 Residential|निवासी
+Find properties|मालमत्ता शोधा
+Filters|फिल्टर
+Apply sort|क्रम लागू करा
+Get a shortlist|निवडक मालमत्तांची यादी मिळवा
+Request shortlist|यादीची विनंती करा
+Book a site visit|मालमत्ता पाहण्याची वेळ ठरवा
+Preferred date & time (IST)|पसंतीची तारीख आणि वेळ (IST)
+I agree to be contacted about this request.|या विनंतीबाबत संपर्क साधण्यास माझी संमती आहे.
+Message (optional)|संदेश (ऐच्छिक)
+Price includes|किमतीत समाविष्ट
+Document status|कागदपत्रांची स्थिती
+Confirm with Rivano|रिवानोकडून खात्री करा
+Choose a future date and time for your visit.|भेटीसाठी पुढील तारीख आणि वेळ निवडा.
+No properties match these filters.|या फिल्टरनुसार मालमत्ता सापडली नाही.
+Visit request received. Your visit is awaiting confirmation. The Rivano team will contact you to confirm the time.|भेटीची विनंती मिळाली. वेळ निश्चित करण्यासाठी रिवानोची टीम तुमच्याशी संपर्क साधेल.
+Shortlist request received. A Rivano advisor will contact you to discuss suitable properties.|यादीची विनंती मिळाली. योग्य मालमत्तांबाबत रिवानोचा सल्लागार संपर्क साधेल.
 Land & farms|जमीन आणि शेती
 Commercial|व्यावसायिक
 Government resources|सरकारी संसाधने

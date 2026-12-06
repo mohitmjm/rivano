@@ -182,8 +182,20 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match((await request('/property/' + propertyId)).text, /Workflow Villa/);
     assert.match((await request('/category/villas')).text, /Workflow Villa/);
     assert.doesNotMatch((await request('/category/farmhouses')).text, /Workflow Villa/);
-    assert.equal((await request('/enquire', { data: { ...customer, property: propertyId } })).status, 303);
-    assert.equal((await request('/visit', { data: { ...customer, property: propertyId, visit: '2099-01-01T10:00' } })).status, 303);
+    assert.equal((await request('/enquire', { data: { ...customer, consent: 'on', property: propertyId } })).status, 303);
+    const visit = { name: customer.name, phone: customer.phone, consent: 'on', property: propertyId, visit: '2099-01-01T10:00' };
+    assert.equal((await request('/visit', { data: { ...visit, consent: '' } })).status, 422);
+    assert.equal((await request('/visit', { data: visit, cookie: 'rivano_campaign=google%20%2F%20nagpur' })).status, 303);
+    const campaignVisitLead = await request('/admin/leads?q=Private+Buyer', { cookie: admin });
+    assert.match(campaignVisitLead.text, /Campaign: google \/ nagpur/);
+    assert.match(campaignVisitLead.text, /Property: Workflow Villa/);
+    const financeProperty = await request('/consult?topic=finance&property=' + propertyId);
+    assert.match(financeProperty.text, /name="property" value="[^"]+"/);
+    const emptyResults = await request('/buy?category=Villas&village=NoMatch&max=2000000');
+    assert.match(emptyResults.text, /Get a shortlist/);
+    const shortlist = await request('/consult?topic=shortlist&category=Villas&location=NoMatch&budget=20L');
+    assert.match(shortlist.text, /NoMatch · Villas · 20L/);
+
     assert.doesNotMatch((await request('/vendor/properties', { cookie: vendor })).text, /Private Buyer/);
     const performance = await request('/vendor/performance', { cookie: vendor });
     assert.match(performance.text, /2 buyer requests · 1 views/);
@@ -439,6 +451,15 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.doesNotMatch(updated, /Happy Customers<\/span>/);
     assert.doesNotMatch(updated, /The Rivano Advantage/);
     assert.match(updated, /wa\.me\/919000000000/);
+    assert.equal((await request('/consult', { data: { intent: 'Shortlist', name: 'Shortlist Buyer', phone: '9000000020', consent: 'on',
+      category: 'Villas', location: 'NoMatch', budget: '20L' } })).location, '/thanks?kind=shortlist');
+    assert.match((await request('/admin/leads?q=Shortlist+Buyer', { cookie: admin })).text, /Locality: NoMatch/);
+    const whatsapp = await request('/property-whatsapp/' + farmId);
+    assert.equal(whatsapp.status, 303);
+    const whatsappUrl = new URL(whatsapp.location);
+    assert.equal(whatsappUrl.hostname, 'wa.me');
+    assert.match(whatsappUrl.searchParams.get('text'), /Gumgaon Farm/);
+    assert.match((await request('/admin/dashboard', { cookie: admin })).text, /1 WhatsApp clicks/);
     assert.match((await request('/admin/activity', { cookie: admin })).text, /Saved settings/);
     assert.equal((await request('/admin/activity', { cookie: broker })).status, 403);
   } finally {

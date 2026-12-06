@@ -59,8 +59,8 @@ async function publicRead(enabled, resource, read) {
 // Best-effort, per-instance limit on public form submissions. Configure platform
 // firewall rules for a global limit.
 const hits = new Map();
-function limited(request, max = 15, windowMs = 10 * 60 * 1000) {
-  const ip = String(request.headers['x-forwarded-for'] || request.socket?.remoteAddress || '').split(',')[0].trim();
+function limited(request, max = 15, windowMs = 10 * 60 * 1000, scope = 'public') {
+  const ip = scope + ':' + String(request.headers['x-forwarded-for'] || request.socket?.remoteAddress || '').split(',')[0].trim();
   const now = Date.now();
   const recent = (hits.get(ip) || []).filter(time => now - time < windowMs);
   recent.push(now);
@@ -81,6 +81,17 @@ async function storeFiles(files, accept, maxCount) {
     stored.push({ ...(await uploadMedia(bytes, type)), name: file.name.slice(0, 150) });
   }
   return stored;
+}
+
+function campaignSource(request, response, query) {
+  const source = ['utm_source', 'utm_medium', 'utm_campaign'].map(key => (query.get(key) || '').replace(/[^a-z0-9 ._-]/gi, '').slice(0, 80)).filter(Boolean).join(' / ');
+  if (source) {
+    response.appendHeader('Set-Cookie', 'rivano_campaign=' + encodeURIComponent(source) + '; Path=/; Max-Age=604800; SameSite=Lax; HttpOnly' +
+      (process.env.VERCEL ? '; Secure' : ''));
+    return source;
+  }
+  const cookie = /(?:^|;\s*)rivano_campaign=([^;]+)/.exec(request.headers.cookie || '')?.[1];
+  try { return decodeURIComponent(cookie || '').replace(/[^a-z0-9 ./_-]/gi, '').slice(0, 246); } catch { return ''; }
 }
 
 async function handle(request, response, records, serveAsset, portal) {
@@ -111,11 +122,14 @@ async function handle(request, response, records, serveAsset, portal) {
     return response.end(Buffer.from(await media.arrayBuffer()));
   }
   if (await portal(request, response, pathname, searchParams)) return;
+  const campaign = campaignSource(request, response, searchParams);
+  const mobile = request.headers['sec-ch-ua-mobile'] === '?1' || /Mobile|Android/i.test(request.headers['user-agent'] || '');
   const configured = Boolean(records);
   const propertyPage = pathname.startsWith('/property/');
   const categoryPage = pathname.startsWith('/category/');
   const locationRoute = pathname === '/locations' || pathname.startsWith('/location/');
-  const needsListings = propertyPage || categoryPage || locationRoute || ['/', '/buy', '/enquire', '/visit', '/sitemap.xml', '/chat-api'].includes(pathname);
+  const whatsappProperty = /^\/property-whatsapp\/([a-z0-9-]+)$/.exec(pathname)?.[1];
+  const needsListings = propertyPage || categoryPage || locationRoute || whatsappProperty || pathname === '/consult' || ['/', '/buy', '/enquire', '/visit', '/sitemap.xml', '/chat-api'].includes(pathname);
   const [listingRead, settingsRead, reviewRead] = await Promise.all([
     publicRead(configured && needsListings, 'listings', () => records.all('listing')),
     publicRead(configured && (request.method === 'GET' || ['/enquire', '/visit', '/contact', '/consult', '/sell', '/review', '/chat-api'].includes(pathname)), 'settings', () => records?.one('settings', 'website')),
@@ -129,6 +143,39 @@ async function handle(request, response, records, serveAsset, portal) {
     listings.map(item => ({ ...item, sample: true, featured: true }));
   const settings = settingsRead.data?.data || {};
   const s = siteSettings(settings);
+  async function recordSalesEvent(kind, propertyId) {
+    try {
+      await records?.add('sales-event', { kind, property_id: propertyId, campaign, device: mobile ? 'mobile' : 'other' });
+    } catch (error) {
+      console.warn('Website sales event could not be recorded:', error.message);
+    }
+  }
+  if (mobile && request.method === 'GET') {
+    if (pathname === '/') await recordSalesEvent('mobile-home');
+    else if (pathname === '/buy' || categoryPage || pathname.startsWith('/location/')) await recordSalesEvent('mobile-search');
+    else if (propertyPage && published.some(item => pathname === '/property/' + item.id)) {
+      await recordSalesEvent('mobile-listing', pathname.slice(10));
+    }
+  }
+  if (request.method === 'GET' && whatsappProperty) {
+    const item = inventory.find(property => property.id === whatsappProperty && !property.sample);
+    if (!item || !s.whatsapp) return redirect(response, '/buy');
+    const origin = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.RIVANO_PUBLIC_URL || '') ? process.env.RIVANO_PUBLIC_URL : 'https://rivanorealty.in';
+    const message = 'Hello Rivano Realty, I’m interested in ' + item.name + '. ' + origin + '/property/' + item.id;
+    await recordSalesEvent('whatsapp', item.id);
+    response.setHeader('Cache-Control', 'no-store');
+    return redirect(response, 'https://wa.me/' + s.whatsapp + '?text=' + encodeURIComponent(message));
+  }
+
+  async function buyerLead(property) {
+    const locality = property?.village || property?.locality || property?.location || '';
+    const assigned = property?.broker ? await publicRead(true, 'lead advisor', () => records.one('account', property.broker)) : {};
+    const active = assigned.data?.data.status === 'Active' && assigned.data.data.roles?.includes('broker');
+    const tomorrow = new Date(Date.now() + 86_400_000 + 19_800_000).toISOString().slice(0, 10);
+    return { property_id: property?.sample ? null : property?.id ?? null, propertyName: property?.name, locality, campaign,
+      device: mobile ? 'mobile' : 'other', assigned: active ? assigned.data.key : undefined, followUp: tomorrow + 'T10:00' };
+  }
+
   const uploads = mediaEnabled();
 
   if (request.method === 'POST' && request.headers['sec-fetch-site'] === 'cross-site') {
@@ -189,7 +236,11 @@ async function handle(request, response, records, serveAsset, portal) {
   }
 
   if (request.method === 'GET' && pathname === '/consult') {
-    return send(response, consultPage(undefined, { intent: searchParams.get('topic') === 'finance' ? 'Finance' : 'Consultation' }, settings));
+    const topic = searchParams.get('topic');
+    const property = topic === 'finance' && inventory.find(item => !item.sample && item.id === searchParams.get('property'));
+    const prefill = Object.fromEntries(['location', 'category', 'budget'].map(key => [key, (searchParams.get(key) || '').slice(0, 160)]));
+    if (property) Object.assign(prefill, { property: property.id, propertyName: property.name, location: property.location, category: property.category, district: property.district });
+    return send(response, consultPage(undefined, { ...prefill, intent: topic === 'finance' ? 'Finance' : topic === 'shortlist' ? 'Shortlist' : 'Consultation' }, settings));
   }
 
   if (request.method === 'POST' && pathname === '/consult') {
@@ -197,19 +248,22 @@ async function handle(request, response, records, serveAsset, portal) {
     if (!form) return send(response, confirmation('The submission was too large.', '/', settings), 413);
     const get = name => (form.get(name) || '').trim();
     if (get('website')) return redirect(response, '/thanks?kind=consult');
+    if (limited(request, 15, 600_000, 'consult')) return send(response, confirmation('Please wait before submitting another request.', '/consult', settings), 429);
     const name = get('name');
     const phone = get('phone');
     const email = get('email');
-    const intent = ['Buy', 'Sell', 'Consultation', 'Finance'].includes(get('intent')) ? get('intent') : 'Consultation';
+    const intent = ['Buy', 'Sell', 'Consultation', 'Finance', 'Shortlist'].includes(get('intent')) ? get('intent') : 'Consultation';
+    const property = intent === 'Finance' && inventory.find(item => item.id === get('property') && !item.sample);
+    if (intent === 'Finance' && get('property') && !property) return send(response, confirmation('This property is unavailable.', '/buy', settings), listingRead.failed ? 503 : 404);
     const extra = ['category', 'district', 'location', 'budget'].map(key => [key, get(key).slice(0, 160)]);
     if (!name || name.length > 120 || !validPhone(phone) || (email && (email.length > 254 || !validEmail(email))) || get('message').length > 2000 || !form.has('consent')) {
-      return send(response, consultPage('Enter your name, a valid mobile number and your consent to be contacted.', Object.fromEntries(form), settings), 422);
+      return send(response, consultPage('Enter your name, a valid mobile number and your consent to be contacted.', { ...Object.fromEntries(form), propertyName: property?.name }, settings), 422);
     }
     const message = [...extra.filter(([, v]) => v).map(([k, v]) => k[0].toUpperCase() + k.slice(1) + ': ' + v), get('message')].filter(Boolean).join('\n');
     try {
       if (!records) throw new Error('Storage unavailable');
-      const kind = intent === 'Buy' ? 'enquire' : intent === 'Sell' ? 'sell' : 'consult';
-      const saved = await records.add('lead', { kind, source: intent === 'Finance' ? 'home loan assistance' : 'consultation', name, email, phone, property_id: null, message, status: 'New',
+      const kind = ['Buy', 'Shortlist'].includes(intent) ? 'enquire' : intent === 'Sell' ? 'sell' : 'consult';
+      const saved = await records.add('lead', { kind, source: intent === 'Finance' ? 'home loan assistance' : intent === 'Shortlist' ? 'shortlist' : 'consultation', name, email, phone, ...(await buyerLead(property || null)), locality: property?.location || get('location').slice(0, 160) || get('district').slice(0, 160), message, status: 'New',
         requirement: Object.fromEntries(extra), consent: true });
       if (!saved) throw new Error('Submission insert did not return a record');
     } catch (error) {
@@ -218,7 +272,7 @@ async function handle(request, response, records, serveAsset, portal) {
     }
     await notifyStaff({ subject: intent === 'Finance' ? 'New home loan enquiry' : 'New consultation request — ' + intent, path: '/admin/leads', replyTo: email,
       rows: [['Name', name], ['Phone', phone], ['Email', email], ['Interested in', intent], ...extra.map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]), ['Requirements', get('message')]] }, settings.contact);
-    return redirect(response, '/thanks?kind=consult');
+    return redirect(response, '/thanks?kind=' + (intent === 'Shortlist' ? 'shortlist' : 'consult'));
   }
 
   if (pathname === '/sell') {
@@ -263,9 +317,9 @@ async function handle(request, response, records, serveAsset, portal) {
         !/^[1-9][0-9]{0,11}$/.test(get('price')) || (areaValue !== null && !(areaValue > 0 && areaValue < 1e9)) ||
         !form.has('consent');
     }
-    if (!name || name.length > 120 || email.length > 254 || !validEmail(email) || !validPhone(phone) ||
-        message.length > 2000 || incomplete || invalidVisit || (!message && !selling)) {
-      const error = 'Check the required fields and enter valid contact details.';
+    if (!name || name.length > 120 || email.length > 254 || ((!needsListing || email) && !validEmail(email)) || !validPhone(phone) ||
+        message.length > 2000 || incomplete || invalidVisit || (needsListing && get('consent') !== 'on') || (!message && !selling && !needsListing)) {
+      const error = invalidVisit ? 'Choose a future date and time for your visit.' : 'Check the required fields and enter valid contact details.';
       const draft = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string'));
       return send(response, selling ? sell(error, draft, settings, uploads) : property ? detail(property, error, draft, settings) : contact(error, draft, settings), 422);
     }
@@ -283,7 +337,7 @@ async function handle(request, response, records, serveAsset, portal) {
     try {
       if (!records) throw new Error('Storage unavailable');
       const saved = await records.add('lead', { kind: pathname.slice(1), name, email, phone,
-        property_id: property?.id ?? null, message: storedMessage, requestedVisit, visitType: visiting ? get('visitType').slice(0, 40) : undefined, status: 'New' });
+        ...(await buyerLead(property)), source: needsListing ? (visiting ? 'property visit form' : 'property enquiry form') : pathname.slice(1), consent: form.has('consent'), message: storedMessage, requestedVisit, visitType: visiting ? get('visitType').slice(0, 40) : undefined, status: 'New' });
       if (!saved) throw new Error('Submission insert did not return a record');
     } catch (error) {
       console.error('Submission storage failed:', error.code || error.message);
@@ -359,13 +413,21 @@ async function handle(request, response, records, serveAsset, portal) {
   if (pathname === '/thanks') {
     const message = Object.assign(Object.create(null), {
       sell: 'Thank you. Your property submission was received and will be reviewed by our team.',
-      visit: 'Your site visit request was received. Our team will confirm availability.',
+      visit: 'Visit request received. Your visit is awaiting confirmation. The Rivano team will contact you to confirm the time.',
+      shortlist: 'Shortlist request received. A Rivano advisor will contact you to discuss suitable properties.',
       consult: 'Thank you. Your request was received and a property advisor will contact you.',
     })[searchParams.get('kind')] || 'Thank you. Your enquiry was received.';
     return send(response, confirmation(message, '/buy', settings));
   }
   if (propertyPage) {
     const property = inventory.find(item => pathname === '/property/' + item.id);
+    const sold = !property && allListings.find(row => pathname === '/property/' + row.key && row.data.status === 'Sold');
+    if (sold) {
+      const available = inventory.filter(item => !item.sample);
+      const similar = available.filter(item => item.category === sold.data.category);
+      return send(response, browse(new URLSearchParams(), similar.length ? similar : available, settings,
+        { title: 'This property is no longer available', text: similar.length ? 'Explore similar properties for sale.' : 'Explore other properties for sale.' }), 410);
+    }
     if (property) {
       if (records && !property.sample) {
         try {
