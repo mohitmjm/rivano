@@ -31,11 +31,13 @@ test('public, admin, broker and vendor workflows', async () => {
   env.GOOGLE_DRIVE_FOLDER_ID = 'mock-folder';
   env.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON = JSON.stringify({ client_email: 'drive@example.test', private_key: privateKey });
   await writeFile(join(folder, 'mock-drive.mjs'), `
+    let deleteAttempts = 0;
     globalThis.fetch = async (input, options) => {
       const url = new URL(input);
       if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'mock-access', expires_in: 3600 });
       if (url.hostname !== 'www.googleapis.com') throw new Error('Unexpected external request');
       if (options.method === 'POST') return Response.json({ id: 'mock-document' });
+      if (options.method === 'DELETE') return new Response(null, { status: ++deleteAttempts === 1 ? 503 : 204 });
       if (url.pathname.endsWith('/mock-document')) return new Response('%PDF-test');
       return new Response(null, { status: 404 });
     };
@@ -373,7 +375,7 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/partner/login?next=/vendor/properties')).text.includes('name="next" value="/vendor/properties"'), true);
     assert.doesNotMatch((await request('/partner/login?next=https://evil.example')).text, /evil\.example/);
 
-    // Partner photos and properties wait for admin approval.
+    // Attached photos become public when their listing is published.
     const ownProperties = await request('/vendor/properties', { cookie: owner });
     assert.match(ownProperties.text, /action="\/vendor\/property" enctype="multipart\/form-data"/);
     assert.match(ownProperties.text, /type="file" name="photos"[^>]*multiple/);
@@ -417,17 +419,17 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal(reviewRequest.status, 303);
     assert.match((await request(reviewRequest.location, { cookie: owner })).text, /Submitted for review/);
     assert.equal((await request('/property/' + cottageId)).status, 404);
-    assert.match((await request('/vendor/properties', { cookie: owner })).text, /Awaiting approval/);
+    assert.match((await request('/vendor/properties', { cookie: owner })).text, /Photos appear automatically/);
     const overview = await request('/admin/dashboard', { cookie: admin });
     assert.match(overview.text, /Properties awaiting approval/);
     assert.match(overview.text, /Approval Cottage/);
-    assert.match(overview.text, /Photos awaiting approval/);
+    assert.doesNotMatch(overview.text, /Photos awaiting approval|Also approve/);
     assert.match(overview.text, /\/admin\/media\?id=[^"]+&amp;file=mock-document&amp;inline=1|\/admin\/media\?id=[^"]+&file=mock-document&inline=1/);
     const cottageVersion = overview.text.match(new RegExp('name="id" value="' + cottageId + '"><input type="hidden" name="version" value="(\\d+)"'))?.[1];
     assert.ok(cottageVersion);
     assert.equal((await request('/media/' + cottageId + '/mock-document')).status, 404);
-    assert.equal((await request('/admin/listing-decision', { cookie: owner, data: { csrf: csrf(withCottage), id: cottageId, version: cottageVersion, decision: 'approve', photos: 'on' } })).status, 403);
-    assert.equal((await request('/admin/listing-decision', { cookie: admin, data: { csrf: csrf(overview), id: cottageId, version: cottageVersion, decision: 'approve', photos: 'on' } })).status, 303);
+    assert.equal((await request('/admin/listing-decision', { cookie: owner, data: { csrf: csrf(withCottage), id: cottageId, version: cottageVersion, decision: 'approve' } })).status, 403);
+    assert.equal((await request('/admin/listing-decision', { cookie: admin, data: { csrf: csrf(overview), id: cottageId, version: cottageVersion, decision: 'approve' } })).status, 303);
     assert.match((await request('/property/' + cottageId)).text, /Approval Cottage/);
     assert.equal((await request('/media/' + cottageId + '/mock-document')).status, 200);
     assert.match((await request('/admin/dashboard', { cookie: admin })).text, /Properties awaiting approval<\/h2><span class="count">0</);
@@ -435,7 +437,7 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match(homeWithApproval, /data-panel="latest">[^]*?Approval Cottage/);
     assert.ok(homeWithApproval.indexOf('id="chapter-3"') < homeWithApproval.indexOf('id="chapter-2"'));
     const afterApproval = await request('/admin/dashboard', { cookie: admin });
-    assert.match(afterApproval.text, /No photos are waiting for approval/);
+    assert.doesNotMatch(afterApproval.text, /Photos to approve/);
     const drafts = await request('/admin/properties', { cookie: admin });
 
     // Admin publishes a structured listing; filters and detail page use it.
@@ -459,7 +461,7 @@ test('public, admin, broker and vendor workflows', async () => {
     addPhoto.set('file', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'additional.jpg', { type: 'image/jpeg' }));
     assert.equal((await request('/vendor/media', { cookie: owner, data: addPhoto })).status, 303);
     assert.match((await request('/buy')).text, /Approval Cottage/);
-    assert.match((await request('/admin/dashboard', { cookie: admin })).text, /1 photo · Published/);
+    assert.equal((await request('/media/' + cottageId + '/mock-document')).status, 200);
 
     const directListing = new FormData();
     for (const [key, value] of Object.entries({ name: 'Direct Publish Home', location: 'Nagpur', area: '1000 sq ft',
@@ -480,6 +482,22 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match((await request(directlyPublished.location, { cookie: owner })).text, /Property published/);
     assert.match((await request('/buy')).text, /Direct Publish Home/);
     assert.equal((await request('/media/' + directId + '/mock-document')).status, 200);
+    const publishedCard = await request(directlyPublished.location, { cookie: owner });
+    assert.match(publishedCard.text, /Delete property and files/);
+    const deleteForm = { id: directId, version: '1', csrf: csrf(publishedCard), confirm: 'on' };
+    assert.equal((await request('/vendor/property-delete', { cookie: owner, data: { ...deleteForm, confirm: '' } })).status, 422);
+    assert.equal((await request('/vendor/property-delete', { cookie: changed.cookie, data: { ...deleteForm, csrf: csrf(otherProperties) } })).status, 404);
+    const firstDelete = await request('/vendor/property-delete', { cookie: owner, data: deleteForm });
+    assert.equal(firstDelete.status, 303);
+    assert.equal((await request('/property/' + directId)).status, 404);
+    assert.equal((await request('/media/' + directId + '/mock-document')).status, 404);
+    const pendingCleanup = await request(firstDelete.location, { cookie: owner });
+    assert.match(pendingCleanup.text, /Retry file deletion/);
+    const cleanup = await request('/vendor/property-delete', { cookie: owner, data: { ...deleteForm, version: '3' } });
+    assert.equal(cleanup.location, '/vendor/properties?deleted=1');
+    assert.doesNotMatch((await request(cleanup.location, { cookie: owner })).text, /Direct Publish Home/);
+    assert.doesNotMatch((await request('/buy')).text, /Direct Publish Home/);
+
 
     // Website content: hidden sections and statistics; audit log.
     const content = await request('/admin/content', { cookie: admin });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canReadMedia, mediaEnabled, readMedia, uploadMedia } from '../media.js';
+import { canReadMedia, deleteMedia, mediaEnabled, readMedia, uploadMedia } from '../media.js';
 
 test('Cloudinary uploads are authenticated and media is fetched with a signed URL', async t => {
   const previous = process.env.CLOUDINARY_URL;
@@ -14,6 +14,14 @@ test('Cloudinary uploads are authenticated and media is fetched with a signed UR
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const url = new URL(input);
     requests.push(url);
+    if (url.pathname.endsWith('/destroy')) {
+      assert.equal(options.method, 'POST');
+      assert.equal(options.body.get('type'), 'authenticated');
+      assert.equal(options.body.get('invalidate'), 'true');
+      assert.match(options.body.get('public_id'), /^rivano-[a-f0-9-]+$/);
+      assert.match(options.body.get('signature'), /^[a-f0-9]{64}$/);
+      return Response.json({ result: 'not found' });
+    }
     if (options.method === 'POST') {
       assert.equal(url.href, 'https://api.cloudinary.com/v1_1/rivano-test/image/upload');
       assert.equal(options.body.get('type'), 'authenticated');
@@ -33,5 +41,6 @@ test('Cloudinary uploads are authenticated and media is fetched with a signed UR
   assert.equal(file.provider, 'cloudinary');
   assert.equal(canReadMedia(file), true);
   assert.deepEqual(Buffer.from(await (await readMedia(file)).arrayBuffer()), bytes);
-  assert.equal(requests.length, 2);
+  await deleteMedia(file);
+  assert.equal(requests.length, 3);
 });

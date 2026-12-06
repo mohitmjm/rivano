@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
+import { deleteDriveFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
 
 const formats = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const cloudId = /^rivano-[a-f0-9-]{36}$/;
@@ -54,4 +54,22 @@ export async function readMedia(file) {
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error('Cloudinary download HTTP ' + response.status);
   return response;
+}
+
+export async function deleteMedia(file) {
+  if (!canReadMedia(file)) throw new Error('Media storage is unavailable');
+  if (file.provider !== 'cloudinary') return deleteDriveFile(file.id);
+  const config = cloudinaryConfig();
+  if (!cloudId.test(file.id) || !Object.hasOwn(formats, file.type)) throw new Error('Invalid Cloudinary image');
+  const { v2 } = (await import('cloudinary')).default;
+  const params = { timestamp: Math.floor(Date.now() / 1000), public_id: file.id, type: 'authenticated', invalidate: true };
+  const form = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]));
+  form.set('api_key', config.key);
+  form.set('signature', v2.utils.api_sign_request(params, config.secret, 'sha256'));
+  const response = await fetch('https://api.cloudinary.com/v1_1/' + config.cloud + '/image/destroy', {
+    method: 'POST', body: form, redirect: 'error', signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error('Cloudinary delete HTTP ' + response.status);
+  const saved = await response.json();
+  if (!['ok', 'not found'].includes(saved.result)) throw new Error('Cloudinary could not delete the image');
 }

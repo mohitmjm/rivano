@@ -102,15 +102,15 @@ async function handle(request, response, records, serveAsset, portal) {
     let file;
     if (parts[1] === 'media') {
       const row = records && await records.one('listing', parts[2]);
-      file = row?.data.status === 'Published' && row.data.media?.find(item => item.id === parts[3] && item.type.startsWith('image/') && !item.private && !['Pending', 'Rejected'].includes(item.review));
+      file = row?.data.status === 'Published' && row.data.media?.find(item => item.id === parts[3] && item.type.startsWith('image/') && !item.private && item.review !== 'Rejected');
     } else {
       const row = records && await records.one('review', parts[2]);
       file = row?.data.status === 'Published' && row.data.photoFile?.type.startsWith('image/') && row.data.photoFile;
     }
     if (!canReadMedia(file)) return send(response, confirmation('Image unavailable.', '/buy'), 404);
     const media = await readMedia(file);
-    // Short shared-cache lifetime so unpublished media drops out of the CDN quickly.
-    response.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=600', 'X-Content-Type-Options': 'nosniff' });
+    // Recheck listing visibility before serving an attached photo.
+    response.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': parts[1] === 'media' ? 'no-store' : 'public, max-age=300, s-maxage=3600, stale-while-revalidate=600', 'X-Content-Type-Options': 'nosniff' });
     return response.end(Buffer.from(await media.arrayBuffer()));
   }
   if (request.method === 'GET' && /^\/asset\/[A-Za-z0-9_-]+$/.test(pathname)) {

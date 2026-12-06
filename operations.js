@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { authFor, checkPassword, hashPassword } from './auth.js';
 import { detectFile, driveEnabled, readDriveFile, uploadToDrive } from './drive.js';
-import { canReadMedia, mediaEnabled, readMedia, uploadMedia } from './media.js';
+import { canReadMedia, deleteMedia, mediaEnabled, readMedia, uploadMedia } from './media.js';
 import { areaUnits, categories, categoryKind, categorySlug } from './listings.js';
 import { detailFields, emailDefinitions, homeSections, regions, services, statDefinitions } from './site-data.js';
 import { escape, icon, layout } from './views.js';
@@ -12,6 +12,7 @@ const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up S
 const listingPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const listingPhotoLimit = 6;
 const listingPhotoBytes = 3_000_000;
+const removedListing = item => ['Deleting', 'Deleted'].includes(item.status);
 const listingStatuses = ['Draft', 'Pending', 'Published', 'Corrections requested', 'Rejected', 'Sold', 'Archived'];
 const partnerPages = {
   admin: ['dashboard', 'leads', 'properties', 'vendors', 'accounts', 'reviews', 'content', 'activity'],
@@ -185,7 +186,7 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
         '<input type="file" name="photos" accept="' + listingPhotoTypes.join(',') +
         '" data-photo-limit="' + listingPhotoLimit + '" data-photo-bytes="' + listingPhotoBytes + '" multiple>' +
         '<span class="muted">Choose up to ' + listingPhotoLimit + ' JPEG, PNG or WebP photos from your device, up to 3 MB total per save.' +
-        (role === 'vendor' ? ' New photos require approval before they appear publicly.' : '') + '</span></label>' : '') +
+        '</span></label>' : '') +
       input('photo', 'Cover photo URL (optional)', item.photo, 'url', '') +
       input('videoUrl', 'Video walkthrough link', d.videoUrl, 'url', '') +
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
@@ -204,11 +205,11 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
     const documents = driveEnabled();
     const files = (row.data.media || []).map(file => {
       const src = `/${role}/media?id=${row.key}&file=${encodeURIComponent(file.id)}`;
-      const state = file.private ? 'Private document' : file.review || 'Approved';
+      const state = file.private ? 'Private document' : file.review === 'Rejected' ? 'Hidden' : 'Attached';
       return `<li class="media-item">${file.type?.startsWith('image/') ? `<img src="${src}&inline=1" alt="" loading="lazy">` : '<span class="media-doc">PDF</span>'}
-<span><a href="${src}">${escape(file.name)}</a><small class="chip chip--${state.toLowerCase().replace(/\s+/g, '-')}">${escape(state === 'Pending' ? 'Awaiting approval' : state)}</small></span></li>`;
+<span><a href="${src}">${escape(file.name)}</a><small class="chip chip--${state.toLowerCase().replace(/\s+/g, '-')}">${escape(state)}</small></span></li>`;
     }).join('');
-    return `${files ? '<ul class="media-list">' + files + '</ul>' : ''}${role === 'admin' ? '' : '<p class="muted">New photos appear on the website after Rivano approves them.</p>'}<form class="entry" method="post" enctype="multipart/form-data" action="/${role}/media">
+    return `${files ? '<ul class="media-list">' + files + '</ul>' : ''}<p class="muted">Photos appear automatically while the property is published.</p><form class="entry" method="post" enctype="multipart/form-data" action="/${role}/media">
       ${hidden('csrf', csrf)}${hidden('id', row.key)}
       <label>Upload JPEG, PNG, WebP${documents ? ' or PDF' : ''} (up to 3 MB)<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp${documents ? ',.pdf' : ''}" required></label>
       <button class="button">Upload file</button></form>`;
@@ -298,10 +299,11 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
   async function partnerDashboard(res, user, csrf) {
     const properties = canAccess(user, 'vendor');
     const leadsOpen = canAccess(user, 'broker');
-    const [listings, leads] = await Promise.all([
+    const [listingRows, leads] = await Promise.all([
       properties ? records.all('listing', { field: 'owner', value: user.key }) : [],
       leadsOpen ? records.all('lead', { field: 'assigned', value: user.key }) : [],
     ]);
+    const listings = listingRows.filter(row => !removedListing(row.data));
     const stat = (label, value, href) => `<a class="ops-card stat-card" href="${href}"><h3>${escape(label)}</h3><p>${value}</p></a>`;
     const pending = [];
     if (!properties) pending.push('property tools');
@@ -318,7 +320,7 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
         stat('Converted', leadsOpen ? leads.filter(row => row.data.status === 'Converted').length : '—', '/broker/commissions'),
       ].join('') + '</div>' +
       '<div class="ops-grid partner-actions">' +
-      card('List a property', info('Submit a new property for review.') + '<a class="button" href="/vendor/properties">Add a property</a>') +
+      card('List a property', info('Add a property and publish it when ready.') + '<a class="button" href="/vendor/properties">Add a property</a>') +
       card('Buyer interest', info('Enquiries and visit requests for your properties.') + '<a class="button button--ghost" href="/vendor/buyer-interest">View buyer interest</a>') +
       card('Lead pool', info('Claim open opportunities that match your area.') + '<a class="button button--ghost" href="/broker/lead-pool">Open lead pool</a>') + '</div>';
     response(res, 200, 'Partner workspace', partnerNavigation(user, 'dashboard', csrf) + '<div class="ops-body">' + body + '</div>');
@@ -330,7 +332,6 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
     const viewRows = await records.all('views');
     const views = new Map(viewRows.map(row => [row.key, row.data.count]));
     const pendingListings = listings.filter(row => row.data.status === 'Pending');
-    const photoQueue = listings.flatMap(row => (row.data.media || []).filter(file => file.review === 'Pending' && !file.private && file.type?.startsWith('image/')).map(file => ({ row, file })));
     const pendingPartners = accounts.filter(row => !row.data.roles.includes('admin') && (row.data.status === 'Pending' || row.data.vendorStatus === 'Pending'));
     const pendingReviews = reviews.filter(row => row.data.status === 'Pending');
     const newLeads = leads.filter(row => row.data.status === 'New');
@@ -339,33 +340,21 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
     const when = value => value ? escape(String(value).slice(0, 10)) : '';
     const decide = (path, fields, label, cls = 'button', extra = '') => `<form method="post" action="/admin/${path}" class="inline-form">${hidden('csrf', csrf)}${Object.entries(fields).map(([k, v]) => hidden(k, v)).join('')}${extra}<button class="${cls}">${label}</button></form>`;
     const kpi = (label, value, href, urgent = false) => `<a class="kpi${urgent && value ? ' kpi--urgent' : ''}" href="${href}"><span>${escape(label)}</span><strong>${value}</strong></a>`;
-    const awaiting = pendingListings.length + photoQueue.length + pendingPartners.length + pendingReviews.length;
+    const awaiting = pendingListings.length + pendingPartners.length + pendingReviews.length;
 
     const propertyQueue = pendingListings.map(row => {
       const item = row.data;
-      const pendingPhotos = (item.media || []).filter(file => file.review === 'Pending' && !file.private).length;
       return `<article class="approval-card">
 <div class="approval-media">${cover(row) ? `<img src="${escape(cover(row))}" alt="" loading="lazy">` : '<span>No photo yet</span>'}</div>
 <div class="approval-body"><p class="approval-meta">${escape(item.category || '')} · submitted ${when(row.created_at)}${item.owner ? ' · by ' + escape(item.owner) : ''}</p>
 <h3>${escape(item.name)}</h3><p>${escape(item.location || '')}${item.price ? ' · ₹' + Number(item.price).toLocaleString('en-IN') : ''}${item.area ? ' · ' + escape(item.area) : ''}</p>
 ${item.description ? `<p class="muted approval-desc">${escape(String(item.description).slice(0, 220))}</p>` : ''}
-<div class="approval-actions">${decide('listing-decision', { id: row.key, version: row.version, decision: 'approve' }, 'Approve &amp; publish', 'button',
-  pendingPhotos ? `<label class="check"><input type="checkbox" name="photos" checked> Also approve ${pendingPhotos} photo${pendingPhotos === 1 ? '' : 's'}</label>` : '')}
+<div class="approval-actions">${decide('listing-decision', { id: row.key, version: row.version, decision: 'approve' }, 'Approve &amp; publish')}
 <details class="approval-more"><summary>Request changes or reject</summary>
 ${decide('listing-decision', { id: row.key, version: row.version, decision: 'corrections' }, 'Request corrections', 'button button--ghost', '<label>Note to the partner<textarea name="feedback" rows="2" maxlength="1000" required></textarea></label>')}
 ${decide('listing-decision', { id: row.key, version: row.version, decision: 'reject' }, 'Reject property', 'button button--danger', '<label>Reason (optional)<textarea name="feedback" rows="2" maxlength="1000"></textarea></label>')}
 </details><a class="text-link" href="/admin/properties">Edit full details</a></div></div></article>`;
     }).join('') || '<p class="queue-empty">No properties are waiting for review.</p>';
-
-    const photoGroups = new Map();
-    for (const entry of photoQueue) photoGroups.set(entry.row.key, [...(photoGroups.get(entry.row.key) || []), entry]);
-    const photoGrid = [...photoGroups.values()].map(entries => {
-      const row = entries[0].row;
-      return `<article class="photo-group"><header><div><h3>${escape(row.data.name)}</h3><p class="muted">${entries.length} photo${entries.length === 1 ? '' : 's'} · ${escape(row.data.status)}</p></div>
-${decide('media-decision', { id: row.key, version: row.version, scope: 'all', decision: 'approve' }, 'Approve all', 'button button--small')}</header>
-<div class="photo-grid">${entries.map(({ file }) => `<figure class="photo-tile"><a href="${thumb(row, file)}" target="_blank" rel="noopener"><img src="${thumb(row, file)}" alt="${escape(file.name)}" loading="lazy"></a>
-<figcaption>${decide('media-decision', { id: row.key, version: row.version, file: file.id, decision: 'approve' }, '✓ Approve', 'button button--small')}${decide('media-decision', { id: row.key, version: row.version, file: file.id, decision: 'reject' }, '✕ Reject', 'button button--small button--danger')}</figcaption></figure>`).join('')}</div></article>`;
-    }).join('') || '<p class="queue-empty">No photos are waiting for approval.</p>';
 
     const partnerList = pendingPartners.map(row => `<li><div><strong>${escape(row.data.name || row.key)}</strong><span>${escape(row.key)}${row.data.phone ? ' · ' + escape(row.data.phone) : ''}${row.data.documents?.length ? ' · ' + row.data.documents.length + ' document(s)' : ''}</span></div>
 <div class="row-actions">${decide('partner-decision', { email: row.key, version: row.version, decision: 'approve' }, 'Approve partner', 'button button--small')}${decide('partner-decision', { email: row.key, version: row.version, decision: 'reject' }, 'Reject', 'button button--small button--ghost')}<a class="text-link" href="/admin/accounts">Details</a></div></li>`).join('');
@@ -375,11 +364,10 @@ ${decide('media-decision', { id: row.key, version: row.version, scope: 'all', de
     const converted = leads.filter(row => row.data.status === 'Converted').length;
 
     return `<section class="admin-hero"><div><p class="eyebrow">Admin overview</p><h2>${awaiting ? awaiting + ' item' + (awaiting === 1 ? '' : 's') + ' need your decision' : 'Everything is up to date'}</h2>
-<p class="muted">Approve properties and photos before they appear on the website.</p></div><a class="button" href="/admin/properties">Add a property</a></section>
-<div class="kpi-row">${kpi('Properties to review', pendingListings.length, '#approvals', true)}${kpi('Photos to approve', photoQueue.length, '#photos', true)}${kpi('Partners to approve', pendingPartners.length, '#partners', true)}${kpi('Reviews to moderate', pendingReviews.length, '/admin/reviews', true)}
+<p class="muted">Manage property reviews, partner accounts and leads.</p></div><a class="button" href="/admin/properties">Add a property</a></section>
+<div class="kpi-row">${kpi('Properties to review', pendingListings.length, '#approvals', true)}${kpi('Partners to approve', pendingPartners.length, '#partners', true)}${kpi('Reviews to moderate', pendingReviews.length, '/admin/reviews', true)}
 ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published', listings.filter(row => row.data.status === 'Published').length, '/admin/properties')}${kpi('Conversion', leads.length ? (100 * converted / leads.length).toFixed(1) + '%' : '0%', '/admin/leads')}</div>
 <section class="admin-section" id="approvals"><header class="admin-section-head"><h2>Properties awaiting approval</h2><span class="count">${pendingListings.length}</span></header><div class="approval-list">${propertyQueue}</div></section>
-<section class="admin-section" id="photos"><header class="admin-section-head"><h2>Photos awaiting approval</h2><span class="count">${photoQueue.length}</span></header><p class="muted">Only approved photos are shown on the public website.</p>${photoGrid}</section>
 <div class="admin-columns">
 <section class="admin-section" id="partners"><header class="admin-section-head"><h2>Partner sign-ups</h2><span class="count">${pendingPartners.length}</span></header>${partnerList ? '<ul class="admin-list">' + partnerList + '</ul>' : '<p class="queue-empty">No partners are waiting.</p>'}</section>
 <section class="admin-section"><header class="admin-section-head"><h2>Latest leads</h2><a class="text-link" href="/admin/leads">All leads</a></header>${recentLeads ? '<ul class="admin-list">' + recentLeads + '</ul>' : '<p class="queue-empty">No leads yet.</p>'}</section>
@@ -399,12 +387,13 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       '</nav>' + form('/admin/logout', '', 'Sign out', csrf) + '</div>';
     const leadPage = ['dashboard', 'leads', 'site-visits', 'follow-ups', 'commissions'].includes(page);
     const listingPage = ['dashboard', 'properties', 'performance', 'buyer-interest'].includes(page);
-    const [leadRows, itemRows, accounts, assignedListings] = await Promise.all([
+    const [leadRows, listingRows, accounts, assignedListings] = await Promise.all([
       !vendor && leadPage ? records.all('lead', admin ? undefined : { field: 'assigned', value: user.key }) : [],
       listingPage ? records.all('listing', admin ? undefined : vendor ? { field: 'owner', value: user.key } : { field: 'status', value: 'Published' }) : [],
       admin && ['dashboard', 'leads', 'accounts', 'vendors'].includes(page) ? records.all('account') : [],
       role === 'broker' && page === 'properties' ? records.all('listing', { field: 'broker', value: user.key }) : [],
     ]);
+    const itemRows = listingRows.filter(row => !removedListing(row.data) || (page === 'properties' && row.data.status === 'Deleting'));
     const brokers = accounts.filter(row => canAccess(row, 'broker')).map(row => row.key);
     let body;
     if (page === 'buyer-interest') {
@@ -420,7 +409,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         return enquiries + (vendor ? ' buyer requests · ' : ' enquiries · ') + (views?.data.count || 0) + ' views';
       })) : [];
       if (metrics.some(metric => metric.status === 'rejected')) console.warn('Property activity metrics unavailable');
-      const properties = itemRows.concat(assignedListings.filter(row => row.data.status !== 'Published'));
+      const properties = itemRows.concat(assignedListings.filter(row => row.data.status !== 'Published' && !removedListing(row.data)));
       const editable = page === 'properties' && (admin || vendor);
       const uploads = editable && mediaEnabled();
       const savedKey = search.get('saved');
@@ -430,6 +419,12 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const rows = properties.map((row, index) => {
         const item = row.data;
         const key = escape(row.key);
+        const deletion = editable ? form('/' + role + '/property-delete', hidden('id', row.key) + versionField(row) +
+          '<label class="check"><input type="checkbox" name="confirm" required> Delete this property and its uploaded files permanently.</label>',
+          item.status === 'Deleting' ? 'Retry file deletion' : 'Delete property and files', csrf).replace('class="button"', 'class="button button--danger"') : '';
+        if (item.status === 'Deleting') {
+          return `<article class="ops-card" id="listing-${key}"><h3>${escape(item.name)}</h3><p>The listing has been removed. Some uploads still need to be deleted.</p>${deletion}</article>`;
+        }
         const published = item.status === 'Published' ? `<a class="text-link" href="/property/${key}">View public listing ↗</a>` : '';
         const editor = editable ? '<details class="ops-details"><summary>Edit property</summary>' +
           listingForm(role, csrf, row) + '</details>' : '';
@@ -457,10 +452,11 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           (metric ? `<p class="muted">${escape(metric.status === 'fulfilled' ? metric.value : 'Activity counts temporarily unavailable')}</p>` : '') +
           (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
           assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') +
-          reviewAction + availability + editor + media + '</article>';
+          reviewAction + availability + editor + media +
+          (deletion ? '<details class="ops-details"><summary>Delete property</summary>' + deletion + '</details>' : '') + '</article>';
       });
       body = (editable ? '<details class="ops-card ops-details"' + (rows.length ? '' : ' open') + '><summary>Add a property</summary>' +
-        listingForm(role, csrf) + '</details>' : '') + (rows.join('') || info('No properties yet.'));
+        listingForm(role, csrf) + '</details>' : '') + (search.get('deleted') === '1' ? '<p class="property-save-notice" role="status">Property and uploaded files deleted.</p>' : '') + (rows.join('') || info('No properties yet.'));
     } else if (page === 'lead-pool') {
       const pool = (await records.all('lead', { field: 'poolOpen', value: 'yes' }))
         .filter(row => !row.data.assigned && poolSummary(row.data));
@@ -785,7 +781,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       if (isPost && get('csrf') !== session.csrf) return fail('Session check failed', 403), true;
       const itemId = isPost ? get('id', 100) : search.get('id') || '';
       const item = slug(itemId) && await records.one('listing', itemId);
-      if (!item || (role === 'vendor' && item.data.owner !== user.key)) return fail('Property not found', 404), true;
+      if (!item || removedListing(item.data) || (role === 'vendor' && item.data.owner !== user.key)) return fail('Property not found', 404), true;
       if (!isPost) {
         const file = item.data.media?.find(entry => entry.id === search.get('file'));
         if (!canReadMedia(file)) return fail('File not found', 404), true;
@@ -813,12 +809,10 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       } catch {
         return fail('Media storage could not save the file', 503), true;
       }
-      const review = role === 'admin' ? 'Approved' : 'Pending';
+      const review = 'Approved';
       const attached = await records.update(item, { ...item.data, media: [...(item.data.media || []), { ...uploaded, name: file.name.slice(0, 150), review, uploadedBy: user.key, uploadedAt: new Date().toISOString() }] });
       if (!attached) return fail('The file was uploaded, but the listing changed before it could be attached.', 409), true;
       await audit('Uploaded property file', itemId);
-      if (review === 'Pending') await notifyStaff({ subject: 'New property photo awaiting approval — ' + item.data.name, path: '/admin/dashboard#approvals',
-        rows: [['Property', item.data.name], ['Uploaded by', user.key], ['File', file.name.slice(0, 150)]] });
       return redirect(res, '/' + role + '/properties?media=' + itemId + '#listing-' + itemId), true;
     }
     if (role === 'admin' && page === 'asset' && isPost) {
@@ -900,7 +894,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       return redirect(res, '/broker/leads'), true;
     }
 
-    if (role === 'admin' && ['listing-decision', 'media-decision', 'partner-decision'].includes(page)) {
+    if (role === 'admin' && ['listing-decision', 'partner-decision'].includes(page)) {
       const back = () => redirect(res, '/admin/dashboard#approvals');
       if (page === 'partner-decision') {
         const account = await records.one('account', get('email', 254));
@@ -916,28 +910,15 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const listing = slug(get('id', 100)) && await records.one('listing', get('id', 100));
       if (!listing) return fail('Property not found', 404), true;
       if (get('version') !== String(listing.version)) return fail('This record changed. Reload and try again.', 409), true;
-      let next;
-      if (page === 'media-decision') {
-        const decision = { approve: 'Approved', reject: 'Rejected' }[get('decision')];
-        const fileId = get('file', 200);
-        const target = get('scope') === 'all' ? null : fileId;
-        if (!decision || (target && !listing.data.media?.some(file => file.id === target))) return fail('Photo not found', 404), true;
-        next = { ...listing.data, media: (listing.data.media || []).map(file =>
-          !file.private && (target ? file.id === target : file.review === 'Pending') ? { ...file, review: decision, reviewedAt: new Date().toISOString() } : file) };
-        await audit(decision + (target ? ' property photo' : ' all pending photos'), listing.key);
-      } else {
-        const decision = get('decision');
-        const feedback = get('feedback', 1000);
-        if (!['approve', 'corrections', 'reject'].includes(decision) || (decision === 'corrections' && !feedback)) return fail('Add a note for the requested corrections'), true;
-        if (decision === 'approve' && (!listing.data.name || !listing.data.price || !listing.data.description)) return fail('Add a name, price and description before publishing'), true;
-        next = { ...listing.data, status: { approve: 'Published', corrections: 'Corrections requested', reject: 'Rejected' }[decision],
-          publishedAt: decision === 'approve' && listing.data.status !== 'Published' ? new Date().toISOString() : listing.data.publishedAt,
-          feedback: decision === 'approve' ? listing.data.feedback : feedback,
-          media: decision === 'approve' && body.has('photos')
-            ? (listing.data.media || []).map(file => !file.private && file.review === 'Pending' ? { ...file, review: 'Approved', reviewedAt: new Date().toISOString() } : file)
-            : listing.data.media };
-        await audit({ approve: 'Published property', corrections: 'Requested property corrections', reject: 'Rejected property' }[decision], listing.key);
-      }
+      if (removedListing(listing.data)) return fail('Property not found', 404), true;
+      const decision = get('decision');
+      const feedback = get('feedback', 1000);
+      if (!['approve', 'corrections', 'reject'].includes(decision) || (decision === 'corrections' && !feedback)) return fail('Add a note for the requested corrections'), true;
+      if (decision === 'approve' && (!listing.data.name || !listing.data.price || !listing.data.description)) return fail('Add a name, price and description before publishing'), true;
+      const next = { ...listing.data, status: { approve: 'Published', corrections: 'Corrections requested', reject: 'Rejected' }[decision],
+        publishedAt: decision === 'approve' && listing.data.status !== 'Published' ? new Date().toISOString() : listing.data.publishedAt,
+        feedback: decision === 'approve' ? listing.data.feedback : feedback };
+      await audit({ approve: 'Published property', corrections: 'Requested property corrections', reject: 'Rejected property' }[decision], listing.key);
       if (!await records.update(listing, next)) return fail('This record changed. Reload and try again.', 409), true;
       return back(), true;
     }
@@ -968,6 +949,26 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     let next;
     const id = get('id', 100);
     if (id && !slug(id)) return fail('Invalid record'), true;
+    if (page === 'property-delete' && role !== 'broker') {
+      const listing = id && await records.one('listing', id);
+      if (!listing || (role === 'vendor' && listing.data.owner !== user.key)) return fail('Property not found', 404), true;
+      const path = '/' + role + '/properties';
+      if (listing.data.status === 'Deleted') return redirect(res, path + '?deleted=1'), true;
+      if (get('confirm') !== 'on') return fail('Confirm that you want to delete this property and its files'), true;
+      if (get('version') !== String(listing.version)) return fail('This property changed. Reload and try again.', 409), true;
+      const { media = [], owner, name } = listing.data;
+      const removing = { owner, name, media, status: 'Deleting' };
+      if (!await records.update(listing, removing)) return fail('This property changed. Reload and try again.', 409), true;
+      const pending = { ...listing, version: listing.version + 1 };
+      const results = await Promise.allSettled(media.map(file => deleteMedia(file)));
+      const remaining = media.filter((_, index) => results[index].status === 'rejected');
+      for (const result of results) if (result.status === 'rejected') console.error('Property file deletion failed:', result.reason.message);
+      const status = remaining.length ? 'Deleting' : 'Deleted';
+      if (!await records.update(pending, { ...removing, media: remaining, status })) return redirect(res, path + '#listing-' + id), true;
+      if (remaining.length) return redirect(res, path + '#listing-' + id), true;
+      await audit('Deleted property and uploaded files', id);
+      return redirect(res, path + '?deleted=1'), true;
+    }
     if ((page === 'property-submit' && role !== 'broker') || (page === 'property-publish' && role === 'vendor')) {
       const publish = page === 'property-publish';
       const listing = id && await records.one('listing', id);
@@ -985,9 +986,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       }
       if (publish) {
         const publishedAt = new Date().toISOString();
-        const media = (item.media || []).map(file => file.review === 'Pending' && !file.private && file.type?.startsWith('image/')
-          ? { ...file, review: 'Approved', reviewedAt: publishedAt } : file);
-        if (!await records.update(listing, { ...item, status: 'Published', publishedAt, media })) {
+        if (!await records.update(listing, { ...item, status: 'Published', publishedAt })) {
           return fail('This property changed. Reload and try again.', 409), true;
         }
         await notifyStaff({ subject: 'Partner published a property — ' + item.name, path: '/admin/properties#listing-' + id,
@@ -1015,7 +1014,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       bucket = 'listing';
       next = 'properties';
       row = id ? await records.one(bucket, id) : null;
-      if (id && (!row || (role === 'vendor' && row.data.owner !== user.key))) return fail('Property not found', 404), true;
+      if (id && (!row || removedListing(row.data) || (role === 'vendor' && row.data.owner !== user.key))) return fail('Property not found', 404), true;
       if (row && get('version') !== String(row.version)) return fail('This record changed. Reload and try again.', 409), true;
       const submission = get('submission', 64);
       if (!row && /^[a-f0-9-]{36}$/.test(submission)) {
@@ -1070,7 +1069,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           return { bytes, type: detectFile(bytes), name: file.name.slice(0, 150) };
         }));
         if (images.some(image => !listingPhotoTypes.includes(image.type))) return fail('Choose JPEG, PNG or WebP photos'), true;
-        const review = role === 'admin' ? 'Approved' : 'Pending';
+        const review = 'Approved';
         const uploadedAt = new Date().toISOString();
         try {
           for (const { bytes, type, name } of images) {

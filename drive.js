@@ -26,12 +26,12 @@ async function token() {
   return cachedToken.value;
 }
 
-async function driveFetch(path, options = {}) {
+async function driveFetch(path, options = {}, acceptedStatus) {
   const response = await fetch('https://www.googleapis.com/' + path, {
     ...options, signal: AbortSignal.timeout(12000), redirect: 'error',
     headers: { ...options.headers, Authorization: 'Bearer ' + await token() },
   });
-  if (!response.ok) throw new Error('Drive HTTP ' + response.status);
+  if (!response.ok && response.status !== acceptedStatus) throw new Error('Drive HTTP ' + response.status);
   return response;
 }
 
@@ -59,4 +59,8 @@ export async function uploadToDrive(bytes, type) {
 
 export function readDriveFile(id) {
   return driveFetch('drive/v3/files/' + encodeURIComponent(id) + '?alt=media&supportsAllDrives=true');
+}
+
+export async function deleteDriveFile(id) {
+  await driveFetch('drive/v3/files/' + encodeURIComponent(id) + '?supportsAllDrives=true', { method: 'DELETE' }, 404);
 }
