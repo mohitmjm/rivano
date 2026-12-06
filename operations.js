@@ -189,7 +189,8 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
       input('photo', 'Cover photo URL (optional)', item.photo, 'url', '') +
       input('videoUrl', 'Video walkthrough link', d.videoUrl, 'url', '') +
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
-      options('status', 'Status', editable, item.status) +
+      (role === 'vendor' && row?.data.status === 'Published' ? info('Changes to the property details require a new review. To upload photos while keeping this listing published, use Photos and files.') : '') +
+      options('status', 'Status', editable, role === 'vendor' && item.status === 'Published' ? 'Pending' : item.status) +
       (role === 'admin' ? input('owner', 'Vendor account email', item.owner, 'email', '') +
         input('broker', 'Assigned broker email', item.broker, 'email', '') +
         text('feedback', 'Private review feedback for vendor', item.feedback) + input('order', 'Display order', item.order ?? 100, 'number', 'required min="0"') +
@@ -433,6 +434,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         const media = uploads ? `<details class="ops-details"${mediaKey === row.key ? ' open' : ''}><summary>Photos and files (${item.media?.length || 0})</summary>` +
           mediaForm(role, csrf, row) + '</details>' : '';
         const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
+        const draftHint = item.status === 'Draft' && editable ? '<p class="muted">Set the status to Pending in Edit property to send this draft for review.</p>' : '';
         const notice = savedKey === row.key ? 'Property saved.' : mediaKey === row.key ? 'File attached.' : '';
         const metric = metrics[index];
         const lastCheck = item.availabilityCheckedAt;
@@ -446,7 +448,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           (metric ? `<p class="muted">${escape(metric.status === 'fulfilled' ? metric.value : 'Activity counts temporarily unavailable')}</p>` : '') +
           (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
           assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') +
-          availability + editor + media + '</article>';
+          draftHint + availability + editor + media + '</article>';
       });
       body = (editable ? '<details class="ops-card ops-details"' + (rows.length ? '' : ' open') + '><summary>Add a property</summary>' +
         listingForm(role, csrf) + '</details>' : '') + (rows.join('') || info('No properties yet.'));
@@ -802,9 +804,8 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       } catch {
         return fail('Media storage could not save the file', 503), true;
       }
-      const status = role === 'vendor' && item.data.status === 'Published' ? 'Pending' : item.data.status;
       const review = role === 'admin' ? 'Approved' : 'Pending';
-      const attached = await records.update(item, { ...item.data, status, media: [...(item.data.media || []), { ...uploaded, name: file.name.slice(0, 150), review, uploadedBy: user.key, uploadedAt: new Date().toISOString() }] });
+      const attached = await records.update(item, { ...item.data, media: [...(item.data.media || []), { ...uploaded, name: file.name.slice(0, 150), review, uploadedBy: user.key, uploadedAt: new Date().toISOString() }] });
       if (!attached) return fail('The file was uploaded, but the listing changed before it could be attached.', 409), true;
       await audit('Uploaded property file', itemId);
       if (review === 'Pending') await notifyStaff({ subject: 'New property photo awaiting approval — ' + item.data.name, path: '/admin/dashboard#approvals',
@@ -921,6 +922,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         if (!['approve', 'corrections', 'reject'].includes(decision) || (decision === 'corrections' && !feedback)) return fail('Add a note for the requested corrections'), true;
         if (decision === 'approve' && (!listing.data.name || !listing.data.price || !listing.data.description)) return fail('Add a name, price and description before publishing'), true;
         next = { ...listing.data, status: { approve: 'Published', corrections: 'Corrections requested', reject: 'Rejected' }[decision],
+          publishedAt: decision === 'approve' && listing.data.status !== 'Published' ? new Date().toISOString() : listing.data.publishedAt,
           feedback: decision === 'approve' ? listing.data.feedback : feedback,
           media: decision === 'approve' && body.has('photos')
             ? (listing.data.media || []).map(file => !file.private && file.review === 'Pending' ? { ...file, review: 'Approved', reviewedAt: new Date().toISOString() } : file)
@@ -1038,7 +1040,8 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           return fail('Photo upload failed. Save the property without photos and try the upload again from My Properties.', 503), true;
         }
       }
-      value = { media, availabilityCheckedAt: row?.data.availabilityCheckedAt, name: get('name', 160), location: get('location', 160), category: get('category'), price,
+      value = { media, publishedAt: status === 'Published' && row?.data.status !== 'Published' ? new Date().toISOString() : row?.data.publishedAt,
+        availabilityCheckedAt: row?.data.availabilityCheckedAt, name: get('name', 160), location: get('location', 160), category: get('category'), price,
         area: get('area', 80) || (areaValue ? areaValue.toLocaleString('en-IN') + ' ' + get('areaUnit') : ''),
         areaValue, areaUnit: areaUnits.includes(get('areaUnit')) ? get('areaUnit') : 'sq ft', state: 'Maharashtra', district,
         taluka: district && regions.Maharashtra[district].includes(get('taluka')) ? get('taluka') : '', village: get('village', 160), details,

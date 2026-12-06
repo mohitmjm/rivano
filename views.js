@@ -355,7 +355,7 @@ export function home(items, rawSettings = {}, reviews = [], listingsUnavailable 
   const on = key => s.sections.find(section => section.key === key)?.on !== false;
   const real = items.filter(item => !item.sample);
   const featured = real.filter(item => item.verified).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))).slice(0, 6);
-  const latest = real.toSorted((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 9);
+  const latest = real.toSorted((a, b) => String(b.publishedAt || b.created).localeCompare(String(a.publishedAt || a.created))).slice(0, 9);
   const investment = items.filter(item => ['Farms & Agricultural Land', 'Farmhouses', 'NA Plots', 'Commercial Properties', 'Industrial Properties'].includes(item.category)).slice(0, 6);
   const regionLabels = (s.regionLabels ? s.regionLabels.split(',') : s.locations.map(l => l.name)).map(x => x.trim()).filter(Boolean).slice(0, 6);
   const headline = (s.headline || 'Beyond Properties. Discover Possibilities.').split(/(?<=\.)\s+/).filter(Boolean);
@@ -372,12 +372,12 @@ export function home(items, rawSettings = {}, reviews = [], listingsUnavailable 
 ${regionLabels.length ? `<aside class="hero-regions" aria-label="Regions served"><span class="region-title">${icon('pin')}${escape(s.heroCaption || 'Serving')}</span>${regionLabels.map((l, i) => `<a href="/location/${slugify(l)}"><span>0${i + 1}</span>${escape(l)}</a>`).join('')}</aside>` : ''}
 </div>
 ${on('search') ? `<div class="wrap hero-search">${quickSearch(s, real)}</div>` : ''}
-<a class="scroll-cue" href="#chapter-2"><span>Scroll</span><i aria-hidden="true"></i></a>
+<a class="scroll-cue" href="#chapter-3"><span>Scroll</span><i aria-hidden="true"></i></a>
 </section>`;
 
   // Chapter 2 — A world of properties
   const ch2 = on('categories') ? `<section class="ch ch-world" id="chapter-2">
-<div class="wrap">${chapterHead('02', 'Explore', 'A world of properties.', 'Homes, land and workplaces across the region — choose where your story begins.', '<a class="text-link" href="/buy">All properties ' + icon('arrow') + '</a>')}</div>
+<div class="wrap">${chapterHead('03', 'Explore', 'A world of properties.', 'Homes, land and workplaces across the region — choose where your story begins.', '<a class="text-link" href="/buy">All properties ' + icon('arrow') + '</a>')}</div>
 <div class="cat-rail" data-reveal>${categories.map((category, i) => `<a class="cat-panel" href="/category/${categorySlug(category)}">
 <img src="${escape(categoryPhotos[category])}" alt="" loading="lazy" decoding="async">
 <span class="cat-no">${String(i + 1).padStart(2, '0')}</span><span class="cat-vertical">${escape(category)}</span>
@@ -385,14 +385,14 @@ ${on('search') ? `<div class="wrap hero-search">${quickSearch(s, real)}</div>` :
 
   // Chapter 3 — Discover exceptional opportunities
   const tabs = [
-    ['featured', 'Featured', on('featured') ? featured : []],
     ['latest', 'Latest', on('latest') ? latest : []],
+    ['featured', 'Featured', on('featured') ? featured : []],
     ['investment', 'Land & investment', investment],
   ].filter(([, , list]) => list.length);
   const hasLocations = on('locations') && s.locations.length;
   const ch3 = listingsUnavailable ? `<section class="ch ch-discover" id="chapter-3"><div class="wrap"><p role="status">Listings are temporarily unavailable. Please check back soon.</p></div></section>` :
     `<section class="ch ch-discover" id="chapter-3"><div class="wrap">
-${chapterHead('03', 'Discover', 'Exceptional opportunities.', tabs.length ? 'Handpicked homes, land and investments — saved, shared and visited at your pace.' : 'Our next listings are being prepared. Tell us what you need and we will find it for you.')}
+${chapterHead('02', 'Discover', 'Exceptional opportunities.', tabs.length ? 'Handpicked homes, land and investments — saved, shared and visited at your pace.' : 'Our next listings are being prepared. Tell us what you need and we will find it for you.')}
 ${tabs.length ? `<div class="discover-bar" data-reveal><div class="tabs" role="tablist" aria-label="Browse properties">${tabs.map(([key, label], i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-panel-tab="${key}">${escape(label)}</button>`).join('')}${hasLocations ? '<button type="button" role="tab" aria-selected="false" data-panel-tab="places">By location</button>' : ''}</div>
 <div class="view-tools"><button type="button" class="tool tool--text" data-saved-filter aria-pressed="false">${icon('heart')}<span>Saved</span></button><span class="view-toggle" role="group" aria-label="Layout"><button type="button" class="tool" data-view="grid" aria-pressed="true" aria-label="Grid view">${icon('grid')}</button><button type="button" class="tool" data-view="list" aria-pressed="false" aria-label="List view">${icon('list')}</button></span></div></div>
 ${tabs.map(([key, , list], i) => `<div class="discover-panel" data-panel="${key}"${i ? ' hidden' : ''}>${cards(list, s, false)}</div>`).join('')}
@@ -433,7 +433,7 @@ ${on('resources') ? `<section class="wrap section">${sectionHead('Know before yo
 <div class="closing-actions" data-reveal><a class="closing-action" data-magnetic href="/buy"><small>01</small><strong>Find Your Property</strong>${icon('arrow')}</a><a class="closing-action" data-magnetic href="/sell"><small>02</small><strong>List Your Property</strong>${icon('arrow')}</a><a class="closing-action" data-magnetic href="#consult"><small>03</small><strong>Speak With Our Team</strong>${icon('arrow')}</a></div></div></section>` : ''}
 ${on('consult') ? consultSection(s) : ''}`;
 
-  return layout('Homes, plots, farmhouses & land in Nagpur', ch1 + ch2 + ch3 + ch4 + ch5, s, {
+  return layout('Homes, plots, farmhouses & land in Nagpur', ch1 + ch3 + ch2 + ch4 + ch5, s, {
     path: '/', overlayHeader: true, image: s.hero || defaultHero,
     description: s.intro || 'Property in Nagpur — flats, residential and NA plots, farmhouses, agricultural land and commercial property with Rivano Realty.',
     jsonld: { '@context': 'https://schema.org', '@type': 'RealEstateAgent', name: 'Rivano Realty', email: s.email, ...(s.phone ? { telephone: s.phone } : {}),

@@ -422,6 +422,9 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match((await request('/property/' + cottageId)).text, /Approval Cottage/);
     assert.equal((await request('/media/' + cottageId + '/mock-document')).status, 200);
     assert.match((await request('/admin/dashboard', { cookie: admin })).text, /Properties awaiting approval<\/h2><span class="count">0</);
+    const homeWithApproval = (await request('/')).text;
+    assert.match(homeWithApproval, /data-panel="latest">[^]*?Approval Cottage/);
+    assert.ok(homeWithApproval.indexOf('id="chapter-3"') < homeWithApproval.indexOf('id="chapter-2"'));
     const afterApproval = await request('/admin/dashboard', { cookie: admin });
     assert.match(afterApproval.text, /No photos are waiting for approval/);
     const drafts = await request('/admin/properties', { cookie: admin });
@@ -440,6 +443,14 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match(farmPage, /₹15 Lakh \/ acre/);
     assert.match(farmPage, /application\/ld\+json/);
     assert.match((await request('/location/nagpur')).text, /Gumgaon Farm/);
+
+    const addPhoto = new FormData();
+    addPhoto.set('id', cottageId);
+    addPhoto.set('csrf', csrf(await request('/vendor/properties', { cookie: owner })));
+    addPhoto.set('file', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'additional.jpg', { type: 'image/jpeg' }));
+    assert.equal((await request('/vendor/media', { cookie: owner, data: addPhoto })).status, 303);
+    assert.match((await request('/buy')).text, /Approval Cottage/);
+    assert.match((await request('/admin/dashboard', { cookie: admin })).text, /1 photo · Published/);
 
     // Website content: hidden sections and statistics; audit log.
     const content = await request('/admin/content', { cookie: admin });
