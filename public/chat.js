@@ -51,13 +51,13 @@
       action: ['Find a listing', 'लिस्टिंग खोजें', 'Listing Dhoondhein', 'जाहिरात शोधा'],
     },
     loan: {
-      href: '/#consult',
+      href: '/consult?topic=finance',
       label: ['Home loans & EMI', 'होम लोन और EMI', 'Home Loan aur EMI', 'गृहकर्ज आणि EMI'],
       answer: [
-        'Banks usually lend up to 75–90% of the property value. EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), where r is the monthly rate. Typical documents: KYC, income proof, bank statements and property papers. Rates and rules change, so confirm with your bank. Request a call back for help.',
-        'बैंक आमतौर पर प्रॉपर्टी मूल्य का 75–90% तक लोन देते हैं। EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), जहाँ r मासिक ब्याज दर है। सामान्य दस्तावेज़: KYC, आय प्रमाण, बैंक स्टेटमेंट और प्रॉपर्टी के कागज़। दरें और नियम बदलते रहते हैं, अपने बैंक से पुष्टि करें।',
-        'Bank aam taur par property value ka 75–90% tak loan dete hain. EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), jahan r monthly rate hai. Documents: KYC, income proof, bank statements aur property papers. Rates badalte rehte hain, apne bank se confirm karein.',
-        'बँका सहसा मालमत्तेच्या किमतीच्या 75–90% पर्यंत कर्ज देतात. EMI = P × r × (1+r)^n ÷ ((1+r)^n − 1), येथे r मासिक दर आहे. सामान्य कागदपत्रे: KYC, उत्पन्नाचा पुरावा, बँक स्टेटमेंट आणि मालमत्तेची कागदपत्रे. दर बदलतात, बँकेकडून खात्री करा.',
+        'Rivano can help you compare home loan options. Your EMI depends on the loan amount, interest rate and repayment term. Request a call back to discuss your budget.',
+        'रिवानो होम लोन के विकल्पों की तुलना करने में आपकी मदद कर सकता है। EMI लोन की राशि, ब्याज दर और अवधि पर निर्भर करती है। अपने बजट पर बात करने के लिए कॉल बैक माँगें।',
+        'Rivano home loan options compare karne mein madad kar sakta hai. EMI loan amount, interest rate aur tenure par depend karti hai. Apne budget par baat karne ke liye call back maangein.',
+        'गृहकर्जाच्या पर्यायांची तुलना करण्यासाठी रिवानो मदत करू शकते. EMI कर्जाची रक्कम, व्याजदर आणि परतफेडीच्या कालावधीवर अवलंबून असतो. बजेटबद्दल बोलण्यासाठी परत कॉलची विनंती करा.',
       ],
       action: ['Request a call back', 'कॉल बैक का अनुरोध करें', 'Call Back Maangein', 'परत कॉलची विनंती करा'],
     },
