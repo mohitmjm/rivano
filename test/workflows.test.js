@@ -382,7 +382,7 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.ok(submission);
     listing.set('submission', submission);
     for (const [key, value] of Object.entries({ name: 'Approval Cottage', location: 'Hingna, Nagpur', area: '1200 sq ft',
-      category: 'Independent Houses', description: 'A cottage for review.', price: '9000000', status: 'Pending', csrf: csrf(ownProperties) })) {
+      category: 'Independent Houses', description: 'A cottage for review.', price: '9000000', status: 'Draft', csrf: csrf(ownProperties) })) {
       listing.set(key, value);
     }
     listing.set('photos', new File(['%PDF-test'], 'front.jpg', { type: 'image/jpeg' }));
@@ -406,8 +406,17 @@ test('public, admin, broker and vendor workflows', async () => {
     const savedUrl = new URL(savedListing.location, base);
     assert.equal(savedUrl.hash, '#listing-' + savedUrl.searchParams.get('saved'));
     assert.match(withCottage.text, /Photos and files \(1\)/);
-    assert.match(withCottage.text, /Pending review/);
-    const cottageId = withCottage.text.match(/name="id" value="([^"]+)"[^]*?Approval Cottage/)?.[1] || [...withCottage.text.matchAll(/name="id" value="([^"]+)"/g)].map(m => m[1]).find(key => key !== propertyId);
+    assert.match(withCottage.text, /Submit for review/);
+    const cottageId = savedUrl.searchParams.get('saved');
+    assert.equal((await request('/property/' + cottageId)).status, 404);
+    const reviewData = { id: cottageId, version: '0', csrf: csrf(withCottage) };
+    assert.equal((await request('/vendor/property-submit', { cookie: owner, data: { ...reviewData, csrf: 'invalid' } })).status, 403);
+    const otherProperties = await request('/vendor/properties', { cookie: changed.cookie });
+    assert.equal((await request('/vendor/property-submit', { cookie: changed.cookie, data: { ...reviewData, csrf: csrf(otherProperties) } })).status, 404);
+    const reviewRequest = await request('/vendor/property-submit', { cookie: owner, data: reviewData });
+    assert.equal(reviewRequest.status, 303);
+    assert.match((await request(reviewRequest.location, { cookie: owner })).text, /Submitted for review/);
+    assert.equal((await request('/property/' + cottageId)).status, 404);
     assert.match((await request('/vendor/properties', { cookie: owner })).text, /Awaiting approval/);
     const overview = await request('/admin/dashboard', { cookie: admin });
     assert.match(overview.text, /Properties awaiting approval/);

@@ -425,6 +425,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const uploads = editable && mediaEnabled();
       const savedKey = search.get('saved');
       const mediaKey = search.get('media');
+      const submittedKey = search.get('submitted');
       const rows = properties.map((row, index) => {
         const item = row.data;
         const key = escape(row.key);
@@ -434,8 +435,11 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         const media = uploads ? `<details class="ops-details"${mediaKey === row.key ? ' open' : ''}><summary>Photos and files (${item.media?.length || 0})</summary>` +
           mediaForm(role, csrf, row) + '</details>' : '';
         const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
-        const draftHint = item.status === 'Draft' && editable ? '<p class="muted">Set the status to Pending in Edit property to send this draft for review.</p>' : '';
-        const notice = savedKey === row.key ? 'Property saved.' : mediaKey === row.key ? 'File attached.' : '';
+        const reviewAction = editable && ['Draft', 'Corrections requested'].includes(item.status) ? '<div class="property-availability">' +
+          '<p class="muted">This listing appears on the public site after admin approval.</p>' +
+          form('/' + role + '/property-submit', hidden('id', row.key) + versionField(row), 'Submit for review', csrf) + '</div>' : '';
+        const notice = submittedKey === row.key ? 'Submitted for review. The listing will appear on the public site after approval.' :
+          savedKey === row.key ? 'Property saved.' : mediaKey === row.key ? 'File attached.' : '';
         const metric = metrics[index];
         const lastCheck = item.availabilityCheckedAt;
         const stale = !lastCheck || Date.now() - Date.parse(lastCheck) >= 30 * 86_400_000;
@@ -448,7 +452,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           (metric ? `<p class="muted">${escape(metric.status === 'fulfilled' ? metric.value : 'Activity counts temporarily unavailable')}</p>` : '') +
           (item.feedback && (admin || vendor) ? info('Review feedback: ' + item.feedback) : '') +
           assignment + published + (vendor ? `<p><a class="text-link" href="/vendor/buyer-interest?property=${encodeURIComponent(row.key)}">View buyer interest ↗</a></p>` : '') +
-          draftHint + availability + editor + media + '</article>';
+          reviewAction + availability + editor + media + '</article>';
       });
       body = (editable ? '<details class="ops-card ops-details"' + (rows.length ? '' : ' open') + '><summary>Add a property</summary>' +
         listingForm(role, csrf) + '</details>' : '') + (rows.join('') || info('No properties yet.'));
@@ -959,6 +963,25 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     let next;
     const id = get('id', 100);
     if (id && !slug(id)) return fail('Invalid record'), true;
+    if (page === 'property-submit' && role !== 'broker') {
+      const listing = id && await records.one('listing', id);
+      const back = '/' + role + '/properties#listing-' + id;
+      if (!listing || (role === 'vendor' && listing.data.owner !== user.key)) return fail('Property not found', 404), true;
+      if (listing.data.status === 'Pending') return redirect(res, back), true;
+      if (!['Draft', 'Corrections requested'].includes(listing.data.status) || get('version') !== String(listing.version)) {
+        return fail('This property changed. Reload and try again.', 409), true;
+      }
+      const item = listing.data;
+      if (!item.name || !item.location || !item.description || !categories.includes(item.category) ||
+          !(Number.isSafeInteger(Number(item.price)) && Number(item.price) > 0) || (!item.area && !item.areaValue)) {
+        return response(res, 422, 'Complete the property details before submitting', `<a href="${escape(back)}">Return to property</a>`), true;
+      }
+      if (!await records.update(listing, { ...item, status: 'Pending' })) return fail('This property changed. Reload and try again.', 409), true;
+      await audit('Submitted property for review', id);
+      await notifyStaff({ subject: 'Property submitted for review — ' + item.name, path: '/admin/dashboard#approvals',
+        rows: [['Property', item.name], ['Submitted by', user.key]] });
+      return redirect(res, '/' + role + '/properties?submitted=' + id + '#listing-' + id), true;
+    }
     if (page === 'property-availability' && role !== 'broker') {
       const listing = id && await records.one('listing', id);
       if (!listing || (role === 'vendor' && listing.data.owner !== user.key)) return fail('Property not found', 404), true;
