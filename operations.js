@@ -11,7 +11,8 @@ const roles = ['admin', 'broker', 'vendor'];
 const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Site Visit Completed', 'Negotiation', 'Converted', 'Lost', 'Closed'];
 const listingPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const listingPhotoLimit = 6;
-const listingPhotoBytes = 3_000_000;
+const listingPhotoBytes = 4_000_000;
+const listingUploadBodyBytes = 4_350_000;
 const removedListing = item => ['Deleting', 'Deleted'].includes(item.status);
 const listingStatuses = ['Draft', 'Pending', 'Published', 'Corrections requested', 'Rejected', 'Sold', 'Archived'];
 const partnerPages = {
@@ -185,8 +186,8 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
       (uploads ? '<label class="listing-photo-upload">Upload property photos (optional)' +
         '<input type="file" name="photos" accept="' + listingPhotoTypes.join(',') +
         '" data-photo-limit="' + listingPhotoLimit + '" data-photo-bytes="' + listingPhotoBytes + '" multiple>' +
-        '<span class="muted">Choose up to ' + listingPhotoLimit + ' JPEG, PNG or WebP photos from your device, up to 3 MB total per save.' +
-        '</span></label>' : '') +
+        '<span class="muted">Choose up to ' + listingPhotoLimit + ' JPEG, PNG or WebP photos. Large photos are sized for upload automatically.</span>' +
+        '<span role="status" data-photo-status></span></label>' : '') +
       input('photo', 'Cover photo URL (optional)', item.photo, 'url', '') +
       input('videoUrl', 'Video walkthrough link', d.videoUrl, 'url', '') +
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
@@ -211,7 +212,7 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
     }).join('');
     return `${files ? '<ul class="media-list">' + files + '</ul>' : ''}<p class="muted">Photos appear automatically while the property is published.</p><form class="entry" method="post" enctype="multipart/form-data" action="/${role}/media">
       ${hidden('csrf', csrf)}${hidden('id', row.key)}
-      <label>Upload JPEG, PNG, WebP${documents ? ' or PDF' : ''} (up to 3 MB)<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp${documents ? ',.pdf' : ''}" required></label>
+      <label>Upload JPEG, PNG or WebP${documents ? ', or a PDF up to 3 MB' : ''}<input name="file" type="file" accept=".jpg,.jpeg,.png,.webp${documents ? ',.pdf' : ''}" data-photo-limit="1" data-photo-bytes="${listingPhotoBytes}" required><span role="status" data-photo-status></span></label>
       <button class="button">Upload file</button></form>`;
   }
 
@@ -669,10 +670,10 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       else redirect(res, role === 'admin' ? '/admin/login' : '/partner/login');
       return true;
     }
-    const body = isPost ? await (page === 'property' ? anyFields(req) : ['media', 'verification'].includes(page) || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
+    const body = isPost ? await (page === 'property' ? anyFields(req, listingUploadBodyBytes) : page === 'media' ? uploadFields(req, listingUploadBodyBytes) : page === 'verification' || (page === 'asset' && role === 'admin') ? uploadFields(req) : fields(req, page === 'content' ? 65536 : 16384)) : null;
     if (isPost && !body) {
-      if (page === 'property') {
-        return response(res, 413, 'Property could not be saved', '<p>Go back to the form and check that your photos total 3 MB or less. You can also save the property first and add photos from My Properties.</p>'), true;
+      if (['property', 'media'].includes(page)) {
+        return response(res, 413, 'The upload could not be processed', '<p>Go back to the form and try uploading fewer photos at a time.</p>'), true;
       }
       return response(res, 413, 'Request too large', ''), true;
     }
@@ -798,10 +799,11 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         return true;
       }
       const file = body.get('file');
-      if (!(file instanceof File) || file.size > 3_000_000 || !file.size || (item.data.media?.length || 0) >= 20) return fail('Choose a file up to 3 MB. A listing may contain 20 files.'), true;
+      if (!(file instanceof File) || file.size > listingPhotoBytes || !file.size || (item.data.media?.length || 0) >= 20) return fail('Choose a file that can be uploaded. A listing may contain up to 20 files.'), true;
       const bytes = Buffer.from(await file.arrayBuffer());
       const type = detectFile(bytes);
       if (!type) return fail('Choose a JPEG, PNG, WebP or PDF'), true;
+      if (type === 'application/pdf' && file.size > 3_000_000) return fail('Choose a PDF up to 3 MB'), true;
       if (type === 'application/pdf' && !driveEnabled()) return fail('PDF uploads require Google Drive', 503), true;
       let uploaded;
       try {
@@ -1060,10 +1062,10 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const files = body.getAll('photos').filter(file => file instanceof File && file.size);
       if (files.length) {
         if (!mediaEnabled()) return fail('Photo uploads are unavailable', 503), true;
-        if (files.length > listingPhotoLimit || files.length + media.length > 20 ||
-            files.reduce((total, file) => total + file.size, 0) > listingPhotoBytes) {
-          return fail('Choose up to ' + listingPhotoLimit + ' photos totaling 3 MB per save. A listing may contain up to 20 files.'), true;
+        if (files.length > listingPhotoLimit || files.length + media.length > 20) {
+          return fail('Choose up to ' + listingPhotoLimit + ' photos per save. A listing may contain up to 20 files.'), true;
         }
+        if (files.reduce((total, file) => total + file.size, 0) > listingPhotoBytes) return fail('Try uploading fewer photos at a time', 413), true;
         const images = await Promise.all(files.map(async file => {
           const bytes = Buffer.from(await file.arrayBuffer());
           return { bytes, type: detectFile(bytes), name: file.name.slice(0, 150) };

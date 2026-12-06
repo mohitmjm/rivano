@@ -33,6 +33,28 @@
     if (event.key === 'Escape') menus.forEach(menu => { if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
   });
 
+  async function resizePhoto(file, maxBytes) {
+    if (file.size <= maxBytes) return file;
+    const source = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    try {
+      for (let size = 2400; size >= 300; size = Math.floor(size * .75)) {
+        const scale = Math.min(1, size / Math.max(source.width, source.height));
+        canvas.width = Math.max(1, Math.round(source.width * scale));
+        canvas.height = Math.max(1, Math.round(source.height * scale));
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .8));
+        if (blob && blob.size <= maxBytes) {
+          return new File([blob], file.name.replace(/\.[^.]+$/, '') + (blob.type === 'image/webp' ? '.webp' : '.png'), { type: blob.type });
+        }
+      }
+      throw new Error('Photo is still too large');
+    } finally {
+      source.close();
+    }
+  }
+
   // Dependent location selects and category-specific fields.
   $$('form').forEach(form => {
     const district = form.querySelector('[data-district]');
@@ -68,14 +90,42 @@
       sync();
     }
     const photos = form.querySelector('[data-photo-limit]');
-    if (photos) photos.addEventListener('change', () => {
-      const files = [...photos.files];
-      const total = files.reduce((bytes, file) => bytes + file.size, 0);
+    if (photos) {
+      const status = form.querySelector('[data-photo-status]');
       const limit = Number(photos.dataset.photoLimit);
-      photos.setCustomValidity(files.length > limit || total > Number(photos.dataset.photoBytes)
-        ? 'Choose up to ' + limit + ' photos totaling 3 MB or less.' : '');
-      if (!photos.validity.valid) photos.reportValidity();
-    });
+      const maxBytes = Number(photos.dataset.photoBytes);
+      let preparing = false;
+      photos.addEventListener('change', () => {
+        photos.setCustomValidity(photos.files.length > limit ? 'Choose up to ' + limit + ' photos.' : '');
+        status.textContent = '';
+      });
+      form.addEventListener('submit', async event => {
+        if (preparing) {
+          event.preventDefault();
+          return;
+        }
+        const files = [...photos.files];
+        if (files.reduce((total, file) => total + file.size, 0) <= maxBytes ||
+            files.some(file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) return;
+        event.preventDefault();
+        preparing = true;
+        photos.disabled = true;
+        status.textContent = 'Preparing photos for upload…';
+        try {
+          const transfer = new DataTransfer();
+          for (const file of files) transfer.items.add(await resizePhoto(file, Math.floor(maxBytes / files.length)));
+          photos.files = transfer.files;
+        } catch {
+          status.textContent = 'A photo could not be resized. Try uploading fewer photos or choose a JPEG, PNG or WebP.';
+          return;
+        } finally {
+          preparing = false;
+          photos.disabled = false;
+        }
+        status.textContent = '';
+        form.requestSubmit(event.submitter);
+      });
+    }
 
   });
 

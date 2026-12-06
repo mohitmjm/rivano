@@ -29,10 +29,10 @@ async function fields(request, limit = 16384) {
   return body && new URLSearchParams(body.toString('utf8'));
 }
 
-async function uploadFields(request) {
+async function uploadFields(request, limit = 3_150_000) {
   const type = request.headers['content-type'] || '';
   if (!type.startsWith('multipart/form-data;')) return null;
-  const body = await readBody(request, 3_150_000);
+  const body = await readBody(request, limit);
   if (!body) return null;
   try {
     return await new Response(body, { headers: { 'Content-Type': type } }).formData();
@@ -42,8 +42,8 @@ async function uploadFields(request) {
 }
 
 // Accepts either encoding and returns an object with get/has, or null when too large.
-async function anyFields(request) {
-  return (request.headers['content-type'] || '').startsWith('multipart/form-data;') ? uploadFields(request) : fields(request);
+async function anyFields(request, uploadLimit) {
+  return (request.headers['content-type'] || '').startsWith('multipart/form-data;') ? uploadFields(request, uploadLimit) : fields(request);
 }
 
 async function publicRead(enabled, resource, read) {

@@ -467,7 +467,9 @@ test('public, admin, broker and vendor workflows', async () => {
     for (const [key, value] of Object.entries({ name: 'Direct Publish Home', location: 'Nagpur', area: '1000 sq ft',
       category: 'Independent Houses', description: 'Ready to list.', price: '8000000', status: 'Pending',
       csrf: csrf(await request('/vendor/properties', { cookie: owner })) })) directListing.set(key, value);
-    directListing.set('photos', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'launch.jpg', { type: 'image/jpeg' }));
+    const largerPhoto = new Uint8Array(3_500_000);
+    largerPhoto.set([0xff, 0xd8, 0xff, 0xe0]);
+    directListing.set('photos', new File([largerPhoto], 'launch.jpg', { type: 'image/jpeg' }));
     const directSave = await request('/vendor/property', { cookie: owner, data: directListing });
     assert.equal(directSave.status, 303);
     const directId = new URL(directSave.location, base).searchParams.get('saved');
