@@ -251,10 +251,10 @@ export function searchForm(q = new URLSearchParams(), villages = [], compact = f
   const category = q.get('category') || '';
   const kind = categoryKind[category] || '';
   const band = /^(\d+)-(\d*)$/.exec(q.get('budget') || '');
-  return `<div class="browse-tools"><button type="button" class="button button--ghost" data-open-filters hidden>${icon('sliders')}Filters</button>
+  return `<div class="browse-tools"><button type="button" class="button button--ghost" data-open-filters aria-haspopup="dialog" aria-controls="property-filters" hidden>${icon('sliders')}Filters</button>
 <label>Sort by<select name="sort" form="property-search">${options([['', 'Recommended'], ['new', 'Newest'], ['price-low', 'Price: low to high'], ['price-high', 'Price: high to low']], q.get('sort') || '')}</select></label>
 <button type="submit" class="button button--ghost" form="property-search">Apply sort</button></div>
-<dialog class="filter-sheet" aria-labelledby="filter-title"><div class="filter-heading"><h2 id="filter-title">Filters</h2><button type="button" class="button button--ghost" data-close-filters>Close</button></div></dialog>
+<dialog class="filter-sheet" id="property-filters" aria-labelledby="filter-title"><div class="filter-heading"><h2 id="filter-title">Filters</h2><button type="button" class="button button--ghost" data-close-filters>Close</button></div></dialog>
 <form id="property-search" class="search${compact ? ' search--compact' : ''}" action="/buy" data-search>
 <div class="search-main">
 <label>Property category<select name="category" data-category>${options(categories, category, 'All categories')}</select></label>
@@ -344,9 +344,9 @@ function quickSearch(s, items) {
 
   return `<form class="quick-search" action="/buy" data-quick-search>
 <fieldset class="qs-intent"><legend class="sr">I want to</legend><label><input type="radio" name="intent" value="buy" checked><span>Buy</span></label><label><input type="radio" name="intent" value="sell"><span>Sell</span></label></fieldset>
-<label class="qs-field">Property category<select name="category">${options(categories, '', 'All categories')}</select></label>
-<label class="qs-field">Location<input name="village" list="qs-places" placeholder="District, taluka or locality" autocomplete="off"><datalist id="qs-places">${places.map(v => `<option value="${escape(v)}">`).join('')}</datalist></label>
-<label class="qs-field" data-buy-only>Budget<select name="budget">${options(budgetBands, '')}</select></label>
+<label class="qs-field qs-location"><span>${icon('pin')}Location</span><input name="village" list="qs-places" placeholder="District, taluka or locality" autocomplete="off"><datalist id="qs-places">${places.map(v => `<option value="${escape(v)}">`).join('')}</datalist></label>
+<label class="qs-field"><span>${icon('home')}Property category</span><select name="category">${options(categories, '', 'All categories')}</select></label>
+<label class="qs-field" data-buy-only><span>${icon('bank')}Budget</span><select name="budget">${options(budgetBands, '')}</select></label>
 <button class="button button--gold qs-submit">${icon('search')}<span data-qs-label>Find properties</span></button></form>`;
 }
 
@@ -627,7 +627,7 @@ ${media.slice(0, 5).map((m, i) => `<button type="button" class="gallery-item${i 
 <div class="title-badges"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button>${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}</div></div>
 ${galleryHtml}<div class="sales-summary"><div><p class="eyebrow">Asking price</p><strong>${price(item.price)}</strong></div>
 ${detailRows([['Area', areaLabel(item)], ['Availability', d.availability || 'Confirm with Rivano'], ['Possession', d.possession], ['Price includes', d.priceIncludes], ['Document status', d.documentStatus]])}
-${item.sample ? '' : `<a class="text-link" href="/consult?topic=finance&amp;property=${escape(item.id)}">Home loan assistance</a>`}</div></section>
+${item.sample ? '' : `<a class="sales-loan" href="/consult?topic=finance&amp;property=${escape(item.id)}">${icon('bank')}<span>Home loan assistance</span>${icon('arrow')}</a>`}</div></section>
 <div class="wrap detail-layout"><div class="detail-main">
 ${block('overview', 'Overview', overview)}
 ${block('about', 'About the property', item.description ? `<p class="preserve-lines">${escape(item.description)}</p>${item.specs ? `<p class="muted">${escape(item.specs)}</p>` : ''}` : '')}
@@ -649,7 +649,7 @@ ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
 <a class="button" href="#enquire">Request Information</a>${!item.sample ? '<a class="button button--ghost" href="#visit">Schedule Site Visit</a>' : ''}
 <div class="aside-row">${call ? `<a class="button button--quiet" href="${escape(call)}">${icon('phone')}Call now</a>` : ''}${wa ? `<a class="button button--quiet" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}</div><a class="aside-mail" href="mailto:${escape(s.emails.sales)}?subject=${encodeURIComponent(item.name + ' (' + ref + ')')}">${icon('chat')}Email ${escape(s.emails.sales)}</a></div></aside></div>
 ${similar.length ? `<section class="wrap section">${sectionHead('You may also like', 'Similar properties')}${cards(similar, s, false)}</section>` : ''}
-<div class="action-bar sales-action-bar"><a class="button" href="${item.sample ? '#enquire' : '#visit'}">${item.sample ? 'Enquire' : 'Book a site visit'}</a>
+<div class="action-bar sales-action-bar"><a class="button" href="${item.sample ? '#enquire' : '#visit'}">${icon(item.sample ? 'chat' : 'calendar')}<span>${item.sample ? 'Enquire' : 'Book a site visit'}</span></a>
 ${wa ? `<a class="button button--ghost" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : '<a class="button button--ghost" href="#enquire">Request details</a>'}</div>
 <dialog class="lightbox" aria-label="Property photos"><div class="lightbox-bar"><span data-counter></span><button type="button" class="round" data-close aria-label="Close">${icon('close')}</button></div>
 <div class="lightbox-stage"><button type="button" class="round lightbox-prev" data-prev aria-label="Previous photo">${icon('previous')}</button><div class="lightbox-frame"><img alt=""></div><button type="button" class="round lightbox-next" data-next aria-label="Next photo">${icon('next')}</button></div></dialog>`;

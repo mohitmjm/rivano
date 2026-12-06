@@ -95,6 +95,9 @@
     narrow.addEventListener('change', placeSearch);
     filterButton.addEventListener('click', () => filterSheet.showModal());
     filterSheet.querySelector('[data-close-filters]').addEventListener('click', () => filterSheet.close());
+    filterSheet.addEventListener('close', () => {
+      if (!filterButton.hidden) filterButton.focus({ preventScroll: true });
+    });
     placeSearch();
   }
 
