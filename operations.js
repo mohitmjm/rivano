@@ -58,8 +58,8 @@ const input = (name, title, value = '', type = 'text', attributes = 'required') 
 const options = (name, title, values, selected) =>
   `<label>${title}<select name="${name}">${values.map(value => `<option${value === selected ? ' selected' : ''}>${escape(value)}</option>`).join('')}</select></label>`;
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escape(value)}">`;
-const form = (path, body, button, csrf, multipart = false) =>
-  `<form class="entry" method="post" action="${path}"${multipart ? ' enctype="multipart/form-data"' : ''}>${csrf ? hidden('csrf', csrf) : ''}${body}<button class="button">${button}</button></form>`;
+const form = (path, body, button, csrf, multipart = false, actions = '') =>
+  `<form class="entry" method="post" action="${path}"${multipart ? ' enctype="multipart/form-data"' : ''}>${csrf ? hidden('csrf', csrf) : ''}${body}${actions || `<button class="button">${button}</button>`}</form>`;
 const text = (name, title, value = '', required = false) =>
   `<label>${title}<textarea name="${name}" maxlength="2000" rows="3"${required ? ' required' : ''}>${escape(value)}</textarea></label>`;
 const card = (title, body) => `<article class="ops-card"><h3>${escape(title)}</h3>${body}</article>`;
@@ -158,6 +158,9 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
 
   function listingForm(role, csrf, row, item = row?.data || {}, submission = randomUUID()) {
     const d = item.details || {};
+    const adminCreate = role === 'admin' && !row;
+    const actions = adminCreate ? '<div class="actions"><button class="button" name="status" value="Published">Publish property</button>' +
+      '<button class="button button--ghost" name="status" value="Draft">Save draft</button></div>' : '';
     const editable = role === 'admin' ? listingStatuses : ['Draft', 'Pending', 'Sold'];
     const districts = Object.keys(regions.Maharashtra);
     const talukas = Object.values(regions.Maharashtra).flat();
@@ -192,13 +195,13 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
       input('videoUrl', 'Video walkthrough link', d.videoUrl, 'url', '') +
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
       (role === 'vendor' && row?.data.status === 'Published' ? info('Save your edits, then publish them from My Properties. To upload photos while keeping this listing published, use Photos and files.') : '') +
-      options('status', 'Status', editable, role === 'vendor' && item.status === 'Published' ? 'Pending' : item.status) +
+      (adminCreate ? '' : options('status', 'Status', editable, role === 'vendor' && item.status === 'Published' ? 'Pending' : item.status)) +
       (role === 'admin' ? input('owner', 'Vendor account email', item.owner, 'email', '') +
         input('broker', 'Assigned broker email', item.broker, 'email', '') +
         text('feedback', 'Private review feedback for vendor', item.feedback) + input('order', 'Display order', item.order ?? 100, 'number', 'required min="0"') +
         '<label><span><input type="checkbox" name="featured"' + (item.featured ? ' checked' : '') + '> Featured</span></label>' +
         '<label><span><input type="checkbox" name="verified"' + (item.verified ? ' checked' : '') + '> Verified</span></label>' : ''),
-      row ? 'Save changes' : 'Add property', csrf, uploads);
+      row ? 'Save changes' : 'Add property', csrf, uploads, actions);
   }
 
   function mediaForm(role, csrf, row) {
@@ -365,7 +368,7 @@ ${decide('listing-decision', { id: row.key, version: row.version, decision: 'rej
     const converted = leads.filter(row => row.data.status === 'Converted').length;
 
     return `<section class="admin-hero"><div><p class="eyebrow">Admin overview</p><h2>${awaiting ? awaiting + ' item' + (awaiting === 1 ? '' : 's') + ' need your decision' : 'Everything is up to date'}</h2>
-<p class="muted">Manage property reviews, partner accounts and leads.</p></div><a class="button" href="/admin/properties">Add a property</a></section>
+<p class="muted">Manage property reviews, partner accounts and leads.</p></div><a class="button" href="/admin/properties?add=1#add-property">Add a property</a></section>
 <div class="kpi-row">${kpi('Properties to review', pendingListings.length, '#approvals', true)}${kpi('Partners to approve', pendingPartners.length, '#partners', true)}${kpi('Reviews to moderate', pendingReviews.length, '/admin/reviews', true)}
 ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published', listings.filter(row => row.data.status === 'Published').length, '/admin/properties')}${kpi('Conversion', leads.length ? (100 * converted / leads.length).toFixed(1) + '%' : '0%', '/admin/leads')}</div>
 <section class="admin-section" id="approvals"><header class="admin-section-head"><h2>Properties awaiting approval</h2><span class="count">${pendingListings.length}</span></header><div class="approval-list">${propertyQueue}</div></section>
@@ -456,7 +459,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           reviewAction + availability + editor + media +
           (deletion ? '<details class="ops-details"><summary>Delete property</summary>' + deletion + '</details>' : '') + '</article>';
       });
-      body = (editable ? '<details class="ops-card ops-details"' + (rows.length ? '' : ' open') + '><summary>Add a property</summary>' +
+      body = (editable ? '<details class="ops-card ops-details" id="add-property"' + (!rows.length || (admin && search.get('add') === '1') ? ' open' : '') + '><summary>Add a property</summary>' +
         listingForm(role, csrf) + '</details>' : '') + (search.get('deleted') === '1' ? '<p class="property-save-notice" role="status">Property and uploaded files deleted.</p>' : '') + (rows.join('') || info('No properties yet.'));
     } else if (page === 'lead-pool') {
       const pool = (await records.all('lead', { field: 'poolOpen', value: 'yes' }))
@@ -1037,7 +1040,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         item.verified = body.has('verified');
         return listingForm(role, session.csrf, row, item, submission || undefined);
       };
-      const status = get('status');
+      const status = get('status') || (role === 'admin' && !row ? 'Published' : '');
       const price = Number(get('price'));
       const photo = get('photo');
       const areaValue = get('areaValue') === '' ? null : Number(get('areaValue'));
@@ -1082,7 +1085,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
           return fail('Photo upload failed. Save the property without photos and try the upload again from My Properties.', 503), true;
         }
       }
-      value = { media, publishedAt: status === 'Published' && row?.data.status !== 'Published' ? new Date().toISOString() : row?.data.publishedAt,
+      value = { media, adminListed: row ? row.data.adminListed === true : role === 'admin', publishedAt: status === 'Published' && row?.data.status !== 'Published' ? new Date().toISOString() : row?.data.publishedAt,
         availabilityCheckedAt: row?.data.availabilityCheckedAt, name: get('name', 160), location: get('location', 160), category: get('category'), price,
         area: get('area', 80) || (areaValue ? areaValue.toLocaleString('en-IN') + ' ' + get('areaUnit') : ''),
         areaValue, areaUnit: areaUnits.includes(get('areaUnit')) ? get('areaUnit') : 'sq ft', state: 'Maharashtra', district,

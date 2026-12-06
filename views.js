@@ -192,6 +192,12 @@ function cards(items, s, empty = true) {
   return `<div class="cards" data-view-target>${items.map(item => card(item, s)).join('')}</div>`;
 }
 
+function listingBadge(item) {
+  if (item.sample) return '';
+  if (item.adminListed === true) return `<span class="verified rivano-trusted">${icon('check')}Rivano Trusted</span>`;
+  return item.verified ? `<span class="verified">${icon('check')}Verified</span>` : '';
+}
+
 function card(item, s) {
   const cover = photos(item)[0];
   const wa = s.whatsapp && !item.sample && '/property-whatsapp/' + item.id;
@@ -199,7 +205,7 @@ function card(item, s) {
 <a href="/property/${escape(item.id)}" class="card-photo" tabindex="-1" aria-hidden="true">${cover ? `<img src="${escape(cover)}" alt="" loading="lazy" decoding="async" width="768" height="540">` : '<span class="card-photo-empty"></span>'}
 <span class="badges"><span class="badge">${escape(item.category)}</span>${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}${item.sample ? '<span class="badge badge--muted">Sample</span>' : ''}</span></a>
 <span class="card-tools"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button></span>
-<div class="card-content"><p class="card-meta"><span>${escape(propertyRef(item))}</span>${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}</p>
+<div class="card-content"><p class="card-meta"><span>${escape(propertyRef(item))}</span>${listingBadge(item)}</p>
 <h3><a href="/property/${escape(item.id)}">${escape(item.name)}</a></h3><p class="location">${icon('pin')}${escape(place(item))}</p>
 <dl class="card-facts"><div><dt>Area</dt><dd>${escape(areaLabel(item) || '—')}</dd></div>${unitLabel(item) ? `<div><dt>Rate</dt><dd>${unitLabel(item)}</dd></div>` : ''}${item.details?.availability ? `<div><dt>Status</dt><dd>${escape(item.details.availability)}</dd></div>` : ''}${item.details?.bhk ? `<div><dt>BHK</dt><dd>${escape(item.details.bhk)}</dd></div>` : item.details?.landUse ? `<div><dt>Land use</dt><dd>${escape(item.details.landUse)}</dd></div>` : ''}${item.details?.irrigation ? `<div><dt>Water</dt><dd>${escape(item.details.irrigation)}</dd></div>` : ''}</dl>
 <div class="card-bottom"><strong class="card-price">${price(item.price)}</strong><span class="card-actions">${wa ? `<a class="icon-link" href="${escape(wa)}" rel="noopener" target="_blank" aria-label="WhatsApp enquiry about ${escape(item.name)}">${icon('wa')}</a>` : ''}<a class="text-link" href="/property/${escape(item.id)}">View details</a></span></div>
@@ -354,7 +360,7 @@ export function home(items, rawSettings = {}, reviews = [], listingsUnavailable 
   const s = siteSettings(rawSettings);
   const on = key => s.sections.find(section => section.key === key)?.on !== false;
   const real = items.filter(item => !item.sample);
-  const featured = real.filter(item => item.verified).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))).slice(0, 6);
+  const featured = real.filter(item => item.verified || item.adminListed === true).sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))).slice(0, 6);
   const latest = real.toSorted((a, b) => String(b.publishedAt || b.created).localeCompare(String(a.publishedAt || a.created))).slice(0, 9);
   const investment = items.filter(item => ['Farms & Agricultural Land', 'Farmhouses', 'NA Plots', 'Commercial Properties', 'Industrial Properties'].includes(item.category)).slice(0, 6);
   const regionLabels = (s.regionLabels ? s.regionLabels.split(',') : s.locations.map(l => l.name)).map(x => x.trim()).filter(Boolean).slice(0, 6);
@@ -624,7 +630,7 @@ ${media.slice(0, 5).map((m, i) => `<button type="button" class="gallery-item${i 
   const body = `
 <section class="wrap detail-top"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/buy">Properties</a><span>/</span><a href="/category/${categorySlug(item.category)}">${escape(item.category)}</a></nav>
 <div class="detail-title"><div><p class="eyebrow">${item.sample ? 'Sample listing · ' : ''}${escape(item.category)} · ${escape(ref)}</p><h1>${escape(item.name)}</h1><p class="location">${icon('pin')}${escape(place(item))}</p></div>
-<div class="title-badges"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button>${item.verified ? `<span class="verified">${icon('check')}Verified</span>` : ''}${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}</div></div>
+<div class="title-badges"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button>${listingBadge(item)}${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}</div></div>
 ${galleryHtml}<div class="sales-summary"><div><p class="eyebrow">Asking price</p><strong>${price(item.price)}</strong></div>
 ${detailRows([['Area', areaLabel(item)], ['Availability', d.availability || 'Confirm with Rivano'], ['Possession', d.possession], ['Price includes', d.priceIncludes], ['Document status', d.documentStatus]])}
 ${item.sample ? '' : `<a class="sales-loan" href="/consult?topic=finance&amp;property=${escape(item.id)}">${icon('bank')}<span>Home loan assistance</span>${icon('arrow')}</a>`}</div></section>

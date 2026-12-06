@@ -438,7 +438,10 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.ok(homeWithApproval.indexOf('id="chapter-3"') < homeWithApproval.indexOf('id="chapter-2"'));
     const afterApproval = await request('/admin/dashboard', { cookie: admin });
     assert.doesNotMatch(afterApproval.text, /Photos to approve/);
-    const drafts = await request('/admin/properties', { cookie: admin });
+    const drafts = await request('/admin/properties?add=1', { cookie: admin });
+    assert.match(drafts.text, /id="add-property" open/);
+    assert.match(drafts.text, /name="status" value="Published">Publish property/);
+    assert.match(drafts.text, /name="status" value="Draft">Save draft/);
 
     // Admin publishes a structured listing; filters and detail page use it.
     const farm = { name: 'Gumgaon Farm', location: 'Gumgaon, Hingna', district: 'Nagpur', taluka: 'Hingna', village: 'Gumgaon', areaValue: '5', areaUnit: 'acre',
@@ -450,6 +453,14 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.doesNotMatch((await request('/buy?amin=10&unit=acre')).text, /Gumgaon Farm/);
     const farmId = (await request('/buy?q=x&village=Gumgaon')).text.match(/href="\/property\/([^"]+)"/)[1];
     const farmPage = (await request('/property/' + farmId)).text;
+    assert.match(farmPage, /Rivano Trusted/);
+    assert.match((await request('/buy?village=Gumgaon')).text, /Rivano Trusted/);
+    assert.doesNotMatch((await request('/property/' + cottageId)).text, /Rivano Trusted/);
+    const adminFarmCard = await request('/admin/properties', { cookie: admin });
+    const farmVersion = adminFarmCard.text.match(new RegExp('name="id" value="' + farmId + '"><input type="hidden" name="version" value="(\\d+)"'))?.[1];
+    assert.ok(farmVersion);
+    assert.equal((await request('/admin/property', { cookie: admin, data: { ...farm, csrf: csrf(adminFarmCard), id: farmId, version: farmVersion } })).status, 303);
+    assert.match((await request('/property/' + farmId)).text, /Rivano Trusted/);
     assert.match(farmPage, /Agricultural land details/);
     assert.match(farmPage, /₹15 Lakh \/ acre/);
     assert.match(farmPage, /application\/ld\+json/);
@@ -465,7 +476,7 @@ test('public, admin, broker and vendor workflows', async () => {
 
     const directListing = new FormData();
     for (const [key, value] of Object.entries({ name: 'Direct Publish Home', location: 'Nagpur', area: '1000 sq ft',
-      category: 'Independent Houses', description: 'Ready to list.', price: '8000000', status: 'Pending',
+      category: 'Independent Houses', description: 'Ready to list.', price: '8000000', status: 'Pending', adminListed: 'true',
       csrf: csrf(await request('/vendor/properties', { cookie: owner })) })) directListing.set(key, value);
     const largerPhoto = new Uint8Array(3_500_000);
     largerPhoto.set([0xff, 0xd8, 0xff, 0xe0]);
@@ -483,6 +494,7 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal(directlyPublished.status, 303);
     assert.match((await request(directlyPublished.location, { cookie: owner })).text, /Property published/);
     assert.match((await request('/buy')).text, /Direct Publish Home/);
+    assert.doesNotMatch((await request('/property/' + directId)).text, /Rivano Trusted/);
     assert.equal((await request('/media/' + directId + '/mock-document')).status, 200);
     const publishedCard = await request(directlyPublished.location, { cookie: owner });
     assert.match(publishedCard.text, /Delete property and files/);
