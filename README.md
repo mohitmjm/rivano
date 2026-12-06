@@ -85,6 +85,11 @@ after verifying the domain in Resend. Until then Resend only delivers from
 `onboarding@resend.dev` to the Resend account owner's address. Failed emails are
 logged and never block a submission.
 
+When an administrator approves a vendor, Rivano sends the vendor an approval
+email with the Partner Login link. Vendor emails require both `RESEND_API_KEY`
+and a verified `RIVANO_MAIL_FROM` in Vercel. The admin workspace reports whether
+sending succeeded. Approval remains saved if email delivery fails.
+
 ## AI chat assistant
 
 The website chat answers questions about buying, selling, home loans, EMI,

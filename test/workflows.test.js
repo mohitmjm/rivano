@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { cp, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -26,14 +26,21 @@ test('public, admin, broker and vendor workflows', async () => {
     RIVANO_SESSION_SECRET: 'test-only-session-secret-that-is-long',
     RIVANO_ADMIN_EMAIL: 'admin@example.test', RIVANO_ADMIN_PASSWORD: adminPassword };
   delete env.RIVANO_PUBLIC_URL;
+  env.RESEND_API_KEY = 'test-key';
+  env.RIVANO_MAIL_FROM = 'Rivano <partners@example.test>';
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } });
   env.GOOGLE_DRIVE_FOLDER_ID = 'mock-folder';
   env.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON = JSON.stringify({ client_email: 'drive@example.test', private_key: privateKey });
   await writeFile(join(folder, 'mock-drive.mjs'), `
+    import { appendFile } from 'node:fs/promises';
     let deleteAttempts = 0;
     globalThis.fetch = async (input, options) => {
       const url = new URL(input);
+      if (url.hostname === 'api.resend.com') {
+        await appendFile('test-mail.jsonl', options.body + '\\n');
+        return Response.json({ id: 'test-message' });
+      }
       if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'mock-access', expires_in: 3600 });
       if (url.hostname !== 'www.googleapis.com') throw new Error('Unexpected external request');
       if (options.method === 'POST') return Response.json({ id: 'mock-document' });
@@ -534,6 +541,20 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.match((await request('/admin/dashboard', { cookie: admin })).text, /1 WhatsApp clicks/);
     assert.match((await request('/admin/activity', { cookie: admin })).text, /Saved settings/);
     assert.equal((await request('/admin/activity', { cookie: broker })).status, 403);
+    const mailVendor = 'mail-check@example.test';
+    assert.equal((await request('/partner/register', { data: { name: 'Mail Check Partner', email: mailVendor,
+      phone: '9000000018', password, consent: 'on' } })).status, 202);
+    const approvalQueue = await request('/admin/dashboard', { cookie: admin });
+    const approvalAction = { csrf: csrf(approvalQueue), email: mailVendor, decision: 'approve', version: '0' };
+    const approvedMail = await request('/admin/partner-decision', { cookie: admin, data: approvalAction });
+    assert.equal(approvedMail.location, '/admin/dashboard?approvalEmail=sent');
+    assert.match((await request(approvedMail.location, { cookie: admin })).text, /Approval email sent/);
+    assert.equal((await request('/admin/partner-decision', { cookie: admin, data: approvalAction })).status, 409);
+    const messages = (await readFile(join(folder, 'test-mail.jsonl'), 'utf8')).trim().split('\n').map(JSON.parse);
+    const approvalMessages = messages.filter(message => message.to.includes(mailVendor));
+    assert.equal(approvalMessages.length, 1);
+    assert.match(approvalMessages[0].text, /https:\/\/rivanorealty\.in\/partner\/login/);
+
   } finally {
     if (server.exitCode === null) {
       const exited = once(server, 'exit');

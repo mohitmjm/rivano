@@ -5,7 +5,7 @@ import { canReadMedia, deleteMedia, mediaEnabled, readMedia, uploadMedia } from 
 import { areaUnits, categories, categoryKind, categorySlug } from './listings.js';
 import { detailFields, emailDefinitions, homeSections, regions, services, statDefinitions } from './site-data.js';
 import { escape, icon, layout } from './views.js';
-import { notifyStaff } from './notify.js';
+import { notifyStaff, notifyVendorApproval } from './notify.js';
 
 const roles = ['admin', 'broker', 'vendor'];
 const leadStatuses = ['New', 'Assigned', 'Contacted', 'Interested', 'Follow-up Scheduled', 'Site Visit Scheduled', 'Site Visit Completed', 'Negotiation', 'Converted', 'Lost', 'Closed'];
@@ -80,6 +80,14 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
 
   function canAccess(user, role) {
     return roleStatus(user, role) === 'Active';
+  }
+
+  async function approvalMail(previous, updated) {
+    const activeVendor = canAccess({ data: updated }, 'vendor');
+    const wasActive = canAccess(previous, 'vendor');
+    const accountApproved = previous.data.status === 'Pending' && updated.status === 'Active';
+    if (!activeVendor || (wasActive && !accountApproved)) return '';
+    return await notifyVendorApproval(previous.key, updated.name) ? '?approvalEmail=sent' : '?approvalEmail=failed';
   }
 
   // One shared partner workspace: a suspension on either side closes it.
@@ -621,8 +629,11 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         (admin ? card('Most-viewed properties', mostViewed.map(item => info((itemRows.find(row => row.key === item.key)?.data.name || item.key) + ' · ' + item.data.count + ' views')).join('') || info('No recorded property views.')) +
           card('Lead conversion rate', info((leadRows.length ? (100 * leadRows.filter(row => row.data.status === 'Converted').length / leadRows.length).toFixed(1) : '0') + '%')) : '');
     }
+    const emailStatus = admin && ['dashboard', 'vendors', 'accounts'].includes(page) && search.get('approvalEmail');
+    const emailNotice = emailStatus === 'sent' ? '<p role="status" class="property-save-notice">Vendor access approved. Approval email sent.</p>' :
+      emailStatus === 'failed' ? '<p role="status" class="property-save-notice">Vendor access approved. Email could not be sent. Check the Resend configuration or notify the vendor manually.</p>' : '';
     response(res, 200, admin ? role + ' ' + page.replace('-', ' ') : 'Partner workspace',
-      nav + '<div class="ops-body">' + (partner?.status || '') + body + '</div>');
+      nav + '<div class="ops-body">' + emailNotice + (partner?.status || '') + body + '</div>');
   }
 
   async function partnerFor(req) {
@@ -906,11 +917,12 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         if (!account || account.data.roles.includes('admin')) return fail('Partner not found', 404), true;
         if (get('version') !== String(account.version)) return fail('This record changed. Reload and try again.', 409), true;
         const approve = get('decision') === 'approve';
-        const updated = await records.update(account, { ...account.data, roles: approve ? ['broker', 'vendor'] : account.data.roles,
-          status: approve ? 'Active' : 'Rejected', ...(approve ? { vendorStatus: 'Active' } : {}) });
-        if (!updated) return fail('This record changed. Reload and try again.', 409), true;
+        const nextAccount = { ...account.data, roles: approve ? ['broker', 'vendor'] : account.data.roles,
+          status: approve ? 'Active' : 'Rejected', ...(approve ? { vendorStatus: 'Active' } : {}) };
+        if (!await records.update(account, nextAccount)) return fail('This record changed. Reload and try again.', 409), true;
         await audit((approve ? 'Approved' : 'Rejected') + ' partner', account.key);
-        return back(), true;
+        const emailStatus = approve ? await approvalMail(account, nextAccount) : '';
+        return redirect(res, '/admin/dashboard' + emailStatus + (emailStatus ? '' : '#partners')), true;
       }
       const listing = slug(get('id', 100)) && await records.one('listing', get('id', 100));
       if (!listing) return fail('Property not found', 404), true;
@@ -1146,7 +1158,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       if (statusField === 'status') delete value.vendorStatus;
       if (!await records.update(row, value)) return fail('This record changed. Reload and try again.', 409), true;
       await audit('Changed vendor access to ' + status, row.key);
-      return redirect(res, '/admin/vendors'), true;
+      return redirect(res, '/admin/vendors' + await approvalMail(row, value)), true;
     } else if (role === 'admin' && page === 'account') {
       bucket = 'account';
       next = 'accounts';
@@ -1214,7 +1226,8 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     else {
       await audit('Saved ' + bucket, bucket === 'settings' ? 'website' : row?.key || result.key || '');
       const saved = page === 'property' ? '?saved=' + encodeURIComponent(row?.key || result.key) + '#listing-' + encodeURIComponent(row?.key || result.key) : '';
-      redirect(res, '/' + role + '/' + next + saved);
+      const emailStatus = page === 'account' ? await approvalMail(row, value) : '';
+      redirect(res, '/' + role + '/' + next + saved + emailStatus);
     }
     return true;
   };

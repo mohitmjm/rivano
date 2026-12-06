@@ -1,4 +1,4 @@
-// Staff email notifications through Resend (https://resend.com).
+// Email notifications through Resend (https://resend.com).
 // Disabled unless RESEND_API_KEY is set. A failed email never blocks a
 // submission: the record is already saved and visible in the admin portal.
 
@@ -32,15 +32,33 @@ export async function notifyStaff({ subject, rows, path = '/admin/dashboard', re
 ${origin ? `<p style="margin-top:24px"><a href="${esc(origin + path)}" style="background:#183D32;color:#F8F6F0;padding:10px 18px;text-decoration:none;border-radius:6px">Open in admin portal</a></p>` : ''}
 <p style="margin-top:24px;font-size:12px;color:#5f675f">Sent automatically by rivanorealty.in</p></div>`;
   const text = [subject, '', ...shown.map(([label, value]) => `${label}: ${value}`), origin ? '\n' + origin + path : ''].join('\n');
+  return sendEmail(key, { from, to, subject: '[Rivano] ' + subject, html, text,
+    ...(replyTo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo) ? { reply_to: replyTo } : {}) });
+}
+
+export async function notifyVendorApproval(email, name) {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.RIVANO_MAIL_FROM;
+  if (!key || !from || !/^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/.test(email)) return false;
+  const origin = /^https:\/\/[a-z0-9.-]+$/i.test(process.env.RIVANO_PUBLIC_URL || '') ? process.env.RIVANO_PUBLIC_URL : 'https://rivanorealty.in';
+  const login = origin + '/partner/login';
+  const greeting = name ? 'Hi ' + name + ',' : 'Hello,';
+  const subject = 'Your Rivano vendor account is approved';
+  const message = 'Sign in with the email and password you chose when you registered. You can manage your properties from My Properties.';
+  return sendEmail(key, { from, to: [email], subject,
+    text: [greeting, subject + '.', message, 'Partner Login: ' + login, 'Rivano Realty'].join('\n\n'),
+    html: `<p>${esc(greeting)}</p><p>${subject}.</p><p>${message}</p><p><a href="${esc(login)}">Partner Login</a></p><p>Rivano Realty</p>` });
+}
+
+async function sendEmail(key, message) {
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST', signal: AbortSignal.timeout(6000), redirect: 'error',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to, subject: '[Rivano] ' + subject, html, text,
-        ...(replyTo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo) ? { reply_to: replyTo } : {}) }),
+      body: JSON.stringify(message),
     });
     if (!response.ok) {
-      console.error('Notification email failed: HTTP ' + response.status, (await response.text()).slice(0, 300));
+      console.error('Notification email failed: HTTP ' + response.status);
       return false;
     }
     return true;

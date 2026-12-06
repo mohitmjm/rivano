@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { notifyStaff } from '../notify.js';
+import { notifyStaff, notifyVendorApproval } from '../notify.js';
 
 const keys = ['RESEND_API_KEY', 'RIVANO_NOTIFY_EMAIL', 'RIVANO_MAIL_FROM', 'RIVANO_PUBLIC_URL', 'RIVANO_ADMIN_EMAIL'];
 
@@ -53,6 +53,29 @@ test('notifications send escaped details to Resend and never throw', () => withE
     assert.equal(await notifyStaff({ subject: 'x', rows: [] }), false);
     globalThis.fetch = async () => { throw new Error('network down'); };
     assert.equal(await notifyStaff({ subject: 'x', rows: [] }), false);
+  } finally {
+    globalThis.fetch = original;
+  }
+}));
+
+test('vendor approval goes only to the vendor with a Partner Login link', () => withEnv({
+  RESEND_API_KEY: 'test-key', RIVANO_NOTIFY_EMAIL: 'staff@example.test', RIVANO_MAIL_FROM: 'Rivano <partners@example.test>',
+}, async () => {
+  const original = globalThis.fetch;
+  const messages = [];
+  globalThis.fetch = async (_url, options) => {
+    messages.push(JSON.parse(options.body));
+    return Response.json({ id: 'test-message' });
+  };
+  try {
+    assert.equal(await notifyVendorApproval('vendor@example.test', '<b>Asha</b>'), true);
+    assert.deepEqual(messages[0].to, ['vendor@example.test']);
+    assert.match(messages[0].subject, /vendor account is approved/);
+    assert.match(messages[0].html, /https:\/\/rivanorealty\.in\/partner\/login/);
+    assert.match(messages[0].html, /&lt;b&gt;Asha&lt;\/b&gt;/);
+    delete process.env.RIVANO_MAIL_FROM;
+    assert.equal(await notifyVendorApproval('vendor@example.test', 'Asha'), false);
+    assert.equal(messages.length, 1);
   } finally {
     globalThis.fetch = original;
   }
