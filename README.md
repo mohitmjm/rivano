@@ -80,7 +80,7 @@ With `RESEND_API_KEY` set, staff receive an email for each new enquiry, site
 visit request, seller submission, consultation, review and partner application.
 Set `RIVANO_NOTIFY_EMAIL` to one or more comma-separated recipients. Without it,
 email goes to the public contact email from Admin → Content, then to
-`RIVANO_ADMIN_EMAIL`. Set `RIVANO_MAIL_FROM`, e.g. `Rivano Realty <leads@rivanorealty.in>`,
+`RIVANO_ADMIN_EMAIL`. Set `RIVANO_MAIL_FROM`, e.g. `Rivano Realty <partners@rivanorealty.in>`,
 after verifying the domain in Resend. Until then Resend only delivers from
 `onboarding@resend.dev` to the Resend account owner's address. Failed emails are
 logged and never block a submission.

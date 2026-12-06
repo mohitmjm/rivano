@@ -569,7 +569,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         group('Services', '<p class="muted">Only enable services Rivano Realty actually provides.</p>' + services.map(item => `<div class="admin-row">${check('svc-on-' + item.key, 'Show ' + escape(item.title), content.services?.[item.key]?.on ?? item.on)}${text('svc-text-' + item.key, 'Description', content.services?.[item.key]?.text || item.text)}</div>`).join('') +
           check('freeConsult', 'Advertise free initial consultations (only if approved)', content.freeConsult)) +
         group('Service locations', text('locations', 'One location per line: Name | image address (optional) | short description (optional)', content.locations || 'Nagpur')) +
-        group('Email addresses', '<p class="muted">Each address is shown where it is most useful. All @rivanorealty.in addresses arrive in the same inbox.</p>' +
+        group('Email addresses', '<p class="muted">These addresses are shown on the website and used for contact links.</p>' +
           emailDefinitions.map(([key, label, fallback, where]) => input(key === 'contact' ? 'contact' : 'email-' + key, label + ' — ' + where,
             key === 'contact' ? content.contact : content.emails?.[key], 'email', 'placeholder="' + fallback + '"')).join('')) +
         group('Contact details',  input('phone', 'Public phone number', content.phone, 'tel', '') +

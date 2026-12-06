@@ -137,10 +137,10 @@ ${s.socials.length ? `<div class="socials">${s.socials.map(([name, url]) => `<a 
 <div><h2>Services</h2>${s.services.filter(item => item.on).map(item => `<a href="${item.href}">${escape(item.title)}</a>`).join('')}<a href="/review">Share your experience</a></div>
 ${locations.length ? `<div><h2>Locations</h2>${locations.map(item => `<a href="/location/${item.slug}">${escape(item.name)}</a>`).join('')}</div>` : ''}
 <div><h2>Contact</h2>${s.phone ? `<a href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${escape(s.phone)}</a>` : ''}<a href="mailto:${escape(s.email)}">${escape(s.email)}</a>
-<a href="mailto:${escape(s.emails.sales)}"><small class="footer-label">Buying</small>${escape(s.emails.sales)}</a><a href="mailto:${escape(s.emails.listings)}"><small class="footer-label">Selling</small>${escape(s.emails.listings)}</a>
+<a href="mailto:${escape(s.emails.admin)}"><small class="footer-label">Administration</small>${escape(s.emails.admin)}</a>
 ${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">WhatsApp</a>` : ''}${s.address ? `<p class="preserve-lines">${escape(s.address)}</p>` : ''}
 <h2 class="footer-sub">Partners</h2><a href="/partner/login">Partner Login</a><a href="mailto:${escape(s.emails.partners)}">${escape(s.emails.partners)}</a></div>
-</div><div class="wrap footer-wordmark" aria-hidden="true"><span>Rivano</span><small>Properties · People · Possibilities</small></div><div class="wrap footer-legal"><p>© ${new Date().getFullYear()} Rivano Realty.${s.disclosures ? ' ' + escape(s.disclosures) : ''}</p><div><a href="mailto:${escape(s.emails.support)}?subject=${encodeURIComponent('Website issue on rivanorealty.in')}">Report a website issue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a> ${origin ? '<a href="/sitemap.xml">Sitemap</a>' : ''}</div></div></footer>`;
+</div><div class="wrap footer-wordmark" aria-hidden="true"><span>Rivano</span><small>Properties · People · Possibilities</small></div><div class="wrap footer-legal"><p>© ${new Date().getFullYear()} Rivano Realty.${s.disclosures ? ' ' + escape(s.disclosures) : ''}</p><div><a href="mailto:${escape(s.emails.admin)}?subject=${encodeURIComponent('Website issue on rivanorealty.in')}">Report a website issue</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms &amp; conditions</a> ${origin ? '<a href="/sitemap.xml">Sitemap</a>' : ''}</div></div></footer>`;
 }
 
 /* ---------- Shared pieces ---------- */
@@ -506,7 +506,7 @@ function consultSection(s, values = {}, error = '') {
   return `<section class="section consult" id="consult"><div class="wrap consult-grid">
 <div><p class="eyebrow">Consultation</p><h2>Let’s Find the Right Property for You.</h2>
 <p class="lede">Share your requirement and a Rivano Realty property advisor will contact you${s.freeConsult ? '. Initial consultations are free of charge' : ''}.</p>
-<div class="contact-actions">${s.phone ? `<a class="button button--light" href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}Call ${escape(s.phone)}</a>` : ''}${s.whatsapp ? `<a class="button button--ghost-light" href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}<a class="quiet-link" href="mailto:${escape(s.emails.sales)}">${escape(s.emails.sales)}</a></div></div>
+<div class="contact-actions">${s.phone ? `<a class="button button--light" href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}Call ${escape(s.phone)}</a>` : ''}${s.whatsapp ? `<a class="button button--ghost-light" href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}<a class="quiet-link" href="mailto:${escape(s.emails.contact)}">${escape(s.emails.contact)}</a></div></div>
 ${consultForm(s, values, error)}</div></section>`;
 }
 
@@ -653,7 +653,7 @@ ${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}
 <aside class="detail-aside"><div class="sticky-card"><p class="eyebrow">Asking price</p><p class="aside-price">${price(item.price)}</p>${unitLabel(item) ? `<p class="muted">${unitLabel(item)}</p>` : ''}
 <dl class="aside-facts"><div><dt>Area</dt><dd>${escape(areaLabel(item) || '—')}</dd></div><div><dt>ID</dt><dd>${escape(ref)}</dd></div></dl>
 <a class="button" href="#enquire">Request Information</a>${!item.sample ? '<a class="button button--ghost" href="#visit">Schedule Site Visit</a>' : ''}
-<div class="aside-row">${call ? `<a class="button button--quiet" href="${escape(call)}">${icon('phone')}Call now</a>` : ''}${wa ? `<a class="button button--quiet" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}</div><a class="aside-mail" href="mailto:${escape(s.emails.sales)}?subject=${encodeURIComponent(item.name + ' (' + ref + ')')}">${icon('chat')}Email ${escape(s.emails.sales)}</a></div></aside></div>
+<div class="aside-row">${call ? `<a class="button button--quiet" href="${escape(call)}">${icon('phone')}Call now</a>` : ''}${wa ? `<a class="button button--quiet" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : ''}</div><a class="aside-mail" href="mailto:${escape(s.emails.contact)}?subject=${encodeURIComponent(item.name + ' (' + ref + ')')}">${icon('chat')}Email ${escape(s.emails.contact)}</a></div></aside></div>
 ${similar.length ? `<section class="wrap section">${sectionHead('You may also like', 'Similar properties')}${cards(similar, s, false)}</section>` : ''}
 <div class="action-bar sales-action-bar"><a class="button" href="${item.sample ? '#enquire' : '#visit'}">${icon(item.sample ? 'chat' : 'calendar')}<span>${item.sample ? 'Enquire' : 'Book a site visit'}</span></a>
 ${wa ? `<a class="button button--ghost" href="${escape(wa)}" rel="noopener" target="_blank">${icon('wa')}WhatsApp</a>` : '<a class="button button--ghost" href="#enquire">Request details</a>'}</div>
@@ -713,7 +713,7 @@ export function sell(error, values = {}, settings = {}, uploads = false) {
   return layout('Sell your property', `<section class="page-head page-head--split"><div class="wrap"><div><p class="eyebrow">For property owners</p><h1>Your Property Deserves the Right Buyer.</h1>
 <p class="lede">Submit your property in a few minutes. Our team reviews every submission before it is listed.</p></div>
 <ol class="journey">${['Submit property details', 'Rivano Realty reviews the submission', 'Approved property gets listed', 'Authorised brokers assist interested buyers', 'Rivano Realty coordinates the transaction']
-    .map((step, i) => `<li><span>${i + 1}</span>${step}</li>`).join('')}</ol><p class="journey-help">Questions before you list? Email <a href="mailto:${escape(s.emails.listings)}">${escape(s.emails.listings)}</a></p></div></section>
+    .map((step, i) => `<li><span>${i + 1}</span>${step}</li>`).join('')}</ol><p class="journey-help">Questions before you list? Email <a href="mailto:${escape(s.emails.contact)}">${escape(s.emails.contact)}</a></p></div></section>
 <section class="wrap section section--tight"><form class="entry stepper" method="post" action="/sell"${uploads ? ' enctype="multipart/form-data"' : ''} data-stepper>${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}${honeypot()}
 <ol class="stepper-nav" aria-hidden="true">${steps.map(([title], i) => `<li data-step-label="${i}">${escape(title)}</li>`).join('')}</ol>
 ${steps.map(([title, html], i) => `<fieldset data-step="${i}"><legend>${i + 1}. ${escape(title)}</legend>${html}</fieldset>`).join('')}
@@ -726,7 +726,7 @@ export function contact(error, values = {}, settings = {}) {
   const s = siteSettings(settings);
   return layout('Contact', `<section class="page-head"><div class="wrap"><p class="eyebrow">Contact</p><h1>Speak to Rivano Realty</h1><p class="lede">Questions about buying, selling or a listing — we are happy to help.</p></div></section>
 <div class="wrap section section--tight split"><div class="contact-list">${s.phone ? `<a href="tel:${escape(s.phone.replace(/[^\d+]/g, ''))}">${icon('phone')}<span><small>Call</small>${escape(s.phone)}</span></a>` : ''}
-${[['contact', 'General enquiries', 'mail'], ['sales', 'Buying a property', 'rupee'], ['listings', 'Selling a property', 'key'], ['partners', 'Broker & vendor partnerships', 'partners'], ['hello', 'Just saying hello', 'smile'], ['support', 'Website issues', 'bug']]
+${[['contact', 'Buying, selling and general enquiries', 'mail'], ['admin', 'Website support and privacy', 'doc'], ['partners', 'Broker and vendor partnerships', 'partners']]
   .map(([key, label, glyph]) => `<a href="mailto:${escape(s.emails[key])}" class="contact-card contact-card--${key}"><span class="contact-icon">${icon(glyph)}</span><span><small>${label}</small>${escape(s.emails[key])}</span></a>`).join('')}${s.whatsapp ? `<a href="https://wa.me/${s.whatsapp}" rel="noopener" target="_blank">${icon('wa')}<span><small>WhatsApp</small>Message us</span></a>` : ''}
 ${s.address ? `<p class="preserve-lines">${icon('pin')}<span>${escape(s.address)}</span></p>` : ''}</div>
 <form class="entry" method="post" action="/contact"><h2>Get in touch</h2>${error ? `<p class="error" role="alert">${escape(error)}</p>` : ''}${honeypot()}
@@ -740,7 +740,7 @@ export function about(settings = {}) {
   const s = siteSettings(settings);
   return layout('About Rivano Realty', `<section class="page-head"><div class="wrap"><p class="eyebrow">About us</p><h1>About Rivano Realty</h1></div></section>
 <section class="wrap section section--tight prose"><p class="lede preserve-lines">${escape(s.about || 'Rivano Realty helps people discover, buy and sell homes, plots, farmhouses and land.')}</p>
-<p>We would love to hear from you — write to <a href="mailto:${escape(s.emails.hello)}">${escape(s.emails.hello)}</a>.</p>
+<p>We would love to hear from you — write to <a href="mailto:${escape(s.emails.contact)}">${escape(s.emails.contact)}</a>.</p>
 ${s.faq ? '<h2>Frequently asked questions</h2><p class="preserve-lines">' + escape(s.faq) + '</p>' : ''}</section>
 <section class="section section--dark"><div class="wrap advantage">${sectionHead('Why Rivano', 'The Rivano Advantage')}<ol class="advantages">${advantages.map(([t, x], i) => `<li><span>${String(i + 1).padStart(2, '0')}</span><h3>${escape(t)}</h3><p>${escape(x)}</p></li>`).join('')}</ol></div></section>`, s, { path: '/about' });
 }
@@ -760,7 +760,7 @@ export function legalPage(kind, settings = {}) {
   const fallback = kind === 'privacy'
     ? 'Rivano Realty collects the contact details and property information you submit through this website so that our team and authorised brokers can respond to your enquiry. We do not sell your personal information. Customer contact details are shared only with the Rivano Realty staff member or approved broker assigned to your enquiry. Property documents you upload are stored privately and are not published. Questions typed into the website chat assistant are sent to our AI service provider to generate a reply and are not stored by Rivano; please do not share personal details in the chat. To access, correct or delete your information, contact us using the details on this website.'
     : 'Listings are published on the basis of information supplied by owners and partners. Buyers should independently verify title, approvals and all property details before entering into a transaction. Prices, availability and details may change without notice. Information on this website is general and is not legal, financial or investment advice.';
-  return layout(title, `<section class="page-head"><div class="wrap"><h1>${escape(title)}</h1></div></section><section class="wrap section section--tight prose"><p class="preserve-lines">${escape(s[kind] || fallback)}</p>${kind === 'privacy' ? `<p>For privacy or data requests, email <a href="mailto:${escape(s.emails.privacy)}">${escape(s.emails.privacy)}</a>.</p>` : ''}</section>`, s, { path: '/' + kind });
+  return layout(title, `<section class="page-head"><div class="wrap"><h1>${escape(title)}</h1></div></section><section class="wrap section section--tight prose"><p class="preserve-lines">${escape(s[kind] || fallback)}</p>${kind === 'privacy' ? `<p>For privacy or data requests, email <a href="mailto:${escape(s.emails.admin)}">${escape(s.emails.admin)}</a>.</p>` : ''}</section>`, s, { path: '/' + kind });
 }
 
 export function confirmation(message, back, settings = {}) {

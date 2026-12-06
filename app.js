@@ -443,7 +443,7 @@ async function handle(request, response, records, serveAsset, portal) {
       return send(response, detail(property, undefined, {}, settings, similar));
     }
   }
-  send(response, layout('Page not found', '<section class="wrap page confirm"><h1>Page not found</h1><a class="button" href="/buy">Browse properties</a><p class="muted">Followed a broken link? Tell us at <a href="mailto:' + escape(s.emails.support) + '">' + escape(s.emails.support) + '</a>.</p></section>', settings), 404);
+  send(response, layout('Page not found', '<section class="wrap page confirm"><h1>Page not found</h1><a class="button" href="/buy">Browse properties</a><p class="muted">Followed a broken link? Tell us at <a href="mailto:' + escape(s.emails.admin) + '">' + escape(s.emails.admin) + '</a>.</p></section>', settings), 404);
 }
 
 function redirect(response, location) {

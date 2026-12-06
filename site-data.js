@@ -59,15 +59,10 @@ export const glossary = [
 ];
 
 // Public email addresses by purpose: [key, admin label, default, where it appears].
-// All @rivanorealty.in addresses forward to one inbox; change any in Admin → Content.
 export const emailDefinitions = [
-  ['contact', 'Main contact', 'contact@rivanorealty.in', 'Contact page, footer, structured data'],
-  ['hello', 'General questions', 'hello@rivanorealty.in', 'About page, Contact page'],
-  ['sales', 'Buying & sales', 'sales@rivanorealty.in', 'Property pages, consultation section, Contact page'],
-  ['listings', 'Selling / listing a property', 'listings@rivanorealty.in', 'Sell page, Contact page, footer'],
-  ['partners', 'Broker & vendor partners', 'partners@rivanorealty.in', 'Footer, Contact page'],
-  ['support', 'Website issues & bugs', 'admin@rivanorealty.in', 'Footer “Report a website issue”, error pages'],
-  ['privacy', 'Privacy & data requests', 'privacy@rivanorealty.in', 'Privacy policy'],
+  ['contact', 'General enquiries', 'contact@rivanorealty.in', 'Buying, selling and general questions'],
+  ['admin', 'Administration', 'admin@rivanorealty.in', 'Website support and privacy requests'],
+  ['partners', 'Partnerships', 'partners@rivanorealty.in', 'Broker and vendor enquiries'],
 ];
 
 export const statDefinitions = [
