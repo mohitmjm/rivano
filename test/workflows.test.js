@@ -406,7 +406,7 @@ test('public, admin, broker and vendor workflows', async () => {
     const savedUrl = new URL(savedListing.location, base);
     assert.equal(savedUrl.hash, '#listing-' + savedUrl.searchParams.get('saved'));
     assert.match(withCottage.text, /Photos and files \(1\)/);
-    assert.match(withCottage.text, /Submit for review/);
+    assert.match(withCottage.text, /Publish property/);
     const cottageId = savedUrl.searchParams.get('saved');
     assert.equal((await request('/property/' + cottageId)).status, 404);
     const reviewData = { id: cottageId, version: '0', csrf: csrf(withCottage) };
@@ -460,6 +460,26 @@ test('public, admin, broker and vendor workflows', async () => {
     assert.equal((await request('/vendor/media', { cookie: owner, data: addPhoto })).status, 303);
     assert.match((await request('/buy')).text, /Approval Cottage/);
     assert.match((await request('/admin/dashboard', { cookie: admin })).text, /1 photo · Published/);
+
+    const directListing = new FormData();
+    for (const [key, value] of Object.entries({ name: 'Direct Publish Home', location: 'Nagpur', area: '1000 sq ft',
+      category: 'Independent Houses', description: 'Ready to list.', price: '8000000', status: 'Pending',
+      csrf: csrf(await request('/vendor/properties', { cookie: owner })) })) directListing.set(key, value);
+    directListing.set('photos', new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], 'launch.jpg', { type: 'image/jpeg' }));
+    const directSave = await request('/vendor/property', { cookie: owner, data: directListing });
+    assert.equal(directSave.status, 303);
+    const directId = new URL(directSave.location, base).searchParams.get('saved');
+    const directCard = await request(directSave.location, { cookie: owner });
+    assert.match(directCard.text, /action="\/vendor\/property-publish"/);
+    const directForm = { id: directId, version: '0', csrf: csrf(directCard) };
+    assert.equal((await request('/vendor/property-publish', { cookie: owner, data: { ...directForm, csrf: 'invalid' } })).status, 403);
+    assert.equal((await request('/vendor/property-publish', { cookie: changed.cookie, data: { ...directForm, csrf: csrf(otherProperties) } })).status, 404);
+    assert.equal((await request('/property/' + directId)).status, 404);
+    const directlyPublished = await request('/vendor/property-publish', { cookie: owner, data: directForm });
+    assert.equal(directlyPublished.status, 303);
+    assert.match((await request(directlyPublished.location, { cookie: owner })).text, /Property published/);
+    assert.match((await request('/buy')).text, /Direct Publish Home/);
+    assert.equal((await request('/media/' + directId + '/mock-document')).status, 200);
 
     // Website content: hidden sections and statistics; audit log.
     const content = await request('/admin/content', { cookie: admin });

@@ -189,7 +189,7 @@ export function operations(records, { secure = false, fields, uploadFields, anyF
       input('photo', 'Cover photo URL (optional)', item.photo, 'url', '') +
       input('videoUrl', 'Video walkthrough link', d.videoUrl, 'url', '') +
       input('droneUrl', 'Drone video link', d.droneUrl, 'url', '') + '</fieldset>' +
-      (role === 'vendor' && row?.data.status === 'Published' ? info('Changes to the property details require a new review. To upload photos while keeping this listing published, use Photos and files.') : '') +
+      (role === 'vendor' && row?.data.status === 'Published' ? info('Save your edits, then publish them from My Properties. To upload photos while keeping this listing published, use Photos and files.') : '') +
       options('status', 'Status', editable, role === 'vendor' && item.status === 'Published' ? 'Pending' : item.status) +
       (role === 'admin' ? input('owner', 'Vendor account email', item.owner, 'email', '') +
         input('broker', 'Assigned broker email', item.broker, 'email', '') +
@@ -426,6 +426,7 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
       const savedKey = search.get('saved');
       const mediaKey = search.get('media');
       const submittedKey = search.get('submitted');
+      const publishedKey = search.get('published');
       const rows = properties.map((row, index) => {
         const item = row.data;
         const key = escape(row.key);
@@ -435,10 +436,14 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
         const media = uploads ? `<details class="ops-details"${mediaKey === row.key ? ' open' : ''}><summary>Photos and files (${item.media?.length || 0})</summary>` +
           mediaForm(role, csrf, row) + '</details>' : '';
         const assignment = role === 'broker' && item.broker === user.key ? info('Assigned to you') : '';
-        const reviewAction = editable && ['Draft', 'Corrections requested'].includes(item.status) ? '<div class="property-availability">' +
-          '<p class="muted">This listing appears on the public site after admin approval.</p>' +
-          form('/' + role + '/property-submit', hidden('id', row.key) + versionField(row), 'Submit for review', csrf) + '</div>' : '';
-        const notice = submittedKey === row.key ? 'Submitted for review. The listing will appear on the public site after approval.' :
+        const publishDirectly = vendor && ['Draft', 'Pending'].includes(item.status) && !item.feedback;
+        const listingFields = hidden('id', row.key) + versionField(row);
+        const reviewAction = editable && (publishDirectly || ['Draft', 'Corrections requested'].includes(item.status)) ?
+          '<div class="property-availability">' + (publishDirectly
+            ? form('/vendor/property-publish', listingFields, 'Publish property', csrf)
+            : form('/' + role + '/property-submit', listingFields, 'Submit for review', csrf)) + '</div>' : '';
+        const notice = publishedKey === row.key && item.status === 'Published' ? 'Property published.' :
+          submittedKey === row.key && item.status === 'Pending' ? 'Submitted for review.' :
           savedKey === row.key ? 'Property saved.' : mediaKey === row.key ? 'File attached.' : '';
         const metric = metrics[index];
         const lastCheck = item.availabilityCheckedAt;
@@ -963,18 +968,31 @@ ${kpi('New leads', newLeads.length, '/admin/leads?status=New')}${kpi('Published'
     let next;
     const id = get('id', 100);
     if (id && !slug(id)) return fail('Invalid record'), true;
-    if (page === 'property-submit' && role !== 'broker') {
+    if ((page === 'property-submit' && role !== 'broker') || (page === 'property-publish' && role === 'vendor')) {
+      const publish = page === 'property-publish';
       const listing = id && await records.one('listing', id);
       const back = '/' + role + '/properties#listing-' + id;
       if (!listing || (role === 'vendor' && listing.data.owner !== user.key)) return fail('Property not found', 404), true;
-      if (listing.data.status === 'Pending') return redirect(res, back), true;
-      if (!['Draft', 'Corrections requested'].includes(listing.data.status) || get('version') !== String(listing.version)) {
+      if (listing.data.status === (publish ? 'Published' : 'Pending')) return redirect(res, back), true;
+      const allowed = publish ? ['Draft', 'Pending'] : ['Draft', 'Corrections requested'];
+      if (!allowed.includes(listing.data.status) || (publish && listing.data.feedback) || get('version') !== String(listing.version)) {
         return fail('This property changed. Reload and try again.', 409), true;
       }
       const item = listing.data;
       if (!item.name || !item.location || !item.description || !categories.includes(item.category) ||
           !(Number.isSafeInteger(Number(item.price)) && Number(item.price) > 0) || (!item.area && !item.areaValue)) {
-        return response(res, 422, 'Complete the property details before submitting', `<a href="${escape(back)}">Return to property</a>`), true;
+        return response(res, 422, 'Complete the property details before continuing', `<a href="${escape(back)}">Return to property</a>`), true;
+      }
+      if (publish) {
+        const publishedAt = new Date().toISOString();
+        const media = (item.media || []).map(file => file.review === 'Pending' && !file.private && file.type?.startsWith('image/')
+          ? { ...file, review: 'Approved', reviewedAt: publishedAt } : file);
+        if (!await records.update(listing, { ...item, status: 'Published', publishedAt, media })) {
+          return fail('This property changed. Reload and try again.', 409), true;
+        }
+        await notifyStaff({ subject: 'Partner published a property — ' + item.name, path: '/admin/properties#listing-' + id,
+          rows: [['Property', item.name], ['Published by', user.key]] });
+        return redirect(res, '/vendor/properties?published=' + id + '#listing-' + id), true;
       }
       if (!await records.update(listing, { ...item, status: 'Pending' })) return fail('This property changed. Reload and try again.', 409), true;
       await audit('Submitted property for review', id);
