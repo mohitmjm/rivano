@@ -633,7 +633,7 @@ ${media.slice(0, 5).map((m, i) => `<button type="button" class="gallery-item${i 
 <div class="title-badges"><button type="button" class="tool" data-favourite="${escape(item.id)}" aria-pressed="false" aria-label="Save ${escape(item.name)}">${icon('heart')}</button><button type="button" class="tool" data-share="/property/${escape(item.id)}" data-share-title="${escape(item.name)}" aria-label="Share ${escape(item.name)}">${icon('share')}</button>${listingBadge(item)}${item.featured && !item.sample ? '<span class="badge badge--gold">Featured</span>' : ''}</div></div>
 ${galleryHtml}<div class="sales-summary"><div><p class="eyebrow">Asking price</p><strong>${price(item.price)}</strong></div>
 ${detailRows([['Area', areaLabel(item)], ['Availability', d.availability || 'Confirm with Rivano'], ['Possession', d.possession], ['Price includes', d.priceIncludes], ['Document status', d.documentStatus]])}
-${item.sample ? '' : `<a class="sales-loan" href="/consult?topic=finance&amp;property=${escape(item.id)}">${icon('bank')}<span>Home loan assistance</span>${icon('arrow')}</a>`}</div></section>
+${item.sample ? '' : `<a class="sales-loan" href="/consult?topic=finance&amp;property=${escape(item.id)}">${icon('bank')}<span>Loan available</span>${icon('arrow')}</a>`}</div></section>
 <div class="wrap detail-layout"><div class="detail-main">
 ${block('overview', 'Overview', overview)}
 ${block('about', 'About the property', item.description ? `<p class="preserve-lines">${escape(item.description)}</p>${item.specs ? `<p class="muted">${escape(item.specs)}</p>` : ''}` : '')}

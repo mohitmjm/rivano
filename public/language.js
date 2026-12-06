@@ -4,6 +4,7 @@
   if (!switcher) return;
 
   const phrases = new Map(`
+Loan available|ऋण उपलब्ध|Loan available hai
 Find properties|प्रॉपर्टी खोजें|Property Khojein
 Filters|फ़िल्टर|Filters
 Apply sort|क्रम लागू करें|Sort Lagayein
@@ -773,6 +774,7 @@ Whether you are buying, selling or simply exploring, we are ready when you are.|
 Find Your Property|तुमची मालमत्ता शोधा
 Speak With Our Team|आमच्या टीमशी बोला
 Residential|निवासी
+Loan available|कर्ज उपलब्ध
 Find properties|मालमत्ता शोधा
 Filters|फिल्टर
 Apply sort|क्रम लागू करा
